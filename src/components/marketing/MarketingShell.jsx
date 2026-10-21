@@ -4,13 +4,15 @@ import BrandLogo from '../BrandLogo';
 import { SITE } from '../../lib/site';
 import '../../styles/landing.css';
 
-export function MarketingHeader({ onContact }) {
+export function MarketingHeader({ onContact, variant }) {
   const auth = useAuth();
+  const edu = variant === 'edu';
   const loginTo = auth.user ? '/c/new' : '/login';
-  const startTo = auth.user ? '/c/new' : '/register';
+  const startTo = edu ? (auth.user ? '/edu' : '/register') : auth.user ? '/c/new' : '/register';
+  const item = edu ? 'edu-nav-link hidden sm:inline' : 'link-underline hidden sm:inline';
 
   return (
-    <header className="mkt-header relative z-20 flex items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-5 sm:py-[17px] md:px-10">
+    <header className={`mkt-header relative z-20 flex items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-5 sm:py-[17px] md:px-10${edu ? ' min-[980px]:h-[68px] min-[980px]:py-0' : ''}`}>
       <Link
         to="/"
         className="display no-underline inline-flex min-w-0 shrink items-center gap-2 sm:gap-2.5"
@@ -38,39 +40,46 @@ export function MarketingHeader({ onContact }) {
         >
           {SITE.domain}
         </a>
-        <Link to="/educreator" className="link-underline hidden sm:inline">
+        <Link to="/educreator" className={edu ? `${item} is-on` : item}>
           EduCreator
         </Link>
-        <Link to="/modelos" className="link-underline hidden sm:inline">
+        <Link to="/modelos" className={item}>
           Modelos
         </Link>
-        <Link to="/precios" className="link-underline hidden sm:inline">
+        <Link to="/precios" className={item}>
           Precios
         </Link>
         {onContact ? (
           <button
             type="button"
-            className="link-underline hidden md:inline"
+            className={edu ? 'edu-nav-link hidden md:inline' : 'link-underline hidden md:inline'}
             onClick={onContact}
           >
             Contacto
           </button>
         ) : (
-          <Link to="/contacto" className="link-underline hidden md:inline">
+          <Link to="/contacto" className={edu ? 'edu-nav-link hidden md:inline' : 'link-underline hidden md:inline'}>
             Contacto
           </Link>
         )}
-        <Link
-          to={loginTo}
-          className="link-underline whitespace-nowrap !text-[11px] sm:!text-[12px]"
-        >
-          {auth.user ? 'Chat' : 'Entrar'}
-        </Link>
+        {edu ? null : (
+          <Link
+            to={loginTo}
+            className="link-underline whitespace-nowrap !text-[11px] sm:!text-[12px]"
+          >
+            {auth.user ? 'Chat' : 'Entrar'}
+          </Link>
+        )}
         <Link
           to={startTo}
-          className="btn-pill cta-label mkt-header__cta whitespace-nowrap !px-3.5 !py-2 !text-[12px] sm:!px-4 sm:!py-2.5 sm:!text-[13px]"
+          className={
+            edu
+              ? 'edu-start cta-label mkt-header__cta whitespace-nowrap'
+              : 'btn-pill cta-label mkt-header__cta whitespace-nowrap !px-3.5 !py-2 !text-[12px] sm:!px-4 sm:!py-2.5 sm:!text-[13px]'
+          }
         >
-          {auth.user ? 'Espacio' : 'Empezar'}
+          {edu ? (auth.user ? 'Abrir' : 'Empezar') : auth.user ? 'Espacio' : 'Empezar'}
+          {edu ? <span aria-hidden="true">→</span> : null}
         </Link>
       </nav>
     </header>
@@ -217,18 +226,16 @@ export function MarketingFooter() {
           color: 'rgba(249,245,242,0.65)',
         }}
       >
-        © {year} {SITE.companyName}. {SITE.productLegal} es una marca de{' '}
-        {SITE.companyShort}. Busca Matu AI, Matubyte o MatByte S.A.S. — somos
-        quienes desarrollamos esta plataforma.
+        © {year} {SITE.companyName}
       </div>
     </footer>
   );
 }
 
-export default function MarketingShell({ children, onContact }) {
+export default function MarketingShell({ children, onContact, variant }) {
   return (
-    <div className="landing min-h-dvh">
-      <MarketingHeader onContact={onContact} />
+    <div className={`landing min-h-dvh${variant === 'edu' ? ' edu-landing' : ''}`}>
+      <MarketingHeader onContact={onContact} variant={variant} />
       {children}
       <MarketingFooter />
     </div>

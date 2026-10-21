@@ -1,0 +1,92 @@
+{
+  "schema": "hyperframes.capture.icons.v1",
+  "headline": {
+    "file": "assets/favicon.png",
+    "source": "assets/icon-apple-touch-icon-152x152.png",
+    "rank": 2,
+    "shape": "bare-mark",
+    "reason": "bare mark preferred over 2 badge(s)"
+  },
+  "icons": [
+    {
+      "file": "assets/icon-icon-192x192.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/android-icon-192x192.png",
+      "rel": "icon",
+      "sizes": "192x192",
+      "type": "image/png",
+      "rank": 0,
+      "shape": "badge",
+      "shapeReason": "4 of 4 edge midpoints are opaque, so the drawing carries a backdrop"
+    },
+    {
+      "file": "assets/icon-apple-touch-icon-180x180.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/apple-icon-180x180.png",
+      "rel": "apple-touch-icon",
+      "sizes": "180x180",
+      "type": null,
+      "rank": 1,
+      "shape": "badge",
+      "shapeReason": "4 of 4 edge midpoints are opaque, so the drawing carries a backdrop"
+    },
+    {
+      "file": "assets/icon-apple-touch-icon-152x152.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/apple-icon-152x152.png",
+      "rel": "apple-touch-icon",
+      "sizes": "152x152",
+      "type": null,
+      "rank": 2,
+      "shape": "bare-mark",
+      "shapeReason": "0 of 4 edge midpoints are opaque, so the drawing has transparent margins"
+    },
+    {
+      "file": "assets/icon-apple-touch-icon-144x144.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/apple-icon-144x144.png",
+      "rel": "apple-touch-icon",
+      "sizes": "144x144",
+      "type": null,
+      "rank": 3,
+      "shape": "bare-mark",
+      "shapeReason": "0 of 4 edge midpoints are opaque, so the drawing has transparent margins"
+    },
+    {
+      "file": "assets/icon-apple-touch-icon-120x120.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/apple-icon-120x120.png",
+      "rel": "apple-touch-icon",
+      "sizes": "120x120",
+      "type": null,
+      "rank": 4,
+      "shape": "bare-mark",
+      "shapeReason": "0 of 4 edge midpoints are opaque, so the drawing has transparent margins"
+    },
+    {
+      "file": "assets/icon-apple-touch-icon-114x114.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/apple-icon-114x114.png",
+      "rel": "apple-touch-icon",
+      "sizes": "114x114",
+      "type": null,
+      "rank": 5,
+      "shape": "bare-mark",
+      "shapeReason": "0 of 4 edge midpoints are opaque, so the drawing has transparent margins"
+    },
+    {
+      "file": "assets/icon-icon-96x96.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/favicon-96x96.png",
+      "rel": "icon",
+      "sizes": "96x96",
+      "type": "image/png",
+      "rank": 6,
+      "shape": "bare-mark",
+      "shapeReason": "0 of 4 edge midpoints are opaque, so the drawing has transparent margins"
+    },
+    {
+      "file": "assets/icon-apple-touch-icon-76x76.png",
+      "url": "https://img6.wsimg.com/ux-assets/favicon/apple-icon-76x76.png",
+      "rel": "apple-touch-icon",
+      "sizes": "76x76",
+      "type": null,
+      "rank": 7,
+      "shape": "bare-mark",
+      "shapeReason": "0 of 4 edge midpoints are opaque, so the drawing has transparent margins"
+    }
+  ]
+}

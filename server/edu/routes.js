@@ -427,9 +427,9 @@ export function registerEduRoutes(app, deps) {
     }
   });
 
-  app.get('/api/edu/public', authMiddleware(true), async (req, res) => {
+  app.get('/api/edu/public', authMiddleware(false), async (req, res) => {
     try {
-      await ensureWorkspace(req.user);
+      if (req.user) await ensureWorkspace(req.user);
       const db = getDb();
       let { data, error } = await db
         .from('edu_courses')

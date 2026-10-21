@@ -48,16 +48,34 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Landing needs page scroll; chat shell keeps overflow hidden via layout */
+  /* Landing needs page scroll; chat shell keeps overflow hidden via layout.
+     Only html scrolls — nested overflow on body/#root/.landing painted a
+     white Windows gutter over the purple hero. */
   html:has(.landing),
-  html:has(.fp),
+  html:has(.fp) {
+    height: auto;
+    min-height: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    background: #8485bd;
+    scrollbar-width: none;
+  }
+
   body:has(.landing),
   body:has(.fp),
   #root:has(.landing),
   #root:has(.fp) {
     height: auto;
     min-height: 100%;
-    overflow: auto;
+    overflow: visible;
+    background: transparent;
+  }
+
+  html:has(.landing)::-webkit-scrollbar,
+  html:has(.fp)::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
   }
 
   button {

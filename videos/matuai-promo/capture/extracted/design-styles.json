@@ -1,0 +1,223 @@
+{
+  "typography": [
+    {
+      "role": "heading",
+      "fontFamily": "gdsherpa",
+      "fontSize": "56px",
+      "fontWeight": "700",
+      "lineHeight": "40px",
+      "letterSpacing": "normal",
+      "color": "#FFFFFF",
+      "sampleText": "matuai.com"
+    },
+    {
+      "role": "heading-4",
+      "fontFamily": "gdsherpa",
+      "fontSize": "25.6289px",
+      "fontWeight": "700",
+      "lineHeight": "32px",
+      "letterSpacing": "normal",
+      "color": "#111111",
+      "sampleText": "Obtener este dominio"
+    },
+    {
+      "role": "label",
+      "fontFamily": "gdsherpa",
+      "fontSize": "18px",
+      "fontWeight": "400",
+      "lineHeight": "22px",
+      "letterSpacing": "normal",
+      "color": "#111111",
+      "sampleText": "PremiumDominio verificado"
+    },
+    {
+      "role": "body",
+      "fontFamily": "gdsherpa",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "lineHeight": "24px",
+      "letterSpacing": "normal",
+      "color": "#111111",
+      "sampleText": "Adquiérelo hoy por $99.995, o selecciona Arrendamiento con o"
+    },
+    {
+      "role": "body-small",
+      "fontFamily": "gdsherpa",
+      "fontSize": "13px",
+      "fontWeight": "400",
+      "lineHeight": "19.5px",
+      "letterSpacing": "normal",
+      "color": "#111111",
+      "sampleText": "Copyright © 2026 GoDaddy Operating Company, LLC. Todos los d"
+    }
+  ],
+  "spacing": {
+    "observed": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
+    "baseUnit": 8
+  },
+  "radius": [
+    "4px",
+    "6px"
+  ],
+  "shadows": [
+    {
+      "value": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px, rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+      "count": 1
+    }
+  ],
+  "buttons": [
+    {
+      "label": "Saltar al contenido principal",
+      "background": "#FFFFFF",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#111111",
+      "padding": "8px 12px",
+      "borderRadius": "6px",
+      "border": "1px solid rgb(118, 118, 118)",
+      "boxShadow": "none",
+      "fontSize": "16px",
+      "fontWeight": "500",
+      "height": "18px"
+    },
+    {
+      "label": "Saltar al contenido principal",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#111111",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(17, 17, 17)",
+      "boxShadow": "none",
+      "fontSize": "16px",
+      "fontWeight": "500",
+      "height": "auto"
+    },
+    {
+      "label": "Obtener este dominioPremiumDominio verif",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#FFFFFF",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "height": "670.203px"
+    },
+    {
+      "label": "button",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#111111",
+      "padding": "0px",
+      "borderRadius": "6px",
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "fontSize": "13.3333px",
+      "fontWeight": "500",
+      "height": "21.9844px"
+    },
+    {
+      "label": "Siguiente",
+      "background": "#111111",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#FFFFFF",
+      "padding": "16px 12px",
+      "borderRadius": "6px",
+      "border": "1px solid rgb(17, 17, 17)",
+      "boxShadow": "none",
+      "fontSize": "16px",
+      "fontWeight": "500",
+      "height": "56px"
+    }
+  ],
+  "cards": [
+    {
+      "label": "card",
+      "background": "#FFFFFF",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#111111",
+      "padding": "16px",
+      "borderRadius": "6px",
+      "border": "1px solid rgb(212, 219, 224)",
+      "boxShadow": "rgba(0, 0, 0, 0.1) 0px 5px 10px 0px, rgba(0, 0, 0, 0.1) 0px 5px 10px 0px",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "height": "614.203px"
+    },
+    {
+      "label": "card",
+      "background": "transparent",
+      "backgroundImage": "",
+      "backdropFilter": "",
+      "color": "#111111",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(17, 17, 17)",
+      "boxShadow": "none",
+      "fontSize": "18px",
+      "fontWeight": "400",
+      "height": "580.203px"
+    }
+  ],
+  "nav": null,
+  "chips": [
+    {
+      "label": "Premium",
+      "background": "transparent",
+      "color": "#111111",
+      "padding": "0px",
+      "borderRadius": "0px",
+      "border": "0px none rgb(17, 17, 17)",
+      "boxShadow": "none",
+      "fontSize": "18px",
+      "fontWeight": "400",
+      "height": "23.6094px"
+    },
+    {
+      "label": "Premium",
+      "background": "#D3C1F7",
+      "color": "#111111",
+      "padding": "0px 5.49px",
+      "borderRadius": "4px",
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "fontSize": "11.712px",
+      "fontWeight": "500",
+      "height": "20px"
+    },
+    {
+      "label": "Dominio verificado",
+      "background": "#A6FFF8",
+      "color": "#111111",
+      "padding": "0px 5.49px",
+      "borderRadius": "4px",
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "boxShadow": "none",
+      "fontSize": "11.712px",
+      "fontWeight": "500",
+      "height": "20px"
+    }
+  ],
+  "statCells": [],
+  "tabs": [],
+  "backgrounds": [],
+  "glass": []
+}

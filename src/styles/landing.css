@@ -22,8 +22,8 @@
   --card-pad: 17px;
 
   min-height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow-x: clip;
+  overflow-y: visible;
   background: var(--color-dusk-violet);
   color: var(--color-bone-white);
   font-family: var(--font-ui-bold);
@@ -540,9 +540,8 @@ textarea.landing .fp-input,
 .fp.auth-page {
   min-height: 100svh;
   height: auto;
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: clip;
+  overflow-y: visible;
   padding-bottom: max(2rem, env(safe-area-inset-bottom));
 }
 
@@ -555,4 +554,45 @@ textarea.landing .fp-input,
     align-items: center;
     min-height: calc(100svh - 88px);
   }
+}
+
+.landing.edu-landing .edu-nav-link {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: rgba(249, 245, 242, 0.78);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.landing.edu-landing .edu-nav-link.is-on,
+.landing.edu-landing .edu-nav-link:hover {
+  color: #fff;
+}
+
+.landing.edu-landing .edu-nav-link.is-on {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.landing.edu-landing .edu-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: auto;
+  min-height: 0;
+  padding: 0.55rem 0.95rem;
+  border-radius: 999px;
+  background: var(--color-hi-vis-yellow);
+  color: #1a1a1a;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.landing.edu-landing {
+  background: #8485bd;
 }

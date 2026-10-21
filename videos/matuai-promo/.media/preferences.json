@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "preferences": {
+    "destination": {
+      "value": "linkedin",
+      "confirmed_in": [
+        "matuai-promo"
+      ],
+      "updated_at": "2026-10-12T07:19:10.012Z"
+    },
+    "aspect": {
+      "value": "1080x1080",
+      "confirmed_in": [
+        "matuai-promo"
+      ],
+      "updated_at": "2026-10-12T07:19:10.162Z"
+    },
+    "language": {
+      "value": "es",
+      "confirmed_in": [
+        "matuai-promo"
+      ],
+      "updated_at": "2026-10-12T07:19:10.315Z"
+    },
+    "flow": {
+      "value": "automation",
+      "confirmed_in": [
+        "matuai-promo"
+      ],
+      "updated_at": "2026-10-12T07:19:10.467Z"
+    },
+    "storyboard": {
+      "value": "no",
+      "confirmed_in": [
+        "matuai-promo"
+      ],
+      "updated_at": "2026-10-12T07:19:10.607Z"
+    }
+  },
+  "sightings": {}
+}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head><script data-hf-gsap-fallback>
+(function(){
+  var cdnBase="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/";
+  var loaded={};
+  function loadFallback(file){
+    if(loaded[file])return loaded[file];
+    return loaded[file]=new Promise(function(ok,fail){
+      var s=document.createElement("script");
+      s.src=cdnBase+file;s.hfGsapFallback=true;s.onload=ok;s.onerror=fail;
+      document.head.appendChild(s);
+    });
+  }
+  document.addEventListener("error",function(e){
+    var t=e.target;
+    if(!t||t.tagName!=="SCRIPT"||!t.src||t.hfGsapFallback)return;
+    var m=t.src.match(/gsap[^/]*\/dist\/(.+\.js)/);
+    if(m)loadFallback(m[1]).catch(function(){
+      reportError(new Error("GSAP could not load from "+t.src+" or "+cdnBase+m[1]+", so this preview's animations will not play."));
+    });
+  },true);
+})();
+</script>
+<meta name="hyperframes-studio-preview"><script>(function(){var seen=window.__hfPreviewErrors=[];
+addEventListener("error",function(e){seen.push(e.message||String(e))});})();</script>
+<base href="/api/projects/ai-chat/preview/"><style data-hyperframes-text-rendering="true">html,body,*{text-rendering:geometricPrecision}</style><script data-hf-after-fonts-fallback="">document.addEventListener("DOMContentLoaded", function () {
+  if (window.__hfAfterFontsClaimed) return;
+  var T = "text/hf-after-fonts";
+  var all = [].slice.call(document.querySelectorAll('script[type="text/hf-after-fonts"], script[type="text/hf-after-fonts+module"]'));
+  if (!all.length) return;
+  console.warn("[hyperframes] the runtime has no web-font gate; composition scripts run without waiting for fonts");
+  var late = function (el) { return el.type !== T || el.matches('[defer][src], [defer][data-hf-inlined-src]'); };
+  var queue = all.filter(function (el) { return !late(el); }).concat(all.filter(late));
+  (function next() {
+    var el = queue.shift();
+    if (!el) return;
+    var s = document.createElement("script");
+    for (var i = 0; i < el.attributes.length; i++) s.setAttribute(el.attributes[i].name, el.attributes[i].value);
+    if (el.type === T) s.removeAttribute("type"); else s.type = "module";
+    s.async = el.hasAttribute("async");
+    s.text = el.text;
+    var waits = s.type !== "module" && s.hasAttribute("src") && !s.async && !s.noModule;
+    if (waits) { s.addEventListener("load", next); s.addEventListener("error", next); }
+    el.replaceWith(s);
+    if (!waits) next();
+  })();
+});
+//# sourceURL=hyperframes://after-fonts-fallback</script>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <meta name="theme-color" content="#f4ed36">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat con modelos propios para negocio, diseño y agentes · Matu AI</title>
+    <meta name="description" content="Matu AI SaaS by Matubyte: chat con modelos propios para negocio, growth, e-commerce, diseño web, ingeniería, deportes y agentes MatuBot. Plan gratis.">
+    <meta name="keywords" content="Matu AI, Matubyte, MatByte, Matu AI SaaS, IA para negocios, IA marketing, IA e-commerce, IA diseño web, chat IA Colombia, asistente IA startups">
+    <meta name="author" content="MatByte S.A.S. · Matubyte">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <link rel="canonical" href="https://matubyte.com/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="es_CO">
+    <meta property="og:site_name" content="Matu AI SaaS">
+    <meta property="og:title" content="Chat con modelos propios para negocio, diseño y agentes · Matu AI">
+    <meta property="og:description" content="Matu AI SaaS by Matubyte: chat con modelos propios para negocio, growth, e-commerce, diseño web, ingeniería, deportes y agentes MatuBot. Plan gratis.">
+    <meta property="og:image:alt" content="Matu AI — chat de Matubyte">
+    <meta property="og:url" content="https://matubyte.com/">
+    <meta property="og:image" content="https://matubyte.com/og-cover.svg">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Chat con modelos propios para negocio, diseño y agentes · Matu AI">
+    <meta name="twitter:description" content="Matu AI SaaS by Matubyte: chat con modelos propios para negocio, growth, e-commerce, diseño web, ingeniería, deportes y agentes MatuBot. Plan gratis.">
+    <meta name="twitter:image" content="https://matubyte.com/og-cover.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,560&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+<script data-hyperframes-preview-runtime="1" src="/api/runtime.js"></script>
+<meta name="hyperframes-project-signature" content="794d2695539426775540ee09">
+</head>
+  <body>
+    <div data-hf-id="hf-aph5" id="root"></div>
+    <script type="text/hf-after-fonts+module" src="/src/main.jsx"></script>
+  </body>
+</html>

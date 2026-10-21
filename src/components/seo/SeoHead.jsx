@@ -5,14 +5,19 @@ import { SITE, absoluteUrl, defaultDescription } from '../../lib/site';
  * Actualiza title, description, canonical y Open Graph por ruta.
  * Ideal para SPA + SEO básico / sharing.
  */
+const DEFAULT_KEYWORDS =
+  'Matu AI, Matubyte, MatByte, Matu AI SaaS, IA para negocios, IA marketing, IA e-commerce, IA diseño web, chat IA Colombia, asistente IA startups';
+
 export default function SeoHead({
   title,
   description,
   path = '/',
   image,
+  imageAlt,
   type = 'website',
   noindex = false,
   jsonLd,
+  keywords = DEFAULT_KEYWORDS,
 }) {
   const fullTitle = title
     ? `${title} · ${SITE.productName}`
@@ -20,6 +25,7 @@ export default function SeoHead({
   const desc = description || defaultDescription();
   const url = absoluteUrl(path);
   const ogImage = image || absoluteUrl('/og-cover.svg');
+  const ogAlt = imageAlt || `${SITE.productName} — chat de ${SITE.companyShort}`;
 
   useEffect(() => {
     document.title = fullTitle;
@@ -39,6 +45,7 @@ export default function SeoHead({
     };
 
     setMeta('meta[name="description"]', 'content', desc);
+    setMeta('meta[name="keywords"]', 'content', keywords);
     setMeta('meta[name="robots"]', 'content', noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large');
     setMeta('meta[name="author"]', 'content', `${SITE.companyName} · ${SITE.domain}`);
     setMeta('meta[name="application-name"]', 'content', SITE.productName);
@@ -54,7 +61,7 @@ export default function SeoHead({
     setMeta(
       'meta[property="og:image:alt"]',
       'content',
-      `${SITE.productName} — chat de ${SITE.companyShort}`
+      ogAlt
     );
 
     setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
@@ -87,7 +94,7 @@ export default function SeoHead({
     return () => {
       /* leave meta for next route; SeoHead will overwrite */
     };
-  }, [fullTitle, desc, url, ogImage, type, noindex, jsonLd]);
+  }, [fullTitle, desc, url, ogImage, ogAlt, type, noindex, jsonLd, keywords]);
 
   return null;
 }
@@ -168,10 +175,10 @@ export function buildWebSiteLd() {
   };
 }
 
-export function buildFaqLd(faq) {
+export function buildFaqLd(faq, idPath = '/#faq') {
   return {
     '@type': 'FAQPage',
-    '@id': absoluteUrl('/#faq'),
+    '@id': absoluteUrl(idPath),
     mainEntity: faq.map((item) => ({
       '@type': 'Question',
       name: item.q,

@@ -54,10 +54,10 @@ import EduCertificate from './pages/edu/EduCertificate';
 import EduSupport from './pages/edu/EduSupport';
 import EduAbout from './pages/edu/EduAbout';
 import EduCalendar from './pages/edu/EduCalendar';
-import EduLanding from './pages/EduLanding';
 import EduVerify from './pages/edu/EduVerify';
 import GoogleAnalytics from './components/seo/GoogleAnalytics';
 import ScrollToTop from './components/ScrollToTop';
+import EduCreatorHero from './pages/EduCreatorHero';
 
 function BotsIndexRedirect() {
   const { search } = useLocation();
@@ -93,7 +93,7 @@ export default function App() {
         <Route path="/conectar-sizor" element={<ConnectSizorPage />} />
         <Route path="/s/:token" element={<SharePage />} />
 
-        <Route path="/educreator" element={<EduLanding />} />
+        <Route path="/educreator" element={<EduCreatorHero />} />
         <Route path="/edu/validar/:code?" element={<EduVerify />} />
         <Route path="/edu" element={<EduLayout />}>
           <Route index element={<EduHome />} />
