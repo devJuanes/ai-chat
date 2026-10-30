@@ -223,6 +223,24 @@ export const MODELS_PUBLIC = [
     cta: 'edu',
   },
   {
+    id: 'magrook',
+    name: 'MaGrook',
+    tag: 'Entender',
+    niche: 'Grokear · responder',
+    body: 'Grokea el tema: entiende lo que preguntas y te lo deja claro, sin teatro.',
+    search: ['MaGrook', 'grokear', 'asistente que entiende', 'respuestas claras'],
+    color: '#ff5a1f',
+    ink: '#f9f5f2',
+    summary:
+      'La rama de Matubyte para grokear un tema. Preguntas, contraste de ideas y la versión corta primero.',
+    points: [
+      'Responde al grano, sin el tono de copiloto corporativo.',
+      'Contrasta opciones y pide el dato que falta.',
+      'Guarda el hilo en su propio espacio, junto a Matu AI y EduCreator.',
+    ],
+    cta: 'magrook',
+  },
+  {
     id: 'matu-bot-3-5',
     name: 'MatuBot 3.5',
     tag: 'Agentes',
@@ -354,7 +372,7 @@ export const FAQ = [
   },
   {
     q: '¿En qué se diferencia de un chat genérico?',
-    a: 'El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro, EduCreator y MatuBot 3.5 para agentes de WhatsApp, Instagram y Messenger.',
+    a: 'El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro, EduCreator, MaGrook y MatuBot 3.5 para agentes de WhatsApp, Instagram y Messenger.',
   },
   {
     q: '¿Hay plan gratis?',
@@ -374,6 +392,7 @@ export const PUBLIC_PATHS = [
   { path: '/', priority: '1.0', changefreq: 'weekly' },
   { path: '/acerca', priority: '0.8', changefreq: 'monthly' },
   { path: '/educreator', priority: '0.9', changefreq: 'weekly' },
+  { path: '/magrook', priority: '0.9', changefreq: 'weekly' },
   { path: '/contacto', priority: '0.7', changefreq: 'monthly' },
   { path: '/precios', priority: '0.9', changefreq: 'weekly' },
   { path: '/modelos', priority: '0.9', changefreq: 'weekly' },

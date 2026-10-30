@@ -74,6 +74,13 @@ const CATALOG = [
     plans: ['free', 'pro', 'team'],
   },
   {
+    id: 'magrook',
+    name: 'MaGrook',
+    tagline: 'Grokea el tema',
+    file: 'MaGrook.md',
+    plans: ['free', 'pro', 'team'],
+  },
+  {
     id: 'matu-bot-3-5',
     name: 'MatuBot 3.5',
     tagline: 'Chatbot ventas · WhatsApp · atención',
@@ -102,6 +109,7 @@ const ALWAYS_ON_FREE = new Set([
   'matu-marketing',
   'matu-sports-pro',
   'edu-creator',
+  'magrook',
   'matu-bot-3-5',
 ]);
 

@@ -19,6 +19,22 @@ const EDU_SECTIONS = [
   ['/edu/validar', 'Validar certificado'],
 ];
 
+const MAGROOK_SECTIONS = [
+  ['/grok/f', 'Flujo'],
+  ['/grok/c', 'Conversar'],
+  ['/grok/explorar', 'Explorar'],
+  ['/grok/soporte', 'Soporte'],
+  ['/grok/acerca', 'Acerca de'],
+];
+
+/** Título fijo de MaGrook. */
+export function magrookSectionTitle(pathname) {
+  const path = pathname.replace(/\/$/, '') || '/grok';
+  if (path === '/grok') return 'Flujos';
+  const match = MAGROOK_SECTIONS.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
+  return match ? match[1] : 'MaGrook';
+}
+
 /** Título fijo de EduCreator. null si la página pone el suyo (curso, foro, certificado). */
 export function eduSectionTitle(pathname) {
   const path = pathname.replace(/\/$/, '') || '/edu';

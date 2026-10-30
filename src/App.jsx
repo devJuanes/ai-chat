@@ -58,6 +58,14 @@ import EduVerify from './pages/edu/EduVerify';
 import GoogleAnalytics from './components/seo/GoogleAnalytics';
 import ScrollToTop from './components/ScrollToTop';
 import EduCreatorHero from './pages/EduCreatorHero';
+import MagrookLanding from './pages/MagrookLanding';
+import MagrookLayout from './pages/magrook/MagrookLayout';
+import MagrookHome from './pages/magrook/MagrookHome';
+import MagrookFlow from './pages/magrook/MagrookFlow';
+import MagrookChat from './pages/magrook/MagrookChat';
+import MagrookExplore from './pages/magrook/MagrookExplore';
+import MagrookAbout from './pages/magrook/MagrookAbout';
+import MagrookSupport from './pages/magrook/MagrookSupport';
 
 function BotsIndexRedirect() {
   const { search } = useLocation();
@@ -94,6 +102,15 @@ export default function App() {
         <Route path="/s/:token" element={<SharePage />} />
 
         <Route path="/educreator" element={<EduCreatorHero />} />
+        <Route path="/magrook" element={<MagrookLanding />} />
+        <Route path="/grok" element={<MagrookLayout />}>
+          <Route index element={<MagrookHome />} />
+          <Route path="f/:flowId" element={<MagrookFlow />} />
+          <Route path="c/:conversationId" element={<MagrookChat />} />
+          <Route path="explorar" element={<MagrookExplore />} />
+          <Route path="soporte" element={<MagrookSupport />} />
+          <Route path="acerca" element={<MagrookAbout />} />
+        </Route>
         <Route path="/edu/validar/:code?" element={<EduVerify />} />
         <Route path="/edu" element={<EduLayout />}>
           <Route index element={<EduHome />} />

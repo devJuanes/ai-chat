@@ -65,7 +65,7 @@ export default function AboutPage() {
               Chat con contexto, proyectos, tablas exportables y preview HTML.
               El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu
               Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro,
-              EduCreator y MatuBot 3.5.
+              EduCreator, MaGrook y MatuBot 3.5.
             </p>
           </article>
           <article

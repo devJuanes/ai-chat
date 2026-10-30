@@ -18,10 +18,12 @@ export default function SeoHead({
   noindex = false,
   jsonLd,
   keywords = DEFAULT_KEYWORDS,
+  brand,
 }) {
+  const product = brand || SITE.productName;
   const fullTitle = title
-    ? `${title} · ${SITE.productName}`
-    : `${SITE.productName} — copiloto de negocio by ${SITE.companyShort}`;
+    ? `${title} · ${product}`
+    : `${product} — copiloto de negocio by ${SITE.companyShort}`;
   const desc = description || defaultDescription();
   const url = absoluteUrl(path);
   const ogImage = image || absoluteUrl('/og-cover.svg');
@@ -48,7 +50,7 @@ export default function SeoHead({
     setMeta('meta[name="keywords"]', 'content', keywords);
     setMeta('meta[name="robots"]', 'content', noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large');
     setMeta('meta[name="author"]', 'content', `${SITE.companyName} · ${SITE.domain}`);
-    setMeta('meta[name="application-name"]', 'content', SITE.productName);
+    setMeta('meta[name="application-name"]', 'content', product);
     setMeta('meta[name="theme-color"]', 'content', SITE.themeColor);
 
     setMeta('meta[property="og:title"]', 'content', fullTitle);
@@ -94,7 +96,7 @@ export default function SeoHead({
     return () => {
       /* leave meta for next route; SeoHead will overwrite */
     };
-  }, [fullTitle, desc, url, ogImage, ogAlt, type, noindex, jsonLd, keywords]);
+  }, [fullTitle, desc, url, ogImage, ogAlt, type, noindex, jsonLd, keywords, product]);
 
   return null;
 }

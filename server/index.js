@@ -15,6 +15,7 @@ import { matudbLogin } from './matudb-auth.js';
 import { ensureEmailSchema, registerEmailRoutes } from './email-verify.js';
 import { ensureLiveSupportSchema, registerLiveSupportRoutes } from './live-support.js';
 import { registerEduRoutes } from './edu/routes.js';
+import { registerMagrookFlowRoutes } from './magrook/flows.js';
 import { ensureEduSchema } from './edu/schema.js';
 import { startEduPulse } from './edu/hub.js';
 import { getDb, newId } from './db.js';
@@ -127,6 +128,7 @@ registerMetaRoutes(app, { authMiddleware, ensureWorkspace });
 registerEmailRoutes(app, { authMiddleware, ensureWorkspace, verifyAccessToken });
 registerLiveSupportRoutes(app, { authMiddleware, ensureWorkspace });
 registerEduRoutes(app, { authMiddleware, ensureWorkspace });
+registerMagrookFlowRoutes(app, { authMiddleware, ensureWorkspace });
 
 app.post('/api/auth/register', (_req, res) => {
   res.status(400).json({

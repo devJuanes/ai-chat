@@ -8,6 +8,7 @@ dns.setDefaultResultOrder('ipv4first');
 import { config } from './config.js';
 import { getDb, newId } from './db.js';
 import { matudbLogin, matudbRegister } from './matudb-auth.js';
+import { listAppsByEmail, parseAppId } from './apps.js';
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const RESEND_MS = 45 * 1000;
@@ -27,27 +28,60 @@ function publicBase() {
   return raw.replace(/\/$/, '');
 }
 
-const BANNER_CID = 'matu-banner';
+const MAIL_BRANDS = {
+  matu: {
+    id: 'matu',
+    name: 'Matu AI',
+    mark: 'MATU AI',
+    accent: '#111111',
+    ink: '#ffffff',
+    tag: 'Chat y agentes',
+    href: '/c/new',
+    banner: 'matu-ai-banner.png',
+  },
+  edu: {
+    id: 'edu',
+    name: 'EduCreator',
+    mark: 'EDUCREATOR',
+    accent: '#8485bd',
+    ink: '#1a1a1a',
+    tag: 'Aula y certificados',
+    href: '/edu',
+    banner: 'educreator-banner.png',
+  },
+  magrook: {
+    id: 'magrook',
+    name: 'MaGrook',
+    mark: 'MAGROOK',
+    accent: '#ff5a1f',
+    ink: '#ffffff',
+    tag: 'Automatización de flujos',
+    href: '/grok',
+    banner: 'magrook-banner.png',
+  },
+};
 
-function bannerFile() {
-  return path.join(config.root, 'public', 'matu-ai-banner.png');
+function mailBrand(id) {
+  return MAIL_BRANDS[parseAppId(id)] || MAIL_BRANDS.matu;
 }
 
-function bannerSrc() {
-  return fs.existsSync(bannerFile()) ? `cid:${BANNER_CID}` : `${publicBase()}/matu-ai-banner.png`;
-}
-
-function bannerAttachments() {
-  const file = bannerFile();
-  if (!fs.existsSync(file)) return [];
-  return [
-    {
-      filename: 'matu-ai-banner.png',
-      path: file,
-      cid: BANNER_CID,
-      contentDisposition: 'inline',
-    },
-  ];
+function brandBanner(brand) {
+  const file = path.join(config.root, 'public', brand.banner);
+  if (!fs.existsSync(file)) {
+    return { src: '', attachments: [] };
+  }
+  const cid = `brand-${brand.id}`;
+  return {
+    src: `cid:${cid}`,
+    attachments: [
+      {
+        filename: brand.banner,
+        path: file,
+        cid,
+        contentDisposition: 'inline',
+      },
+    ],
+  };
 }
 
 function mailKey() {
@@ -99,8 +133,13 @@ function spaced(code) {
   return String(code).split('').join(' ');
 }
 
-function layout({ title, intro, extra }) {
+function layout({ brand, title, intro, extra }) {
   const year = new Date().getFullYear();
+  const product = mailBrand(brand);
+  const banner = brandBanner(product);
+  const img = banner.src
+    ? `<img src="${esc(banner.src)}" alt="${esc(product.name)}" width="320" style="display:block;width:320px;max-width:100%;height:auto;border:0;margin:0 auto 28px;" />`
+    : '';
   return `<!DOCTYPE html>
 <html lang="es-CO">
 <head>
@@ -109,15 +148,27 @@ function layout({ title, intro, extra }) {
   <meta name="language" content="es" />
   <title>${esc(title)}</title>
 </head>
-<body lang="es-CO" style="margin:0;padding:0;background:#ffffff;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;" lang="es-CO">
+<body lang="es-CO" style="margin:0;padding:0;background:#f4efe6;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe6;" lang="es-CO">
     <tr>
-      <td align="center" style="padding:40px 20px 48px;" lang="es-CO">
-        <img src="${esc(bannerSrc())}" alt="Logotipo de Matu" width="320" style="display:block;width:320px;max-width:100%;height:auto;border:0;margin:0 auto 36px;" />
-        <h1 style="margin:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.2;font-weight:800;color:#111111;">${esc(title)}</h1>
-        <p style="margin:0 auto 22px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#333333;">${intro}</p>
-        ${extra}
-        <p style="margin:36px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#8a8a8a;">Si no reconoces este mensaje, puedes ignorarlo.<br />soporte@matubyte.com · © ${year} Matubyte</p>
+      <td align="center" style="padding:32px 16px 48px;" lang="es-CO">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:2px solid #111111;">
+          <tr>
+            <td style="background:${esc(product.accent)};color:${esc(product.ink)};padding:18px 22px;font-family:Arial,Helvetica,sans-serif;">
+              <p style="margin:0;font-size:11px;letter-spacing:0.16em;font-weight:800;">${esc(product.mark)}</p>
+              <p style="margin:6px 0 0;font-size:13px;font-weight:700;">${esc(product.tag)}</p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:32px 24px 40px;" lang="es-CO">
+              ${img}
+              <h1 style="margin:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.2;font-weight:800;color:#111111;">${esc(title)}</h1>
+              <p style="margin:0 auto 22px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#333333;">${intro}</p>
+              ${extra}
+              <p style="margin:36px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#8a8a8a;">Powered by Matubyte<br />Si no reconoces este mensaje, puedes ignorarlo.<br />soporte@matubyte.com · © ${year} Matubyte</p>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
@@ -125,33 +176,47 @@ function layout({ title, intro, extra }) {
 </html>`;
 }
 
-function codeEmail({ name, code }) {
+function codeEmail({ name, code, app }) {
   const who = esc(name || 'hola');
+  const product = mailBrand(app);
   const html = layout({
-    title: 'Tu código de verificación',
-    intro: `Hola <strong>${who}</strong>. Te escribimos para confirmar que este correo es tuyo. Copia el código de abajo y pégalo en la pantalla de verificación. Así podremos crear tu cuenta.`,
+    brand: product.id,
+    title: `Tu código de ${product.name}`,
+    intro: `Hola <strong>${who}</strong>. Confirma este correo para crear tu cuenta de <strong>${esc(product.name)}</strong>. Copia el código y pégalo en la pantalla de verificación.`,
     extra: `
       <p style="margin:8px 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:34px;letter-spacing:10px;font-weight:800;color:#111111;">${esc(spaced(code))}</p>
-      <p style="margin:0 auto;max-width:420px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#8a8a8a;">El código caduca en quince minutos. Si tú no pediste este mensaje, no hagas nada: nadie más puede usar tu cuenta con este correo.</p>
+      <p style="margin:0 auto;max-width:420px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#8a8a8a;">El código caduca en quince minutos. Si tú no pediste este mensaje, no hagas nada.</p>
     `,
   });
-  const text = `Hola ${name || ''}. Te escribimos en español para confirmar tu correo. Tu código de verificación es ${code}. Caduca en quince minutos. Si no lo pediste, ignora este mensaje.`;
-  return { subject: 'Tu código de verificación', html, text };
+  const text = `Hola ${name || ''}. Código de ${product.name}: ${code}. Caduca en quince minutos. Powered by Matubyte.`;
+  return {
+    subject: `Tu código de ${product.name}`,
+    html,
+    text,
+    brand: product.id,
+  };
 }
 
-function welcomeEmail({ name }) {
+function welcomeEmail({ name, app }) {
   const who = esc(name || 'hola');
-  const href = `${publicBase()}/login`;
+  const product = mailBrand(app);
+  const href = `${publicBase()}${product.href}`;
   const html = layout({
-    title: 'Tu cuenta ya está lista',
-    intro: `Hola <strong>${who}</strong>. Gracias por registrarte. Ya verificamos tu correo y tu cuenta quedó creada.`,
+    brand: product.id,
+    title: `Tu cuenta de ${product.name} ya está lista`,
+    intro: `Hola <strong>${who}</strong>. Ya verificamos tu correo. Entras a <strong>${esc(product.name)}</strong> con la misma cuenta Matubyte.`,
     extra: `
-      <p style="margin:0 auto 28px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#333333;">Entra cuando quieras para conversar con los modelos de <strong>Matubyte</strong>.</p>
-      <a href="${esc(href)}" style="display:inline-block;background:#111111;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:0.06em;text-decoration:none;padding:14px 28px;border-radius:8px;">ENTRAR AHORA</a>
+      <p style="margin:0 auto 28px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#333333;">${esc(product.tag)}. Powered by Matubyte.</p>
+      <a href="${esc(href)}" style="display:inline-block;background:${esc(product.accent)};color:${esc(product.ink)};font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:0.06em;text-decoration:none;padding:14px 28px;border-radius:8px;">ENTRAR A ${esc(product.mark)}</a>
     `,
   });
-  const text = `Hola ${name || ''}. Tu cuenta ya está lista y este mensaje está en español. Entra cuando quieras: ${href}`;
-  return { subject: 'Tu cuenta ya está lista', html, text };
+  const text = `Hola ${name || ''}. Tu cuenta de ${product.name} ya está lista. Entra: ${href}`;
+  return {
+    subject: `Tu cuenta de ${product.name} ya está lista`,
+    html,
+    text,
+    brand: product.id,
+  };
 }
 
 function transport() {
@@ -192,6 +257,7 @@ export function certificateEmail({ name, courseTitle, code, issuedLabel }) {
   const when = esc(issuedLabel || '');
   const verify = `${publicBase()}/edu/validar/${encodeURIComponent(code || '')}`;
   const html = layout({
+    brand: 'edu',
     title: 'Tu certificado ya está listo',
     intro: `Hola <strong>${who}</strong>. Completaste <strong>${course}</strong> en EduCreator. El diploma va adjunto en PDF para que lo guardes, lo imprimas o lo compartas.`,
     extra: `
@@ -211,11 +277,20 @@ export function certificateEmail({ name, courseTitle, code, issuedLabel }) {
   };
 }
 
-export async function sendAppMail({ to, subject, html, text, attachments }) {
-  return sendMail({ to, subject, html, text, attachments });
+function mailSendMessage(err) {
+  const raw = `${err?.message || ''} ${err?.response || ''}`;
+  if (/535|authentication failed|invalid login/i.test(raw)) {
+    return 'No pudimos enviar el código. El correo de la app no se autenticó. Inténtalo en unos minutos o escribe a soporte@matubyte.com.';
+  }
+  if (err?.status === 503) return err.message;
+  return 'No pudimos enviar el correo. Inténtalo de nuevo en un momento.';
 }
 
-async function sendMail({ to, subject, html, text, attachments = [] }) {
+export async function sendAppMail({ to, subject, html, text, attachments, brand }) {
+  return sendMail({ to, subject, html, text, attachments, brand });
+}
+
+async function sendMail({ to, subject, html, text, attachments = [], brand }) {
   let last;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
@@ -231,7 +306,7 @@ async function sendMail({ to, subject, html, text, attachments = [] }) {
           'Content-Language': 'es-CO',
           'Accept-Language': 'es-CO, es',
         },
-        attachments: [...bannerAttachments(), ...attachments],
+        attachments: [...brandBanner(mailBrand(brand)).attachments, ...attachments],
       });
     } catch (err) {
       last = err;
@@ -253,10 +328,12 @@ export async function ensureEmailSchema() {
       code_hash TEXT NOT NULL,
       name TEXT NOT NULL DEFAULT '',
       password_enc TEXT NOT NULL DEFAULT '',
+      app_id TEXT NOT NULL DEFAULT 'matu',
       attempts INT NOT NULL DEFAULT 0,
       expires_at TIMESTAMPTZ NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+    `ALTER TABLE email_otps ADD COLUMN IF NOT EXISTS app_id TEXT NOT NULL DEFAULT 'matu'`,
   ];
   for (const sql of statements) {
     const { error } = await db.rpc(sql);
@@ -280,12 +357,24 @@ function assertEmail(email) {
 
 async function listOtps(email, purpose) {
   const db = getDb();
-  const { data, error } = await db
+  const cols =
+    'id, email, purpose, code_hash, name, password_enc, app_id, attempts, expires_at, created_at';
+  let { data, error } = await db
     .from('email_otps')
-    .select('id, email, purpose, code_hash, name, password_enc, attempts, expires_at, created_at')
+    .select(cols)
     .eq('email', email)
     .eq('purpose', purpose)
     .limit(10);
+  if (error && /app_id|column/i.test(error.message || '')) {
+    ({ data, error } = await db
+      .from('email_otps')
+      .select(
+        'id, email, purpose, code_hash, name, password_enc, attempts, expires_at, created_at'
+      )
+      .eq('email', email)
+      .eq('purpose', purpose)
+      .limit(10));
+  }
   if (error) {
     const err = new Error(error.message || 'No se pudo leer el código');
     err.status = /does not exist|relation/i.test(err.message) ? 503 : 500;
@@ -306,7 +395,7 @@ async function deletePurpose(email, purpose) {
   if (error) console.warn('[email] delete otp', error.message || error);
 }
 
-async function issueOtp({ email, purpose, name, password }) {
+async function issueOtp({ email, purpose, name, password, app }) {
   const rows = await listOtps(email, purpose);
   const latest = rows[0];
   if (latest) {
@@ -320,33 +409,37 @@ async function issueOtp({ email, purpose, name, password }) {
   const code = newCode();
   const db = getDb();
   await deletePurpose(email, purpose);
-  const { error } = await db.from('email_otps').insert({
+  const appId = parseAppId(app);
+  const row = {
     id: newId(),
     email,
     purpose,
     code_hash: hashCode(email, purpose, code),
     name: name || '',
     password_enc: password ? encryptSecret(password) : '',
+    app_id: appId,
     attempts: 0,
     expires_at: new Date(Date.now() + CODE_TTL_MS).toISOString(),
     created_at: new Date().toISOString(),
-  });
+  };
+  let { error } = await db.from('email_otps').insert(row);
+  if (error && /app_id|column/i.test(error.message || '')) {
+    const fallback = { ...row };
+    delete fallback.app_id;
+    ({ error } = await db.from('email_otps').insert(fallback));
+  }
   if (error) {
     const err = new Error(error.message || 'No se pudo guardar el código');
     err.status = 500;
     throw err;
   }
 
-  const letter = codeEmail({ name, code });
+  const letter = codeEmail({ name, code, app: appId });
   try {
     await sendMail({ to: email, ...letter });
   } catch (err) {
     await deletePurpose(email, purpose);
-    const wrapped = new Error(
-      err.status === 503
-        ? err.message
-        : 'No pudimos enviar el correo. Inténtalo de nuevo en un momento.'
-    );
+    const wrapped = new Error(mailSendMessage(err));
     wrapped.status = err.status || 502;
     console.warn('[email] send', err?.message || err);
     throw wrapped;
@@ -407,17 +500,44 @@ async function emailTaken(email) {
   return rows.length > 0;
 }
 
-export async function requestSignupCode({ email, password, name }) {
-  const clean = cleanEmail(email);
-  assertEmail(clean);
-  if (String(password || '').length < 8) {
+function assertPassword(password) {
+  const value = String(password || '');
+  if (value.length < 8) {
     const err = new Error('La contraseña debe tener al menos 8 caracteres');
     err.status = 400;
     throw err;
   }
+  if (!/[A-Za-zÁÉÍÓÚÜáéíóúüñÑ]/.test(value)) {
+    const err = new Error('La contraseña debe incluir una letra');
+    err.status = 400;
+    throw err;
+  }
+  if (!/\d/.test(value)) {
+    const err = new Error('La contraseña debe incluir un número');
+    err.status = 400;
+    throw err;
+  }
+  if (!/[^A-Za-zÁÉÍÓÚÜáéíóúüñÑ0-9\s]/.test(value)) {
+    const err = new Error('La contraseña debe incluir un símbolo');
+    err.status = 400;
+    throw err;
+  }
+}
+
+export async function requestSignupCode({ email, password, name, app }) {
+  const clean = cleanEmail(email);
+  assertEmail(clean);
+  assertPassword(password);
+  const want = parseAppId(app);
   if (await emailTaken(clean)) {
-    const err = new Error('Ese correo ya tiene cuenta. Inicia sesión para verificarla.');
+    const apps = await listAppsByEmail(clean);
+    const err = new Error(
+      'Ese correo ya tiene una cuenta Matubyte. Entra y activa este producto.'
+    );
     err.status = 409;
+    err.code = 'has_account';
+    err.apps = apps;
+    err.want = want;
     throw err;
   }
   const display = String(name || clean.split('@')[0]).trim().slice(0, 80);
@@ -426,6 +546,7 @@ export async function requestSignupCode({ email, password, name }) {
     purpose: 'signup',
     name: display,
     password,
+    app: want,
   });
 }
 
@@ -458,7 +579,11 @@ export async function confirmSignupCode({ email, code }, deps) {
   }
   verified.name = name || verified.name;
   verified.email = verified.email || clean;
-  const { profile } = await deps.ensureWorkspace(verified);
+  const app = parseAppId(row.app_id);
+  const { profile } = await deps.ensureWorkspace(verified, {
+    app,
+    grant: true,
+  });
 
   const db = getDb();
   const { error: markErr } = await db
@@ -470,7 +595,10 @@ export async function confirmSignupCode({ email, code }, deps) {
   await deletePurpose(clean, 'signup');
 
   try {
-    const letter = welcomeEmail({ name: profile.display_name || name });
+    const letter = welcomeEmail({
+      name: profile.display_name || name,
+      app,
+    });
     await sendMail({ to: clean, ...letter });
   } catch (err) {
     console.warn('[email] welcome', err?.message || err);
@@ -478,6 +606,7 @@ export async function confirmSignupCode({ email, code }, deps) {
 
   return {
     token,
+    apps: Array.isArray(profile.apps) ? profile.apps : [app],
     user: {
       id: profile.id,
       email: profile.email || clean,
@@ -487,7 +616,7 @@ export async function confirmSignupCode({ email, code }, deps) {
   };
 }
 
-export async function sendAccountCode({ email, name }) {
+export async function sendAccountCode({ email, name, app }) {
   const clean = cleanEmail(email);
   assertEmail(clean);
   return issueOtp({
@@ -495,6 +624,7 @@ export async function sendAccountCode({ email, name }) {
     purpose: 'verify',
     name: name || clean.split('@')[0],
     password: '',
+    app,
   });
 }
 
@@ -518,7 +648,11 @@ export async function confirmAccountCode({ userId, email, code }) {
 
 function sendError(res, err) {
   const status = err.status || 400;
-  res.status(status).json({ error: { message: err.message || 'No se pudo completar' } });
+  const error = { message: err.message || 'No se pudo completar' };
+  if (err.code) error.code = err.code;
+  if (err.apps) error.apps = err.apps;
+  if (err.want) error.want = err.want;
+  res.status(status).json({ error });
 }
 
 export function registerEmailRoutes(app, deps) {
@@ -528,6 +662,7 @@ export function registerEmailRoutes(app, deps) {
         email: req.body?.email,
         password: req.body?.password,
         name: req.body?.name,
+        app: req.body?.app,
       });
       res.json({ ok: true, sent: !result.reused });
     } catch (err) {

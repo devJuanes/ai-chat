@@ -239,10 +239,15 @@ export function AuthProvider({ children }) {
 
         writeLocalSession(next);
         setSession(next);
-        await bootstrapWorkspace(next.access_token);
-        return { user: next.user, session: next };
+        const boot = await bootstrapWorkspace(next.access_token);
+        if (boot) setProfile(boot);
+        return {
+          user: next.user,
+          session: next,
+          apps: boot?.apps || [],
+        };
       },
-      async requestSignupCode(email, password, name) {
+      async requestSignupCode(email, password, name, app) {
         const cleanEmail = String(email || '')
           .trim()
           .toLowerCase();
@@ -257,9 +262,23 @@ export function AuthProvider({ children }) {
         if (cleanPassword.length < 8) {
           throw new Error('La contraseña debe tener al menos 8 caracteres');
         }
+        if (!/[A-Za-zÁÉÍÓÚÜáéíóúüñÑ]/.test(cleanPassword)) {
+          throw new Error('La contraseña debe incluir una letra');
+        }
+        if (!/\d/.test(cleanPassword)) {
+          throw new Error('La contraseña debe incluir un número');
+        }
+        if (!/[^A-Za-zÁÉÍÓÚÜáéíóúüñÑ0-9\s]/.test(cleanPassword)) {
+          throw new Error('La contraseña debe incluir un símbolo');
+        }
         return api('/api/auth/register/code', {
           method: 'POST',
-          body: { email: cleanEmail, password: cleanPassword, name: cleanName },
+          body: {
+            email: cleanEmail,
+            password: cleanPassword,
+            name: cleanName,
+            app,
+          },
         });
       },
       async confirmSignup(email, code, password) {
@@ -295,8 +314,13 @@ export function AuthProvider({ children }) {
         if (json?.user?.name) next.user.name = json.user.name;
         writeLocalSession(next);
         setSession(next);
-        await bootstrapWorkspace(next.access_token);
-        return { user: next.user, session: next };
+        const boot = await bootstrapWorkspace(next.access_token);
+        if (boot) setProfile(boot);
+        return {
+          user: next.user,
+          session: next,
+          apps: json?.apps || boot?.apps || [],
+        };
       },
       /**
        * Pide a MatuDB el correo de recuperación.

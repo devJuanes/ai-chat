@@ -189,12 +189,12 @@ export default function LandingPage() {
           concreto.
         </p>
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 5].map((start) => (
+          {[0, 6].map((start) => (
             <div
               key={start}
               className="flex w-full min-w-0 gap-4 overflow-x-auto overscroll-x-contain pb-1.5 [scrollbar-width:none] [-ms-overflow-style:none] sm:contents [&::-webkit-scrollbar]:hidden"
             >
-              {MODELS_PUBLIC.slice(start, start + 5).map((f) => (
+              {MODELS_PUBLIC.slice(start, start + 6).map((f) => (
                 <Link
                   key={f.id}
                   to={`/modelos/${f.id}`}

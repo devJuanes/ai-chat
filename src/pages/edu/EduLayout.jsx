@@ -8,6 +8,7 @@ import { applyPageTitle, eduSectionTitle } from '../../lib/pageTitle';
 import EduHeader from './EduHeader';
 import { CourseMenuProvider } from './courseMenu';
 import { useEduPulse } from './pulse';
+import NeedApp from '../../components/NeedApp';
 import './edu.css';
 
 function MenuIcon({ name }) {
@@ -147,6 +148,7 @@ export default function EduLayout() {
   const name = givenNames(auth.user?.name || auth.user?.email?.split('@')[0]);
 
   return (
+    <NeedApp appId="edu">
     <div className="edu-app">
       <header className="edu-topbar">
         <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menú">
@@ -229,5 +231,6 @@ export default function EduLayout() {
         </div>
       </CourseMenuProvider>
     </div>
+    </NeedApp>
   );
 }

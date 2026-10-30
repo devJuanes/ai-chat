@@ -50,6 +50,11 @@ const FALLBACK_MODELS = [
     name: 'EduCreator',
     tagline: 'Cursos · clases · evaluaciones',
   },
+  {
+    id: 'magrook',
+    name: 'MaGrook',
+    tagline: 'Grokea el tema',
+  },
 ];
 
 function parsePath(pathname) {
@@ -69,6 +74,25 @@ function parsePath(pathname) {
       projectId: m[1],
       conversationId: null,
       isNew: true,
+    };
+  }
+  m = pathname.match(/^\/grok\/c\/([^/]+)/);
+  if (m) {
+    return {
+      section: 'chat',
+      projectId: null,
+      conversationId: m[1] === 'new' ? null : m[1],
+      isNew: m[1] === 'new',
+      chatBase: '/grok',
+    };
+  }
+  if (pathname === '/grok' || pathname.startsWith('/grok/')) {
+    return {
+      section: 'magrook',
+      projectId: null,
+      conversationId: null,
+      isNew: true,
+      chatBase: '/grok',
     };
   }
   m = pathname.match(/^\/c\/([^/]+)/);
@@ -222,7 +246,8 @@ export function WorkspaceProvider({ children }) {
         route.section === 'search' ||
         route.section === 'usage' ||
         route.section === 'library' ||
-        route.section === 'settings'
+        route.section === 'settings' ||
+        route.section === 'magrook'
       ) {
         if (!streamingRef.current) {
           setActive(null);
@@ -277,10 +302,11 @@ export function WorkspaceProvider({ children }) {
 
   const chatPath = useCallback(
     (convId, projId = projectId) => {
+      if (route.chatBase === '/grok') return `/grok/c/${convId}`;
       if (projId) return `/p/${projId}/c/${convId}`;
       return `/c/${convId}`;
     },
-    [projectId]
+    [projectId, route.chatBase]
   );
 
   const send = useCallback(
@@ -711,9 +737,17 @@ export function WorkspaceProvider({ children }) {
     async (archive) => {
       if (!active?.id) return;
       await patchConversation(active.id, { archive });
-      if (archive) navigate(projectId ? `/p/${projectId}` : '/library');
+      if (archive) {
+        navigate(
+          route.chatBase === '/grok'
+            ? '/grok'
+            : projectId
+              ? `/p/${projectId}`
+              : '/library'
+        );
+      }
     },
-    [active?.id, patchConversation, navigate, projectId]
+    [active?.id, patchConversation, navigate, projectId, route.chatBase]
   );
 
   const deleteConversation = useCallback(async () => {
@@ -724,8 +758,14 @@ export function WorkspaceProvider({ children }) {
       method: 'DELETE',
     });
     await refreshList();
-    navigate(projectId ? `/p/${projectId}` : '/c/new');
-  }, [token, active?.id, refreshList, navigate, projectId]);
+    navigate(
+      route.chatBase === '/grok'
+        ? '/grok/c/new'
+        : projectId
+          ? `/p/${projectId}`
+          : '/c/new'
+    );
+  }, [token, active?.id, refreshList, navigate, projectId, route.chatBase]);
 
   const createProject = useCallback(
     async ({ name, icon, color }) => {
@@ -769,16 +809,21 @@ export function WorkspaceProvider({ children }) {
   );
 
   const newChat = useCallback(() => {
-    if (projectId) navigate(`/p/${projectId}/c/new`);
+    if (route.chatBase === '/grok') navigate('/grok/c/new');
+    else if (projectId) navigate(`/p/${projectId}/c/new`);
     else navigate('/c/new');
-  }, [navigate, projectId]);
+  }, [navigate, projectId, route.chatBase]);
 
   const selectConversation = useCallback(
     (id, projId) => {
+      if (route.chatBase === '/grok') {
+        navigate(`/grok/c/${id}`);
+        return;
+      }
       const p = projId ?? conversations.find((c) => c.id === id)?.project_id;
       navigate(p ? `/p/${p}/c/${id}` : `/c/${id}`);
     },
-    [navigate, conversations]
+    [navigate, conversations, route.chatBase]
   );
 
   const selectProject = useCallback(

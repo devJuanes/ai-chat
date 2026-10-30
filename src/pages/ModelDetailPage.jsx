@@ -27,6 +27,10 @@ export default function ModelDetailPage() {
         ? auth.user
           ? '/edu'
           : '/register'
+        : model.cta === 'magrook'
+          ? auth.user
+            ? '/grok'
+            : '/register?from=/grok'
         : auth.user
           ? '/c/new'
           : '/register';
@@ -40,6 +44,10 @@ export default function ModelDetailPage() {
         ? auth.user
           ? 'Abrir EduCreator'
           : 'Empezar gratis'
+        : model.cta === 'magrook'
+          ? auth.user
+            ? 'Abrir MaGrook'
+            : 'Empezar en MaGrook'
         : auth.user
           ? `Usar ${model.name}`
           : 'Empezar gratis';
@@ -114,8 +122,11 @@ export default function ModelDetailPage() {
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <Link
             to={startTo}
-            target={model.cta === 'edu' ? '_blank' : undefined}
-            rel={model.cta === 'edu' ? 'noopener noreferrer' : undefined}
+            target={model.cta === 'edu' || model.cta === 'magrook' ? '_blank' : undefined}
+            rel={model.cta === 'edu' || model.cta === 'magrook' ? 'noopener noreferrer' : undefined}
+            state={
+              !auth.user && model.cta === 'magrook' ? { from: '/grok' } : undefined
+            }
             className="btn-pill cta-label w-full justify-center sm:w-auto"
           >
             {ctaLabel}

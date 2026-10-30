@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   avatar_url TEXT,
   default_org_id UUID REFERENCES organizations(id),
   email_verified BOOLEAN NOT NULL DEFAULT false,
+  apps TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

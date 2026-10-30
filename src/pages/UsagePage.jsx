@@ -15,6 +15,7 @@ const MODEL_LABELS = {
   'matu-marketing': 'Marketing',
   'matu-sports-pro': 'Sports Pro',
   'edu-creator': 'EduCreator',
+  magrook: 'MaGrook',
   'matu-bot-3-5': 'MatuBot (Meta)',
 };
 

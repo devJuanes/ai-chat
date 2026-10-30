@@ -26,7 +26,14 @@ export default function AuthForm({ mode = 'login' }) {
   const recoverTitleId = useId();
 
   const isRegister = mode === 'register';
-  const from = location.state?.from || '/c/new';
+  const queryFrom = new URLSearchParams(location.search).get('from');
+  const from = location.state?.from || queryFrom || '/c/new';
+  const magrook =
+    typeof from === 'string' &&
+    (from.startsWith('/grok') || from.startsWith('/magrook'));
+  const homeTo = magrook ? '/magrook' : '/';
+  const otherPath = isRegister ? '/login' : '/register';
+  const otherTo = magrook ? `${otherPath}?from=/grok` : otherPath;
 
   const closeRecover = () => {
     if (recoverBusy) return;
@@ -106,7 +113,9 @@ export default function AuthForm({ mode = 'login' }) {
           from.startsWith('/usage') ||
           from.startsWith('/library') ||
           from.startsWith('/search') ||
-          from.startsWith('/edu'))
+          from.startsWith('/edu') ||
+          from.startsWith('/grok') ||
+          from.startsWith('/magrook'))
           ? from
           : '/c/new';
       navigate(safeFrom, { replace: true });
@@ -118,26 +127,38 @@ export default function AuthForm({ mode = 'login' }) {
   };
 
   return (
-    <div className="landing fp auth-page flex min-h-dvh flex-col">
+    <div className={`landing fp auth-page flex min-h-dvh flex-col${magrook ? ' mg-auth' : ''}`}>
       <SeoHead
-        title={isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
+        title={
+          magrook
+            ? isRegister
+              ? 'Crear cuenta · MaGrook'
+              : 'Iniciar sesión · MaGrook'
+            : isRegister
+              ? 'Crear cuenta'
+              : 'Iniciar sesión'
+        }
         description={
-          isRegister
-            ? `Crea tu cuenta gratis en Matu AI, el chat de ${SITE.companyShort} con modelos propios.`
-            : `Entra a Matu AI, el chat de ${SITE.companyShort} con modelos propios para negocio, diseño y agentes.`
+          magrook
+            ? isRegister
+              ? `Crea tu cuenta de ${SITE.companyShort} y entra a MaGrook. Misma cuenta para Matu AI, EduCreator y MaGrook.`
+              : `Entra a MaGrook con tu cuenta de ${SITE.companyShort}. Misma base, hilo propio.`
+            : isRegister
+              ? `Crea tu cuenta gratis en Matu AI, el chat de ${SITE.companyShort} con modelos propios.`
+              : `Entra a Matu AI, el chat de ${SITE.companyShort} con modelos propios para negocio, diseño y agentes.`
         }
         path={isRegister ? '/register' : '/login'}
       />
       <header className="relative z-20 flex shrink-0 items-center justify-between px-5 py-[17px] md:px-10">
-        <Link to="/" className="link-underline">
-          ← Inicio
+        <Link to={homeTo} className="link-underline">
+          {magrook ? '← MaGrook' : '← Inicio'}
         </Link>
         <Link
-          to="/"
+          to={homeTo}
           className="display no-underline inline-flex items-center gap-2"
           style={{
             background: '#000',
-            color: '#fff',
+            color: magrook ? '#ff5a1f' : '#fff',
             fontSize: 14,
             letterSpacing: '0.06em',
             padding: '6px 12px 6px 6px',
@@ -150,12 +171,9 @@ export default function AuthForm({ mode = 'login' }) {
             decorative
             className="rounded-[3px] border border-white/20"
           />
-          Matu AI
+          {magrook ? 'MaGrook' : 'Matu AI'}
         </Link>
-        <Link
-          to={isRegister ? '/login' : '/register'}
-          className="link-underline"
-        >
+        <Link to={otherTo} state={{ from }} className="link-underline">
           {isRegister ? 'Login' : 'Registro'}
         </Link>
       </header>
@@ -163,7 +181,7 @@ export default function AuthForm({ mode = 'login' }) {
       <div className="auth-grid relative mx-auto grid w-full max-w-[1200px] flex-1 gap-8 px-5 pb-16 pt-4 md:grid-cols-2 md:gap-12 md:px-10 md:pb-20 lg:gap-16">
         <ConfettiBit
           className="anim-float absolute left-[4%] top-[8%] hidden sm:block"
-          fill="#f8c1ba"
+          fill={magrook ? '#ff5a1f' : '#f8c1ba'}
         />
         <ConfettiBit
           className="anim-float absolute bottom-[12%] left-[28%] hidden md:block"
@@ -171,31 +189,57 @@ export default function AuthForm({ mode = 'login' }) {
         />
         <ConfettiBit
           className="anim-float absolute right-[8%] top-[18%] hidden lg:block"
-          fill="#b5c995"
+          fill={magrook ? '#8584bd' : '#b5c995'}
         />
 
         <div className="relative z-10 flex flex-col items-center text-center md:items-start md:text-left">
-          <BrandLogo
-            decorative
-            className="anim-bob mb-4 hidden h-28 w-28 sm:block md:mb-5 md:h-40 md:w-40 lg:h-48 lg:w-48"
-          />
+          {magrook ? (
+            <p className="mg-auth-mark anim-bob mb-5 hidden sm:flex">
+              Grokea
+            </p>
+          ) : (
+            <BrandLogo
+              decorative
+              className="anim-bob mb-4 hidden h-28 w-28 sm:block md:mb-5 md:h-40 md:w-40 lg:h-48 lg:w-48"
+            />
+          )}
 
           <p
             className="mono anim-rise mb-3 md:mb-4"
             style={{ color: 'rgba(249,245,242,0.85)' }}
           >
-            {isRegister ? 'Crea tu espacio' : 'Bienvenido de nuevo'}
+            {magrook
+              ? isRegister
+                ? 'MaGrook · Matubyte'
+                : 'Bienvenido de nuevo'
+              : isRegister
+                ? 'Crea tu espacio'
+                : 'Bienvenido de nuevo'}
           </p>
 
           <h1
             className="display anim-rise anim-rise-delay-1"
             style={{
-              color: 'var(--color-hi-vis-yellow)',
+              color: magrook ? '#ff5a1f' : 'var(--color-hi-vis-yellow)',
               fontSize: 'clamp(40px, 11vw, 110px)',
               lineHeight: 0.85,
             }}
           >
-            {isRegister ? (
+            {magrook ? (
+              isRegister ? (
+                <>
+                  Grokea.
+                  <br />
+                  El tema.
+                </>
+              ) : (
+                <>
+                  Grokea.
+                  <br />
+                  Otra vez.
+                </>
+              )
+            ) : isRegister ? (
               <>
                 Entra.
                 <br />
@@ -214,9 +258,13 @@ export default function AuthForm({ mode = 'login' }) {
             className="anim-rise anim-rise-delay-2 mt-5 max-w-sm text-[15px] font-medium leading-snug md:mt-6 md:text-[16px]"
             style={{ color: 'rgba(249,245,242,0.88)' }}
           >
-            {isRegister
-              ? 'Abre tu cuenta gratis y empieza a chatear con los modelos Matu.'
-              : 'Tus chats, proyectos y modelos siguen aquí. Retómalos cuando quieras.'}
+            {magrook
+              ? isRegister
+                ? 'Una cuenta de Matubyte sirve para Matu AI, EduCreator y MaGrook. Entras y grokeas.'
+                : 'Misma cuenta de Matubyte. El hilo de MaGrook no se mezcla con las otras ramas.'
+              : isRegister
+                ? 'Abre tu cuenta gratis y empieza a chatear con los modelos Matu.'
+                : 'Tus chats, proyectos y modelos siguen aquí. Retómalos cuando quieras.'}
           </p>
 
           <p
@@ -388,7 +436,9 @@ export default function AuthForm({ mode = 'login' }) {
                     ? codeSent
                       ? 'Verificar y crear cuenta'
                       : 'Enviar código'
-                    : 'Entrar al chat'}
+                    : magrook
+                      ? 'Entrar a MaGrook'
+                      : 'Entrar al chat'}
               </button>
             </div>
 
@@ -400,7 +450,7 @@ export default function AuthForm({ mode = 'login' }) {
                 <>
                   ¿Ya tienes cuenta?{' '}
                   <Link
-                    to="/login"
+                    to={magrook ? '/login?from=/grok' : '/login'}
                     state={{ from }}
                     className="underline underline-offset-2"
                     style={{ color: 'var(--color-ink-black)' }}
@@ -412,7 +462,7 @@ export default function AuthForm({ mode = 'login' }) {
                 <>
                   ¿Eres nuevo?{' '}
                   <Link
-                    to="/register"
+                    to={magrook ? '/register?from=/grok' : '/register'}
                     state={{ from }}
                     className="underline underline-offset-2"
                     style={{ color: 'var(--color-ink-black)' }}
@@ -454,7 +504,7 @@ export default function AuthForm({ mode = 'login' }) {
                 </p>
                 <button
                   type="button"
-                  className="btn-pill cta-label mt-5 w-full !bg-[#f4ed36] !text-black"
+                  className={`btn-pill cta-label mt-5 w-full${magrook ? '' : ' !bg-[#f4ed36] !text-black'}`}
                   onClick={closeRecover}
                 >
                   Entendido
@@ -489,7 +539,7 @@ export default function AuthForm({ mode = 'login' }) {
                 ) : null}
                 <button
                   type="submit"
-                  className="btn-pill cta-label mt-1 w-full !bg-[#f4ed36] !text-black"
+                  className={`btn-pill cta-label mt-1 w-full${magrook ? '' : ' !bg-[#f4ed36] !text-black'}`}
                   disabled={recoverBusy}
                   style={{
                     opacity: recoverBusy ? 0.7 : 1,
@@ -542,7 +592,7 @@ export default function AuthForm({ mode = 'login' }) {
             </p>
             <button
               type="button"
-              className="btn-pill cta-label mt-5 w-full !bg-[#f4ed36] !text-black"
+              className={`btn-pill cta-label mt-5 w-full${magrook ? '' : ' !bg-[#f4ed36] !text-black'}`}
               onClick={() => setError('')}
             >
               Entendido

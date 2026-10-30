@@ -12,6 +12,7 @@ import {
   ChevronDownIcon,
   CompassIcon,
   EduIcon,
+  MagrookIcon,
   InboxIcon,
   // LibraryIcon,
   LogoutIcon,
@@ -318,6 +319,18 @@ function ShellSidebar({
             <EduIcon />
           </span>
           <span>EduCreator</span>
+        </a>
+        <a
+          href="/grok"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClass(false)}
+          onClick={onCloseMobile}
+        >
+          <span className="fp-nav-ico">
+            <MagrookIcon />
+          </span>
+          <span>MaGrook</span>
         </a>
         <NavLink
           to="/bots/agentes"

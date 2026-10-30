@@ -9,6 +9,7 @@ import {
   listUsageNotifications,
   markNotificationsRead,
 } from './auth.js';
+import { grantApp, parseAppId } from './apps.js';
 import { generateChatTitle } from './titles.js';
 import {
   createVideoTask,
@@ -268,6 +269,7 @@ export function registerExtraRoutes(app) {
       });
       const unread = notifications.filter((n) => !n.read_at).length;
       res.json({
+        apps: Array.isArray(profile.apps) ? profile.apps : [],
         user: {
           id: profile.id,
           email: profile.email,
@@ -301,6 +303,19 @@ export function registerExtraRoutes(app) {
       });
     } catch (err) {
       res.status(500).json({ error: { message: err.message } });
+    }
+  });
+
+  app.post('/api/me/apps', authMiddleware(true), async (req, res) => {
+    try {
+      const { profile } = await ensureWorkspace(req.user);
+      const app = parseAppId(req.body?.app);
+      const apps = await grantApp(profile.id, app);
+      res.json({ ok: true, apps, app });
+    } catch (err) {
+      res.status(500).json({
+        error: { message: err.message || 'No se pudo activar el producto' },
+      });
     }
   });
 

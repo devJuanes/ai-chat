@@ -25,10 +25,12 @@ export async function api(path, { token, method = 'GET', body } = {}) {
 
   if (!res.ok) {
     const msg = json?.error?.message || `HTTP ${res.status}`;
-    if (res.status === 401 || res.status === 403) {
-      throw new Error(msg || 'Sesión inválida');
-    }
-    throw new Error(msg);
+    const err = new Error(msg || 'Sesión inválida');
+    err.status = res.status;
+    err.code = json?.error?.code;
+    err.apps = json?.error?.apps;
+    err.want = json?.error?.want;
+    throw err;
   }
   return json;
 }

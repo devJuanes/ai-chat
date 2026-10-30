@@ -75,9 +75,9 @@ export default function ModelsPage() {
                 Elige el modelo.
               </h1>
               <p className="mt-4 text-[14px] font-bold leading-relaxed opacity-85 sm:mt-3 sm:text-[15px]">
-                Los diez modelos de {SITE.companyName}. Cada uno tiene un
-                trabajo concreto: negocio, estrategia, diseño, ingeniería,
-                e-commerce, marketing, deportes o agentes.
+                Los modelos de {SITE.companyName}. Cada uno tiene un trabajo
+                concreto: negocio, aula, entender un tema, diseño, ingeniería
+                o agentes.
               </p>
             </div>
             <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap">
