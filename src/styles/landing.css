@@ -2296,7 +2296,12 @@ textarea.landing .fp-input,
 }
 
 .landing.mt-landing .mt-faq-body > p {
+  min-height: 0;
   overflow: hidden;
+}
+
+.landing.mt-landing .mt-faq-body:not(.is-open) > p {
+  visibility: hidden;
 }
 
 .landing.mt-landing .mt-askbar {

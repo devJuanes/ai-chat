@@ -1,7 +1,7 @@
 {
   "name": "MatuTrade",
   "short_name": "MatuTrade",
-  "description": "Lee el mercado, calcula el riesgo y revisa si tu estrategia funciona.",
+  "description": "Semáforo, lote y riesgo para forex, oro, índices, cripto y acciones. MatuTrade no es broker.",
   "start_url": "/matutrade/radar",
   "scope": "/matutrade",
   "display": "standalone",

@@ -16,8 +16,9 @@ export async function metaFor(pathname) {
   const path = String(pathname || '').replace(/\/$/, '') || '/';
   if (path === '/matutrade') {
     return {
-      title: 'Lee el mercado · MatuTrade',
-      description: 'MatuTrade te dice cuándo el mercado está a favor, cuánto arriesgar y si tu estrategia de verdad funciona. Opera con criterio, no con corazonadas.',
+      title: 'Semáforo, lote y riesgo en forex, oro y cripto · MatuTrade',
+      description: 'MatuTrade es el software de Matubyte para leer forex, oro, índices, cripto y acciones. Semáforo con reglas públicas, planificador de lote y stop, alertas y diario. No es broker.',
+      keywords: 'MatuTrade, semáforo de trading, calcular lote forex, stop loss, EURUSD, XAUUSD, MetaTrader 5, trading Colombia, Matubyte',
       path,
     };
   }
@@ -61,12 +62,17 @@ export function injectHtml(html, meta) {
   out = out.replace(/<meta property="og:title"\s+content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${title}" />`);
   out = out.replace(/<meta property="og:description"\s+content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${desc}" />`);
   out = out.replace(/<meta property="og:url"\s+content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${url}" />`);
+  if (meta.keywords) {
+    const keywords = escapeHtml(meta.keywords);
+    out = out.replace(/<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/, `<meta name="keywords" content="${keywords}" />`);
+  }
   const ld = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': meta.type === 'article' ? 'Article' : 'WebPage',
     name: meta.title,
     description: meta.description,
     url,
+    inLanguage: 'es-CO',
   });
   return out.replace('</head>', `<script type="application/ld+json">${ld}</script></head>`);
 }
