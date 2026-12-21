@@ -295,6 +295,7 @@ async function bundle(userId, course) {
       session_weekday: Number(course.session_weekday) || 1,
       session_minutes: Number(course.session_minutes) || 45,
       author_name: course.author_name || '',
+      cover_url: course.cover_url || '',
       mine: course.user_id === userId,
       sources: parseJson(course.sources_json, []),
       log: parseJson(course.log_json, []),

@@ -19,7 +19,14 @@ export async function api(path, { token, method = 'GET', body } = {}) {
   try {
     json = await readJsonResponse(res);
   } catch (err) {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        throw new Error(
+          'El servidor no respondió bien. Si acabas de reiniciar, espera unos segundos e inténtalo otra vez.'
+        );
+      }
+      throw new Error(err?.message || `No se pudo completar (error ${res.status}).`);
+    }
     throw err;
   }
 

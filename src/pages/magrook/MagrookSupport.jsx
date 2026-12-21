@@ -4,20 +4,20 @@ import { useAuth } from '../../lib/auth';
 
 const FAQ = [
   {
-    q: '¿Dónde quedan mis hilos?',
-    a: 'En Inicio, bajo Tus hilos. Cada conversación de MaGrook se guarda con el modelo MaGrook, aparte de los chats de Matu AI.',
+    q: '¿Dónde quedan los pronósticos?',
+    a: 'En Pronósticos, el tablero del día. Cada pick queda guardado con el partido. Conversar abre un hilo aparte.',
   },
   {
-    q: '¿Puedo usar Matu o EduCreator desde aquí?',
-    a: 'MaGrook es su propia rama. Matu AI está en el chat principal. EduCreator abre el aula en /edu.',
+    q: '¿El porcentaje es una certeza?',
+    a: 'No. Es una lectura. 70% o más entra a Top del día. Si falta dato, MaGrook lo dice.',
   },
   {
     q: 'Se cortó una respuesta',
-    a: 'Abre el hilo otra vez y pide continuar. Si el plan se quedó sin tokens, revisa Uso y plan en Matu AI.',
+    a: 'Abre el hilo otra vez y pide continuar. Si el plan se quedó sin tokens, revisa Uso y plan.',
   },
   {
     q: '¿Cómo cambio mi contraseña?',
-    a: 'Es la de tu cuenta de Matubyte. Entra a Matu AI → Perfil. No escribas la clave en un ticket.',
+    a: 'Es la de tu cuenta de Matubyte. Entra a Perfil. No escribas la clave en un ticket.',
   },
 ];
 
@@ -68,7 +68,7 @@ export default function MagrookSupport() {
   return (
     <div className="mg-page">
       <p className="mg-hello">Soporte</p>
-      <h1 className="mg-title">Si algo no grokea.</h1>
+      <h1 className="mg-title">Si el tablero no carga.</h1>
 
       <section className="mg-faq mg-section" style={{ maxWidth: 760 }}>
         {FAQ.map((item, index) => (

@@ -8,6 +8,7 @@ import SeoHead, {
   graphLd,
 } from '../components/seo/SeoHead';
 import { getModelPublic, SITE } from '../lib/site';
+import { EDU_HOME, EDU_REGISTER, eduAbsoluteUrl } from '../lib/eduPaths';
 
 export default function ModelDetailPage() {
   const { modelId } = useParams();
@@ -25,15 +26,19 @@ export default function ModelDetailPage() {
         : '/register'
       : model.cta === 'edu'
         ? auth.user
-          ? '/edu'
-          : '/register'
+          ? eduAbsoluteUrl(EDU_HOME)
+          : eduAbsoluteUrl(EDU_REGISTER)
         : model.cta === 'magrook'
           ? auth.user
-            ? '/grok'
-            : '/register?from=/grok'
-        : auth.user
-          ? '/c/new'
-          : '/register';
+            ? '/magrook/tablero'
+            : '/register?from=/magrook/tablero'
+          : model.cta === 'matutrade'
+            ? auth.user
+              ? '/matutrade/mesa'
+              : '/register?from=/matutrade/mesa'
+          : auth.user
+            ? '/c/new'
+            : '/register';
 
   const ctaLabel =
     model.cta === 'bots'
@@ -48,6 +53,10 @@ export default function ModelDetailPage() {
           ? auth.user
             ? 'Abrir MaGrook'
             : 'Empezar en MaGrook'
+        : model.cta === 'matutrade'
+          ? auth.user
+            ? 'Abrir MatuTrade'
+            : 'Empezar en MatuTrade'
         : auth.user
           ? `Usar ${model.name}`
           : 'Empezar gratis';
@@ -120,17 +129,32 @@ export default function ModelDetailPage() {
         </section>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Link
-            to={startTo}
-            target={model.cta === 'edu' || model.cta === 'magrook' ? '_blank' : undefined}
-            rel={model.cta === 'edu' || model.cta === 'magrook' ? 'noopener noreferrer' : undefined}
-            state={
-              !auth.user && model.cta === 'magrook' ? { from: '/grok' } : undefined
-            }
-            className="btn-pill cta-label w-full justify-center sm:w-auto"
-          >
-            {ctaLabel}
-          </Link>
+          {model.cta === 'edu' ? (
+            <a
+              href={startTo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-pill cta-label w-full justify-center sm:w-auto"
+            >
+              {ctaLabel}
+            </a>
+          ) : (
+            <Link
+              to={startTo}
+              target={model.cta === 'magrook' || model.cta === 'matutrade' ? '_blank' : undefined}
+              rel={model.cta === 'magrook' || model.cta === 'matutrade' ? 'noopener noreferrer' : undefined}
+              state={
+                !auth.user && model.cta === 'magrook'
+                  ? { from: '/magrook/tablero' }
+                  : !auth.user && model.cta === 'matutrade'
+                    ? { from: '/matutrade/mesa' }
+                  : undefined
+              }
+              className="btn-pill cta-label w-full justify-center sm:w-auto"
+            >
+              {ctaLabel}
+            </Link>
+          )}
           <Link
             to="/modelos"
             className="btn-outline cta-label w-full justify-center sm:w-auto"

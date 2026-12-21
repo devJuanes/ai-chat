@@ -1,6 +1,6 @@
 import { getDb, newId } from './db.js';
 
-export const APP_IDS = ['matu', 'edu', 'magrook'];
+export const APP_IDS = ['matu', 'edu', 'magrook', 'matutrade'];
 
 export function parseAppId(value) {
   const id = String(value || '')
@@ -12,7 +12,9 @@ export function parseAppId(value) {
 export function appFromPath(from) {
   const path = String(from || '');
   if (path.startsWith('/edu') || path.includes('educreator')) return 'edu';
-  if (path.startsWith('/grok') || path.includes('magrook')) return 'magrook';
+  if (path.startsWith('/grok') || path.startsWith('/magrook') || path.includes('magrook'))
+    return 'magrook';
+  if (path.startsWith('/matutrade') || path.includes('matutrade')) return 'matutrade';
   return 'matu';
 }
 

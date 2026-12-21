@@ -224,7 +224,7 @@ export default function MagrookFlow() {
     return (
       <div className="mg-page">
         <p className="mg-error">{error || 'Flujo no encontrado'}</p>
-        <Link className="mg-btn" to="/grok">
+        <Link className="mg-btn" to="/magrook/tablero">
           Volver
         </Link>
       </div>
@@ -234,7 +234,7 @@ export default function MagrookFlow() {
   return (
     <div className="mg-flow-app">
       <header className="mg-flow-bar">
-        <Link to="/grok" className="mg-flow-back">
+        <Link to="/magrook/tablero" className="mg-flow-back">
           ← Flujos
         </Link>
         <input

@@ -226,6 +226,14 @@ export function EduIcon(props) {
   );
 }
 
+export function MatuTradeIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 19V10M10 19V5M16 19v-8M22 19H2" />
+    </svg>
+  );
+}
+
 export function MagrookIcon(props) {
   return (
     <svg {...base} {...props}>

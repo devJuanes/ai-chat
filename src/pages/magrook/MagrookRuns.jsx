@@ -79,7 +79,7 @@ export default function MagrookRuns() {
         ) : rows.length === 0 ? (
           <div className="mg-empty-card">
             <p className="mg-empty">Aún no hay ejecuciones. Activa un flujo y mándale un webhook o córrelo a mano.</p>
-            <Link to="/grok" className="mg-btn primary">
+            <Link to="/magrook/tablero" className="mg-btn primary">
               Ir al dashboard
             </Link>
           </div>
@@ -100,7 +100,7 @@ export default function MagrookRuns() {
                     </span>
                     <span className="mg-flow-trigger">{row.trigger || 'manual'}</span>
                   </div>
-                  <Link to={`/grok/f/${row.workflow_id}`} className="mg-flow-card-link">
+                  <Link to={`/magrook/flujo/${row.workflow_id}`} className="mg-flow-card-link">
                     <h2>{row.workflow_name}</h2>
                     <p>{row.error || 'Sin error. Revisa el flujo para ver cada paso.'}</p>
                   </Link>

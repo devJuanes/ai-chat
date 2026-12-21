@@ -59,27 +59,52 @@ function fenceBareCode(text) {
 
 function VideoStage({ video, lessonTitle }) {
   const [wide, setWide] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const youtubeId = /^[a-zA-Z0-9_-]{11}$/.test(video?.youtubeId || '') ? video.youtubeId : '';
   const start = Number(video?.start) > 0 ? Math.floor(Number(video.start)) : 0;
+  const label = video?.title || lessonTitle || 'Video de la lección';
 
   useEffect(() => {
     setWide(false);
+    setPlaying(false);
   }, [youtubeId, start]);
 
   if (!youtubeId) return null;
 
+  const src = `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&controls=1&fs=1${start ? `&start=${start}` : ''}`;
+
   return (
     <div className={`edu-screen${wide ? ' wide' : ''}`}>
       <div className="edu-screen-frame">
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0${start ? `&start=${start}` : ''}`}
-          title={video?.title || lessonTitle || 'Video de la lección'}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
+        {playing ? (
+          <iframe
+            src={src}
+            title={label}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <button
+            type="button"
+            className="edu-screen-poster"
+            onClick={() => setPlaying(true)}
+            aria-label={`Reproducir ${label}`}
+          >
+            <img
+              src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+              alt=""
+            />
+            <span className="edu-screen-play">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 7.5v9l8-4.5-8-4.5z" fill="currentColor" />
+              </svg>
+              Reproducir
+            </span>
+          </button>
+        )}
       </div>
       <div className="edu-screen-bar">
-        <span>{video?.title || lessonTitle || 'Video'}</span>
+        <span>{label}</span>
         <button type="button" onClick={() => setWide((value) => !value)}>
           {wide ? 'Cerrar' : 'Ampliar'}
         </button>
@@ -437,6 +462,7 @@ export default function EduPlayer({
             {stats.done} de {stats.total} · {stats.pct}%
           </p>
         </header>
+        <div className="edu-syllabus-scroll">
         <ol className="edu-syllabus">
           {modules.map((mod, index) => {
             const open = isModuleOpen(modules, index, progress);
@@ -502,6 +528,7 @@ export default function EduPlayer({
               Eliminar
             </button>
           ) : null}
+        </div>
         </div>
       </aside>
     </div>

@@ -12,7 +12,7 @@ export default function BrandLogo({
 
   return (
     <img
-      src="/logo.png"
+      src="/logo-sm.png"
       alt={decorative ? '' : alt}
       aria-hidden={decorative ? true : undefined}
       width={size || 64}

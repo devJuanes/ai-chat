@@ -24,12 +24,23 @@ export const APPS = [
   {
     id: 'magrook',
     name: 'MaGrook',
-    tag: 'Automatización',
-    blurb: 'Canvas de flujos: disparo, filtro, IA y HTTP.',
-    extra: 'Webhooks, logs, nodos MaGrook.',
-    href: '/grok',
-    from: '/grok',
+    tag: 'Pronósticos',
+    blurb: 'Tablero del día, pick y porcentaje. Fútbol, NBA y hockey.',
+    extra: 'Top del día, conversar el partido.',
+    href: '/magrook/tablero',
+    from: '/magrook/tablero',
     color: '#ff5a1f',
+    ink: '#fff',
+  },
+  {
+    id: 'matutrade',
+    name: 'MatuTrade',
+    tag: 'Mercados',
+    blurb: 'Mesa del día, sesgo y porcentaje. Cripto, divisas y acciones.',
+    extra: 'Lectura, libro de práctica, conversar.',
+    href: '/matutrade/mesa',
+    from: '/matutrade/mesa',
+    color: '#1f7a4d',
     ink: '#fff',
   },
 ];
@@ -44,7 +55,9 @@ export function parseAppId(value) {
 export function appFromPath(from) {
   const path = String(from || '');
   if (path.startsWith('/edu') || path.includes('educreator')) return 'edu';
-  if (path.startsWith('/grok') || path.includes('magrook')) return 'magrook';
+  if (path.startsWith('/grok') || path.startsWith('/magrook') || path.includes('magrook'))
+    return 'magrook';
+  if (path.startsWith('/matutrade') || path.includes('matutrade')) return 'matutrade';
   return 'matu';
 }
 

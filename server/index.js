@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { config } from './config.js';
 import {
   authMiddleware,
@@ -16,6 +17,10 @@ import { ensureEmailSchema, registerEmailRoutes } from './email-verify.js';
 import { ensureLiveSupportSchema, registerLiveSupportRoutes } from './live-support.js';
 import { registerEduRoutes } from './edu/routes.js';
 import { registerMagrookFlowRoutes } from './magrook/flows.js';
+import { registerMatuTradeRoutes, startMatuTradeWorkers } from './matutrade/routes.js';
+import { ensureMatuTradeSchema } from './matutrade/schema.js';
+import { injectHtml, metaFor } from './matutrade/seo.js';
+import { buildTradeChatContext } from './matutrade/context.js';
 import { ensureEduSchema } from './edu/schema.js';
 import { startEduPulse } from './edu/hub.js';
 import { getDb, newId } from './db.js';
@@ -129,6 +134,7 @@ registerEmailRoutes(app, { authMiddleware, ensureWorkspace, verifyAccessToken })
 registerLiveSupportRoutes(app, { authMiddleware, ensureWorkspace });
 registerEduRoutes(app, { authMiddleware, ensureWorkspace });
 registerMagrookFlowRoutes(app, { authMiddleware, ensureWorkspace });
+registerMatuTradeRoutes(app, { authMiddleware, ensureWorkspace });
 
 app.post('/api/auth/register', (_req, res) => {
   res.status(400).json({
@@ -592,6 +598,13 @@ app.post('/api/chat', authMiddleware(true), async (req, res) => {
         console.warn('[sports] contexto', err?.message || err);
       }
     }
+    if (modelId === 'matutrade' && userContent && !continueOf) {
+      try {
+        sportsBlock = await buildTradeChatContext(userContent);
+      } catch (err) {
+        console.warn('[matutrade] contexto', err?.message || err);
+      }
+    }
 
     const system = loadSystemPrompt(modelId, projectContext, {
       templateBlock: continueOf
@@ -809,6 +822,43 @@ app.post(
 const distDir = path.join(config.root, 'dist');
 const indexHtml = path.join(distDir, 'index.html');
 if (fs.existsSync(indexHtml)) {
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (!String(req.headers['accept-encoding'] || '').includes('gzip')) return next();
+    if (/\.(?:png|jpe?g|webp|gif|mp4|woff2?|ico)$/i.test(req.path)) return next();
+    const chunks = [];
+    const write = res.write.bind(res);
+    const end = res.end.bind(res);
+    const push = (chunk, enc) => {
+      if (chunk == null || typeof chunk === 'function') return;
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof enc === 'string' ? enc : 'utf8'));
+    };
+    res.write = (chunk, enc, cb) => {
+      push(chunk, enc);
+      if (typeof enc === 'function') enc();
+      else if (typeof cb === 'function') cb();
+      return true;
+    };
+    res.end = (chunk, enc, cb) => {
+      push(chunk, enc);
+      const done = typeof enc === 'function' ? enc : cb;
+      const body = Buffer.concat(chunks);
+      const finish = (buf, gzipped) => {
+        res.write = write;
+        res.end = end;
+        if (gzipped) {
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          res.removeHeader('Content-Length');
+        }
+        return end(buf, done);
+      };
+      if (res.headersSent || body.length < 1024 || res.getHeader('Content-Encoding')) return finish(body, false);
+      zlib.gzip(body, (err, gz) => finish(err ? body : gz, !err));
+      return res;
+    };
+    next();
+  });
   app.use(
     express.static(distDir, {
       index: false,
@@ -820,8 +870,15 @@ if (fs.existsSync(indexHtml)) {
       },
     })
   );
-  app.get(/^(?!\/(?:api|sites)(?:\/|$)).*/, (_req, res) => {
-    res.sendFile(indexHtml);
+  app.get(/^(?!\/(?:api|sites)(?:\/|$)).*/, async (req, res) => {
+    try {
+      const meta = await metaFor(req.path);
+      if (!meta) return res.sendFile(indexHtml);
+      const html = fs.readFileSync(indexHtml, 'utf8');
+      res.type('html').send(injectHtml(html, meta));
+    } catch {
+      res.sendFile(indexHtml);
+    }
   });
 }
 
@@ -835,10 +892,18 @@ ensureEduSchema()
 ensureLiveSupportSchema().catch((err) => {
   console.warn('[live] schema', err?.message || err);
 });
+ensureMatuTradeSchema().catch((err) => {
+  console.warn('[matutrade] schema', err?.message || err);
+});
 
-app.listen(config.port, host, () => {
+const server = app.listen(config.port, host, () => {
   console.log(
     `Matu AI → http://${host}:${config.port} | project=${config.matudb.projectId.slice(0, 8)}… | model=${config.upstream.model} | upstream=${config.upstream.apiKey ? 'ok' : 'missing'} | static=${fs.existsSync(indexHtml) ? 'dist' : 'off'}`
   );
   startSportsScheduler();
+  startMatuTradeWorkers();
+});
+server.on('error', (err) => {
+  console.error('[api]', err?.message || err);
+  process.exit(1);
 });

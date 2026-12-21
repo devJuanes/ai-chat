@@ -80,14 +80,14 @@ export default function MagrookAbout() {
       <p className="mg-hello">{SITE.companyShort}</p>
       <h1 className="mg-title">Acerca de MaGrook.</h1>
       <p className="mg-lead" style={{ maxWidth: 560, marginBottom: 22 }}>
-        MaGrook lo hace {SITE.companyName}, en {SITE.companyCountry}. Es la rama para grokear un tema. Matu AI opera el negocio. EduCreator arma el aula.
+        MaGrook lo hace {SITE.companyName}, en {SITE.companyCountry}. Es el software de pronósticos deportivos: tablero, pick y porcentaje.
       </p>
 
       <div className="mg-about-grid">
         <article className="mg-about-card">
           <h2>Quiénes somos</h2>
           <p>
-            {SITE.companyName} ({SITE.companyShort}) diseña productos de inteligencia artificial. MaGrook es una rama de esa misma plataforma, no otra compañía.
+            {SITE.companyName} ({SITE.companyShort}) diseña productos de inteligencia artificial. MaGrook es el de pronósticos deportivos, no otra compañía.
           </p>
         </article>
         <article className="mg-about-card">
@@ -122,9 +122,9 @@ export default function MagrookAbout() {
             <small>WhatsApp</small>
             <strong>{SITE.whatsappDisplay}</strong>
           </a>
-          <Link className="mg-contact" to="/">
-            <small>Matu AI</small>
-            <strong>Volver al inicio</strong>
+          <Link className="mg-contact" to="/magrook">
+            <small>Landing</small>
+            <strong>Volver a MaGrook</strong>
           </Link>
         </div>
       </section>

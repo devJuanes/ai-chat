@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ChatArea from '../../components/ChatArea';
 import { useWorkspace } from '../../lib/workspace';
+import { magrookChatPath } from '../../lib/magrookPaths';
 
 export default function MagrookChat() {
   const ws = useWorkspace();
@@ -26,7 +27,7 @@ export default function MagrookChat() {
   const magrookModel = ws.models.find((item) => item.id === 'magrook') || {
     id: 'magrook',
     name: 'MaGrook',
-    tagline: 'Grokea el tema',
+    tagline: 'Lee el partido',
   };
 
   return (
@@ -54,8 +55,8 @@ export default function MagrookChat() {
         onDelete={ws.deleteConversation}
         onUpgrade={() => navigate('/usage')}
         onOpenUsage={() => navigate('/usage')}
-        onSelectConversation={(id) => navigate(`/grok/c/${id}`)}
-        onNewChat={() => navigate('/grok/c/new')}
+        onSelectConversation={(id) => navigate(magrookChatPath(id))}
+        onNewChat={() => navigate(magrookChatPath('new'))}
         onRenameTitle={ws.renameConversation}
       />
     </div>

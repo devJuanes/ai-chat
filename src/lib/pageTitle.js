@@ -20,6 +20,11 @@ const EDU_SECTIONS = [
 ];
 
 const MAGROOK_SECTIONS = [
+  ['/magrook/flujo', 'Flujo'],
+  ['/magrook/conversar', 'Conversar'],
+  ['/magrook/explorar', 'Explorar'],
+  ['/magrook/soporte', 'Soporte'],
+  ['/magrook/acerca', 'Acerca de'],
   ['/grok/f', 'Flujo'],
   ['/grok/c', 'Conversar'],
   ['/grok/explorar', 'Explorar'],
@@ -27,10 +32,42 @@ const MAGROOK_SECTIONS = [
   ['/grok/acerca', 'Acerca de'],
 ];
 
+const MATUTRADE_SECTIONS = [
+  ['/matutrade/radar', 'Radar'],
+  ['/matutrade/grafico', 'Gráfico'],
+  ['/matutrade/plan', 'Planificador'],
+  ['/matutrade/alertas', 'Alertas'],
+  ['/matutrade/diario', 'Diario'],
+  ['/matutrade/reportes', 'Reportes'],
+  ['/matutrade/estrategias', 'Estrategias'],
+  ['/matutrade/academia', 'Academia'],
+  ['/matutrade/simulador', 'Simulador'],
+  ['/matutrade/comunidad', 'Comunidad'],
+  ['/matutrade/planes', 'Planes'],
+  ['/matutrade/ajustes', 'Ajustes'],
+  ['/matutrade/ayuda', 'Ayuda'],
+  ['/matutrade/admin', 'Administración'],
+  ['/matutrade/bot', 'Bot'],
+  ['/matutrade/bienvenida', 'Bienvenida'],
+  ['/matutrade/libro', 'Libro'],
+  ['/matutrade/conversar', 'Conversar'],
+  ['/matutrade/explorar', 'Explorar'],
+  ['/matutrade/soporte', 'Soporte'],
+  ['/matutrade/acerca', 'Acerca de'],
+];
+
+/** Título fijo de MatuTrade. */
+export function matutradeSectionTitle(pathname) {
+  const path = pathname.replace(/\/$/, '') || '/matutrade/radar';
+  if (path === '/matutrade/mesa') return 'Mesa';
+  const match = MATUTRADE_SECTIONS.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
+  return match ? match[1] : 'MatuTrade';
+}
+
 /** Título fijo de MaGrook. */
 export function magrookSectionTitle(pathname) {
-  const path = pathname.replace(/\/$/, '') || '/grok';
-  if (path === '/grok') return 'Flujos';
+  const path = pathname.replace(/\/$/, '') || '/magrook/tablero';
+  if (path === '/magrook/tablero' || path === '/grok') return 'Tablero';
   const match = MAGROOK_SECTIONS.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
   return match ? match[1] : 'MaGrook';
 }

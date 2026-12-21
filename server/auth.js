@@ -452,6 +452,7 @@ const DEFAULT_MODEL_CAPS = {
     'matu-sports-pro': 15000,
     'edu-creator': 15000,
     magrook: 15000,
+    matutrade: 15000,
     'matu-bot-3-5': 40000,
     '*': 15000,
   },

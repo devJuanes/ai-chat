@@ -1,6 +1,6 @@
 export const STARTERS = [
-  { t: 'Corto', q: 'Explícame esto como si tuviera dos minutos. Voy al grano: ' },
-  { t: 'Contraste', q: 'Contrasta estas dos opciones y dime cuál sostiene mejor el caso: ' },
-  { t: 'Lío', q: 'Ordena este lío en: qué es, qué no es, y el siguiente paso. ' },
-  { t: 'Claro', q: 'Dime la versión corta y después la que sí importa. El tema es: ' },
+  { t: 'Pick', q: 'Dame el pick, el porcentaje y el riesgo de este partido: ' },
+  { t: 'Contraste', q: 'Contrasta local y visitante. ¿Quién sostiene mejor el caso hoy?: ' },
+  { t: 'Valor', q: 'Si la cuota fuera justa, ¿dónde hay valor y dónde no en este partido?: ' },
+  { t: 'Corto', q: 'En dos minutos: quién, por qué y qué no se puede afirmar. El partido es: ' },
 ];

@@ -6,6 +6,18 @@ import LoadingRing from '../../components/LoadingRing';
 import BrandLogo from '../../components/BrandLogo';
 import { applyPageTitle, magrookSectionTitle } from '../../lib/pageTitle';
 import { WorkspaceProvider, useWorkspace } from '../../lib/workspace';
+import { api } from '../../lib/api';
+import { hasApp } from '../../lib/apps';
+import {
+  MAGROOK_ACERCA,
+  MAGROOK_CHAT,
+  MAGROOK_EXPLORAR,
+  MAGROOK_FLUJO,
+  MAGROOK_LOGIN,
+  MAGROOK_SOPORTE,
+  MAGROOK_TABLERO,
+  magrookChatPath,
+} from '../../lib/magrookPaths';
 import './magrook.css';
 
 function MenuIcon({ name }) {
@@ -40,13 +52,11 @@ function MenuIcon({ name }) {
       </svg>
     );
   }
-  if (name === 'flow') {
+  if (name === 'board') {
     return (
       <svg {...common}>
-        <circle cx="6" cy="7" r="2.2" />
-        <circle cx="18" cy="7" r="2.2" />
-        <circle cx="12" cy="17" r="2.2" />
-        <path d="M8 7h8M7 9.2 11 15M17 9.2 13 15" />
+        <rect x="4" y="5" width="16" height="14" rx="2" />
+        <path d="M4 10h16M10 5v14" />
       </svg>
     );
   }
@@ -73,13 +83,13 @@ function givenNames(name) {
 }
 
 const MAIN = [
-  { to: '/grok', label: 'Flujos', end: true, icon: 'flow' },
-  { to: '/grok/c/new', label: 'Conversar', icon: 'chat' },
-  { to: '/grok/explorar', label: 'Explorar', icon: 'compass' },
-  { to: '/grok/soporte', label: 'Soporte', icon: 'help' },
+  { to: MAGROOK_TABLERO, label: 'Tablero', end: true, icon: 'board' },
+  { to: magrookChatPath('new'), label: 'Conversar', icon: 'chat' },
+  { to: MAGROOK_EXPLORAR, label: 'Explorar', icon: 'compass' },
+  { to: MAGROOK_SOPORTE, label: 'Soporte', icon: 'help' },
 ];
 
-const COMPANY = [{ to: '/grok/acerca', label: 'Acerca de', icon: 'about' }];
+const COMPANY = [{ to: MAGROOK_ACERCA, label: 'Acerca de', icon: 'about' }];
 
 function MagrookShell() {
   const auth = useAuth();
@@ -97,6 +107,25 @@ function MagrookShell() {
     if (ws.modelId !== 'magrook') ws.setModelId('magrook');
   }, [ws.modelId, ws.setModelId]);
 
+  useEffect(() => {
+    const token = auth.getToken();
+    if (!auth.user?.id || !token || hasApp(auth.profile, 'magrook')) return undefined;
+    let stop = false;
+    api('/api/me/apps', {
+      token,
+      method: 'POST',
+      body: { app: 'magrook' },
+    })
+      .then((json) => {
+        if (stop || !json?.apps) return;
+        auth.setProfile((prev) => (prev ? { ...prev, apps: json.apps } : prev));
+      })
+      .catch(() => {});
+    return () => {
+      stop = true;
+    };
+  }, [auth]);
+
   if (auth.loading) {
     return (
       <div className="mg-app" style={{ display: 'grid', placeItems: 'center' }}>
@@ -108,7 +137,7 @@ function MagrookShell() {
   if (!auth.user?.id || !auth.getToken()) {
     return (
       <Navigate
-        to="/login?from=/grok"
+        to={MAGROOK_LOGIN}
         replace
         state={{ from: `${location.pathname}${location.search}` }}
       />
@@ -116,7 +145,7 @@ function MagrookShell() {
   }
 
   const name = givenNames(auth.user?.name || auth.user?.email?.split('@')[0]);
-  const flowEditor = location.pathname.startsWith('/grok/f/');
+  const flowEditor = location.pathname.startsWith(`${MAGROOK_FLUJO}/`);
 
   return (
     <div className="mg-app">
@@ -129,13 +158,13 @@ function MagrookShell() {
         />
       ) : null}
       <aside className={`mg-aside${open ? ' open' : ''}`}>
-        <NavLink to="/grok" className="mg-brand" onClick={() => setOpen(false)}>
+        <NavLink to={MAGROOK_TABLERO} className="mg-brand" onClick={() => setOpen(false)}>
           <span className="mg-mark">
             <BrandLogo size={36} decorative />
           </span>
           <span>
             <span className="mg-word">MaGrook</span>
-            <span className="mg-lema">Grokea el tema.</span>
+            <span className="mg-lema">Lee el partido.</span>
           </span>
         </NavLink>
         <nav className="mg-nav" aria-label="MaGrook">
@@ -145,10 +174,10 @@ function MagrookShell() {
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                (link.to === '/grok/c/new'
-                  ? location.pathname.startsWith('/grok/c')
-                  : link.to === '/grok'
-                    ? location.pathname === '/grok' || location.pathname.startsWith('/grok/f')
+                (link.to === magrookChatPath('new')
+                  ? location.pathname.startsWith(MAGROOK_CHAT)
+                  : link.to === MAGROOK_TABLERO
+                    ? location.pathname === MAGROOK_TABLERO
                     : isActive)
                   ? 'is-on'
                   : undefined
@@ -171,12 +200,12 @@ function MagrookShell() {
           <button
             type="button"
             className="mg-signout"
-            onClick={() => auth.signOut({ redirectTo: '/login?from=/grok' })}
+            onClick={() => auth.signOut({ redirectTo: MAGROOK_LOGIN })}
           >
             <LogoutIcon />
             <span>Cerrar sesión</span>
           </button>
-          <NavLink to="/grok/acerca" className="mg-user" onClick={() => setOpen(false)}>
+          <NavLink to={MAGROOK_ACERCA} className="mg-user" onClick={() => setOpen(false)}>
             <span>{name}</span>
           </NavLink>
         </div>
@@ -206,8 +235,8 @@ function MagrookShell() {
                 <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
               </svg>
             </button>
-            <NavLink to="/grok/c/new" className="mg-head-search" onClick={() => setOpen(false)}>
-              ¿Qué quieres grokear?
+            <NavLink to={magrookChatPath('new')} className="mg-head-search" onClick={() => setOpen(false)}>
+              ¿Qué partido quieres leer?
             </NavLink>
           </header>
         )}

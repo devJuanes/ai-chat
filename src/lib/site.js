@@ -16,9 +16,14 @@ export const SITE = {
   appUrl:
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_APP_URL) ||
     null,
+  /** Subdominio de EduCreator (educreator.matubyte.com) */
+  eduCreatorUrl:
+    (typeof import.meta !== 'undefined' &&
+      import.meta.env?.VITE_EDUCREATOR_URL) ||
+    'https://educreator.matubyte.com',
   email: 'hola@matubyte.com',
   contactEmail: 'contacto@matubyte.com',
-  supportEmail: 'soporte@matubyte.com',
+  supportEmail: 'contacto@matubyte.com',
   whatsapp: '+573332771764',
   whatsappDisplay: '+57 333 277 1764',
   whatsappUrl: 'https://wa.me/573332771764',
@@ -225,20 +230,38 @@ export const MODELS_PUBLIC = [
   {
     id: 'magrook',
     name: 'MaGrook',
-    tag: 'Entender',
-    niche: 'Grokear · responder',
-    body: 'Grokea el tema: entiende lo que preguntas y te lo deja claro, sin teatro.',
-    search: ['MaGrook', 'grokear', 'asistente que entiende', 'respuestas claras'],
+    tag: 'Pronósticos',
+    niche: 'Fútbol · NBA · hockey',
+    body: 'Lee el partido: tablero del día, pick y porcentaje. Sin vender certeza.',
+    search: ['MaGrook', 'pronósticos deportivos', 'picks', 'fútbol', 'NBA'],
     color: '#ff5a1f',
     ink: '#f9f5f2',
     summary:
-      'La rama de Matubyte para grokear un tema. Preguntas, contraste de ideas y la versión corta primero.',
+      'Software de pronósticos deportivos de Matubyte. Tablero, pick y porcentaje. Si falta dato, lo dice.',
     points: [
-      'Responde al grano, sin el tono de copiloto corporativo.',
-      'Contrasta opciones y pide el dato que falta.',
-      'Guarda el hilo en su propio espacio, junto a Matu AI y EduCreator.',
+      'Tablero del día con fútbol, NBA, baloncesto y hockey.',
+      'Pick con porcentaje. Top del día son 70% o más.',
+      'Conversas el partido si quieres el porqué. El tablero es la base.',
     ],
     cta: 'magrook',
+  },
+  {
+    id: 'matutrade',
+    name: 'MatuTrade',
+    tag: 'Mercados',
+    niche: 'Cripto · divisas · acciones',
+    body: 'Lee el mercado: mesa, sesgo y porcentaje. El libro es de práctica.',
+    search: ['MatuTrade', 'trading', 'cripto', 'divisas', 'acciones'],
+    color: '#1f7a4d',
+    ink: '#f9f5f2',
+    summary:
+      'Software de lectura de mercados de Matubyte. Mesa, sesgo y porcentaje. El libro no mueve dinero.',
+    points: [
+      'Mesa con cripto, divisas y acciones, con precio en vivo.',
+      'Sesgo con porcentaje. Top de la mesa son 70% o más.',
+      'Libro de práctica y conversación. No es broker.',
+    ],
+    cta: 'matutrade',
   },
   {
     id: 'matu-bot-3-5',
@@ -372,7 +395,7 @@ export const FAQ = [
   },
   {
     q: '¿En qué se diferencia de un chat genérico?',
-    a: 'El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro, EduCreator, MaGrook y MatuBot 3.5 para agentes de WhatsApp, Instagram y Messenger.',
+    a: 'El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro, EduCreator, MaGrook, MatuTrade y MatuBot 3.5 para agentes de WhatsApp, Instagram y Messenger.',
   },
   {
     q: '¿Hay plan gratis?',
@@ -393,6 +416,7 @@ export const PUBLIC_PATHS = [
   { path: '/acerca', priority: '0.8', changefreq: 'monthly' },
   { path: '/educreator', priority: '0.9', changefreq: 'weekly' },
   { path: '/magrook', priority: '0.9', changefreq: 'weekly' },
+  { path: '/matutrade', priority: '0.9', changefreq: 'weekly' },
   { path: '/contacto', priority: '0.7', changefreq: 'monthly' },
   { path: '/precios', priority: '0.9', changefreq: 'weekly' },
   { path: '/modelos', priority: '0.9', changefreq: 'weekly' },

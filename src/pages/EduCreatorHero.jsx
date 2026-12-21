@@ -19,6 +19,14 @@ import { api } from "../lib/api";
 import { MarketingFooter } from "../components/marketing/MarketingShell";
 import SeoHead, { buildBreadcrumbLd, buildFaqLd, graphLd } from "../components/seo/SeoHead";
 import { SITE, absoluteUrl } from "../lib/site";
+import {
+  EDU_CREATE,
+  EDU_HOME,
+  EDU_LANDING,
+  EDU_LOGIN,
+  EDU_REGISTER,
+  EDU_REGISTER_CREATE,
+} from "../lib/eduPaths";
 
 /* =========================================================
    EDUCREATOR HERO
@@ -70,12 +78,12 @@ const PlayIcon = () => (
    LOGO
    ========================================================= */
 
-function MatuLogo() {
+function EduBrand() {
   return (
-    <a
-      href="/"
-      className="flex shrink-0 items-center gap-3"
-      aria-label="Matu AI"
+    <Link
+      to={EDU_LANDING}
+      className="flex shrink-0 items-center gap-3 no-underline"
+      aria-label="EduCreator"
     >
       <div className="relative flex h-[42px] w-[42px] items-center justify-center rounded-[11px] border-[3px] border-[#11162f] bg-[#fff82c] shadow-[3px_3px_0_#11162f]">
         <div className="flex h-[24px] w-[20px] -rotate-[7deg] items-center justify-center rounded-[4px] border-[2px] border-[#11162f]">
@@ -85,10 +93,10 @@ function MatuLogo() {
         </div>
       </div>
 
-      <span className="text-[29px] font-black leading-none tracking-[-1.5px] text-[#fff82c]">
-        MATU AI
+      <span className="text-[22px] font-black leading-none tracking-[-1px] text-[#fff82c] sm:text-[26px]">
+        EDUCREATOR
       </span>
-    </a>
+    </Link>
   );
 }
 
@@ -880,11 +888,11 @@ function EduRest({ courses, coursesReady, startTo, createTo, ribbon }) {
           Pide el tema, estúdialo en el aula y sal con el certificado. Hecho por {SITE.companyName}, en {SITE.companyCountry}.
         </p>
         <Link to={startTo} className="inline-flex h-12 items-center justify-center rounded-full bg-[#1a1a1a] px-6 text-[15px] font-bold !text-[#fff82c] no-underline max-sm:w-full">
-          {startTo === "/edu" ? "Abrir EduCreator" : "Empezar en EduCreator"}
+          {startTo === EDU_HOME || startTo === EDU_CREATE ? "Abrir EduCreator" : "Empezar en EduCreator"}
         </Link>
       </section>
 
-      <MarketingFooter />
+      <MarketingFooter variant="edu" />
     </div>
   );
 }
@@ -895,8 +903,10 @@ function EduRest({ courses, coursesReady, startTo, createTo, ribbon }) {
 
 export default function EduCreatorHero() {
   const auth = useAuth();
-  const startTo = auth.user ? "/edu" : "/register";
-  const createTo = auth.user ? "/edu/crear" : "/register";
+  const startTo = auth.user ? EDU_HOME : EDU_REGISTER;
+  /** Crear explícito: si no hay sesión, registra y luego entra a crear. */
+  const createTo = auth.user ? EDU_CREATE : EDU_REGISTER_CREATE;
+  const loginTo = auth.user ? EDU_HOME : EDU_LOGIN;
   const [courses, setCourses] = useState([]);
   const [coursesReady, setCoursesReady] = useState(false);
 
@@ -1015,60 +1025,54 @@ export default function EduCreatorHero() {
           ===================================================== */}
 
       <header className="relative z-[50] mx-auto flex h-[78px] w-full max-w-[1440px] items-center justify-between px-7 md:px-10 lg:px-14">
-        <MatuLogo />
+        <EduBrand />
 
         {/* Desktop */}
         <nav className="hidden items-center gap-[27px] lg:flex">
           <a
-            href="#matubyte"
+            href={`https://${SITE.domain}`}
+            target="_blank"
+            rel="noreferrer"
             className="text-[10px] font-medium tracking-[1.3px] text-white/85 transition-opacity hover:opacity-60"
           >
             MATUBYTE.COM
           </a>
 
-          <a
-            href="#educator"
-            className="relative text-[10px] font-medium tracking-[1.3px] text-white"
+          <Link
+            to={EDU_LANDING}
+            className="relative text-[10px] font-medium tracking-[1.3px] text-white no-underline"
           >
             EDUCREATOR
-
             <span className="absolute -bottom-[8px] left-0 h-[2px] w-full bg-[#fff82c]" />
-          </a>
+          </Link>
 
           <a
-            href="#modelos"
+            href="#como"
             className="text-[10px] font-medium tracking-[1.3px] text-white/85 transition-opacity hover:opacity-60"
           >
-            MODELOS
+            CÓMO FUNCIONA
           </a>
 
           <a
-            href="#precios"
+            href="#preguntas"
             className="text-[10px] font-medium tracking-[1.3px] text-white/85 transition-opacity hover:opacity-60"
           >
-            PRECIOS
+            PREGUNTAS
           </a>
 
-          <a
-            href="#contacto"
-            className="text-[10px] font-medium tracking-[1.3px] text-white/85 transition-opacity hover:opacity-60"
+          <Link
+            to={loginTo}
+            className="text-[10px] font-medium tracking-[1.3px] text-white underline underline-offset-[5px] no-underline"
           >
-            CONTACTO
-          </a>
+            {auth.user ? "ABRIR AULA" : "ENTRAR"}
+          </Link>
 
-          <a
-            href="#login"
-            className="text-[10px] font-medium tracking-[1.3px] text-white underline underline-offset-[5px]"
+          <Link
+            to={startTo}
+            className="rounded-full bg-[#fff82c] px-[21px] py-[11px] text-[11px] font-bold text-[#151a38] no-underline transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_8px_20px_rgba(20,25,55,0.15)]"
           >
-            ENTRAR
-          </a>
-
-          <a
-            href="#start"
-            className="rounded-full bg-[#fff82c] px-[21px] py-[11px] text-[11px] font-bold text-[#151a38] transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_8px_20px_rgba(20,25,55,0.15)]"
-          >
-            Empezar →
-          </a>
+            {auth.user ? "Abrir aula →" : "Empezar →"}
+          </Link>
         </nav>
 
         {/* Mobile */}
@@ -1130,19 +1134,19 @@ export default function EduCreatorHero() {
 
             {/* CTA */}
             <div className="mt-[28px] flex flex-wrap items-center gap-[13px]">
-              <a
-                href="#start"
-                className="group inline-flex h-[50px] items-center gap-[11px] rounded-full bg-[#fff82c] px-[24px] text-[13px] font-bold text-[#151a38] transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_10px_25px_rgba(20,25,55,0.15)]"
+              <Link
+                to={startTo}
+                className="group inline-flex h-[50px] items-center gap-[11px] rounded-full bg-[#fff82c] px-[24px] text-[13px] font-bold text-[#151a38] no-underline transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_10px_25px_rgba(20,25,55,0.15)]"
               >
-                Crear mi espacio
+                {auth.user ? "Ir al aula" : "Empezar en EduCreator"}
 
                 <span className="transition-transform duration-200 group-hover:translate-x-1">
                   <ArrowRight size={16} />
                 </span>
-              </a>
+              </Link>
 
               <a
-                href="#courses"
+                href="#cursos"
                 className="inline-flex h-[50px] items-center rounded-full border border-white/60 px-[24px] text-[13px] font-bold text-white transition-all duration-200 hover:bg-white/10"
               >
                 Ver cursos públicos

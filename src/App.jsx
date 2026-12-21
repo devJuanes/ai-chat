@@ -1,71 +1,100 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import AppLayout from './layouts/AppLayout';
-import ChatPage from './pages/ChatPage';
-import ExplorePage from './pages/ExplorePage';
-import ImaginePage from './pages/ImaginePage';
-import LibraryPage from './pages/LibraryPage';
-import SearchPage from './pages/SearchPage';
-import SettingsPage from './pages/SettingsPage';
-import UsagePage from './pages/UsagePage';
-import SupportPage from './pages/SupportPage';
-import AdminPage from './pages/AdminPage';
-import ForecastsPage from './pages/ForecastsPage';
-import BotsPage from './pages/BotsPage';
-import BotDetailPage from './pages/BotDetailPage';
-import InboxPage from './pages/InboxPage';
 import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import SharePage from './pages/SharePage';
-import AboutPage from './pages/AboutPage';
-import ContactPage from './pages/ContactPage';
-import ModelsPage from './pages/ModelsPage';
-import ModelDetailPage from './pages/ModelDetailPage';
-import PricingPage from './pages/PricingPage';
-import PrivacyPage from './pages/PrivacyPage';
-import TermsPage from './pages/TermsPage';
-import ConnectSizorPage from './pages/ConnectSizorPage';
-import EduLayout from './pages/edu/EduLayout';
-import EduHome from './pages/edu/EduHome';
-import EduCreate from './pages/edu/EduCreate';
-import EduRoutesPage from './pages/edu/EduRoutesPage';
-import EduCertificatesPage from './pages/edu/EduCertificatesPage';
-import CommunityShell from './pages/edu/community/CommunityShell';
-import CommunityHome from './pages/edu/community/CommunityHome';
-import CommunityBoard from './pages/edu/community/CommunityBoard';
-import ChallengesView from './pages/edu/community/ChallengesView';
-import ProjectsView from './pages/edu/community/ProjectsView';
-import GroupsView from './pages/edu/community/GroupsView';
-import EventsView from './pages/edu/community/EventsView';
-import {
-  ActivityView,
-  CalendarView,
-  CoursesView,
-  GroupDetail,
-  JoinGroup,
-  StreaksView,
-} from './pages/edu/community/Board';
-import EduCoins from './pages/edu/EduCoins';
-import EduForumPost from './pages/edu/EduForumPost';
-import EduProfile from './pages/edu/EduProfile';
-import EduEvents from './pages/edu/EduEvents';
-import EduCourse from './pages/edu/EduCourse';
-import EduCertificate from './pages/edu/EduCertificate';
-import EduSupport from './pages/edu/EduSupport';
-import EduAbout from './pages/edu/EduAbout';
-import EduCalendar from './pages/edu/EduCalendar';
-import EduVerify from './pages/edu/EduVerify';
+import MatuTradeLanding from './pages/MatuTradeLanding';
 import GoogleAnalytics from './components/seo/GoogleAnalytics';
 import ScrollToTop from './components/ScrollToTop';
-import EduCreatorHero from './pages/EduCreatorHero';
-import MagrookLanding from './pages/MagrookLanding';
-import MagrookLayout from './pages/magrook/MagrookLayout';
-import MagrookHome from './pages/magrook/MagrookHome';
-import MagrookFlow from './pages/magrook/MagrookFlow';
-import MagrookChat from './pages/magrook/MagrookChat';
-import MagrookExplore from './pages/magrook/MagrookExplore';
-import MagrookAbout from './pages/magrook/MagrookAbout';
-import MagrookSupport from './pages/magrook/MagrookSupport';
+import { magrookFromGrok } from './lib/magrookPaths';
+import { EDU_LANDING, isEduCreatorHost } from './lib/eduPaths';
+
+const AppLayout = lazy(() => import('./layouts/AppLayout'));
+const ChatPage = lazy(() => import('./pages/ChatPage'));
+const ExplorePage = lazy(() => import('./pages/ExplorePage'));
+const ImaginePage = lazy(() => import('./pages/ImaginePage'));
+const LibraryPage = lazy(() => import('./pages/LibraryPage'));
+const SearchPage = lazy(() => import('./pages/SearchPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const UsagePage = lazy(() => import('./pages/UsagePage'));
+const SupportPage = lazy(() => import('./pages/SupportPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const ForecastsPage = lazy(() => import('./pages/ForecastsPage'));
+const BotsPage = lazy(() => import('./pages/BotsPage'));
+const BotDetailPage = lazy(() => import('./pages/BotDetailPage'));
+const InboxPage = lazy(() => import('./pages/InboxPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const SharePage = lazy(() => import('./pages/SharePage'));
+const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const ModelsPage = lazy(() => import('./pages/ModelsPage'));
+const ModelDetailPage = lazy(() => import('./pages/ModelDetailPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
+const TermsPage = lazy(() => import('./pages/TermsPage'));
+const ConnectSizorPage = lazy(() => import('./pages/ConnectSizorPage'));
+const EduLayout = lazy(() => import('./pages/edu/EduLayout'));
+const EduHome = lazy(() => import('./pages/edu/EduHome'));
+const EduCreate = lazy(() => import('./pages/edu/EduCreate'));
+const EduRoutesPage = lazy(() => import('./pages/edu/EduRoutesPage'));
+const EduCertificatesPage = lazy(() => import('./pages/edu/EduCertificatesPage'));
+const CommunityShell = lazy(() => import('./pages/edu/community/CommunityShell'));
+const CommunityHome = lazy(() => import('./pages/edu/community/CommunityHome'));
+const CommunityBoard = lazy(() => import('./pages/edu/community/CommunityBoard'));
+const ChallengesView = lazy(() => import('./pages/edu/community/ChallengesView'));
+const ProjectsView = lazy(() => import('./pages/edu/community/ProjectsView'));
+const GroupsView = lazy(() => import('./pages/edu/community/GroupsView'));
+const EventsView = lazy(() => import('./pages/edu/community/EventsView'));
+const ActivityView = lazy(() => import('./pages/edu/community/Board').then((mod) => ({ default: mod.ActivityView })));
+const CalendarView = lazy(() => import('./pages/edu/community/Board').then((mod) => ({ default: mod.CalendarView })));
+const CoursesView = lazy(() => import('./pages/edu/community/Board').then((mod) => ({ default: mod.CoursesView })));
+const GroupDetail = lazy(() => import('./pages/edu/community/Board').then((mod) => ({ default: mod.GroupDetail })));
+const JoinGroup = lazy(() => import('./pages/edu/community/Board').then((mod) => ({ default: mod.JoinGroup })));
+const StreaksView = lazy(() => import('./pages/edu/community/Board').then((mod) => ({ default: mod.StreaksView })));
+const EduCoins = lazy(() => import('./pages/edu/EduCoins'));
+const EduForumPost = lazy(() => import('./pages/edu/EduForumPost'));
+const EduProfile = lazy(() => import('./pages/edu/EduProfile'));
+const EduEvents = lazy(() => import('./pages/edu/EduEvents'));
+const EduCourse = lazy(() => import('./pages/edu/EduCourse'));
+const EduCertificate = lazy(() => import('./pages/edu/EduCertificate'));
+const EduSupport = lazy(() => import('./pages/edu/EduSupport'));
+const EduAbout = lazy(() => import('./pages/edu/EduAbout'));
+const EduCalendar = lazy(() => import('./pages/edu/EduCalendar'));
+const EduVerify = lazy(() => import('./pages/edu/EduVerify'));
+const EduCreatorHero = lazy(() => import('./pages/EduCreatorHero'));
+const MagrookLanding = lazy(() => import('./pages/MagrookLanding'));
+const MagrookLayout = lazy(() => import('./pages/magrook/MagrookLayout'));
+const MagrookHome = lazy(() => import('./pages/magrook/MagrookHome'));
+const MagrookFlow = lazy(() => import('./pages/magrook/MagrookFlow'));
+const MagrookChat = lazy(() => import('./pages/magrook/MagrookChat'));
+const MagrookExplore = lazy(() => import('./pages/magrook/MagrookExplore'));
+const MagrookAbout = lazy(() => import('./pages/magrook/MagrookAbout'));
+const MagrookSupport = lazy(() => import('./pages/magrook/MagrookSupport'));
+const MatuTradeLayout = lazy(() => import('./pages/matutrade/MatuTradeLayout'));
+const MatuTradeHome = lazy(() => import('./pages/matutrade/MatuTradeHome'));
+const MatuTradeBook = lazy(() => import('./pages/matutrade/MatuTradeBook'));
+const MatuTradeChat = lazy(() => import('./pages/matutrade/MatuTradeChat'));
+const MatuTradeExplore = lazy(() => import('./pages/matutrade/MatuTradeExplore'));
+const MatuTradeAbout = lazy(() => import('./pages/matutrade/MatuTradeAbout'));
+const AcademyPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.AcademyPage })));
+const AdminDeskPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.AdminDeskPage })));
+const AlertsPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.AlertsPage })));
+const BotPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.BotPage })));
+const ChartPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.ChartPage })));
+const CommunityPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.CommunityPage })));
+const HelpDeskPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.HelpDeskPage })));
+const JournalPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.JournalPage })));
+const LessonPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.LessonPage })));
+const PlannerPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PlannerPage })));
+const PlansPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PlansPage })));
+const PublicMarketPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PublicMarketPage })));
+const RadarPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.RadarPage })));
+const ReportsPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.ReportsPage })));
+const TradeSettingsPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.SettingsPage })));
+const SimulatorPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.SimulatorPage })));
+const StrategiesPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.StrategiesPage })));
+const WelcomePage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.WelcomePage })));
+const PublicGlossaryPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PublicGlossaryPage })));
+const PublicBlogPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PublicBlogPage })));
 
 function BotsIndexRedirect() {
   const { search } = useLocation();
@@ -82,13 +111,27 @@ function CoinsRedirect() {
   return <Navigate to={`/edu/monedas${search}`} replace />;
 }
 
+function GrokRedirect() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={`${magrookFromGrok(pathname)}${search}`} replace />;
+}
+
+/** En educreator.matubyte.com la raíz abre la landing de EduCreator. */
+function RootEntry() {
+  if (typeof window !== 'undefined' && isEduCreatorHost(window.location.hostname)) {
+    return <Navigate to={EDU_LANDING} replace />;
+  }
+  return <LandingPage />;
+}
+
 export default function App() {
   return (
     <>
       <GoogleAnalytics />
       <ScrollToTop />
+      <Suspense fallback={null}>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<RootEntry />} />
         <Route path="/acerca" element={<AboutPage />} />
         <Route path="/contacto" element={<ContactPage />} />
         <Route path="/modelos" element={<ModelsPage />} />
@@ -103,14 +146,46 @@ export default function App() {
 
         <Route path="/educreator" element={<EduCreatorHero />} />
         <Route path="/magrook" element={<MagrookLanding />} />
-        <Route path="/grok" element={<MagrookLayout />}>
-          <Route index element={<MagrookHome />} />
-          <Route path="f/:flowId" element={<MagrookFlow />} />
-          <Route path="c/:conversationId" element={<MagrookChat />} />
-          <Route path="explorar" element={<MagrookExplore />} />
-          <Route path="soporte" element={<MagrookSupport />} />
-          <Route path="acerca" element={<MagrookAbout />} />
+        <Route path="/matutrade" element={<MatuTradeLanding />} />
+        <Route path="/matutrade/mercados/:symbol" element={<PublicMarketPage />} />
+        <Route path="/matutrade/glosario" element={<PublicGlossaryPage />} />
+        <Route path="/matutrade/blog" element={<PublicBlogPage />} />
+        <Route path="/matutrade/blog/:slug" element={<PublicBlogPage />} />
+        <Route element={<MatuTradeLayout />}>
+          <Route path="/matutrade/bienvenida" element={<WelcomePage />} />
+          <Route path="/matutrade/radar" element={<RadarPage />} />
+          <Route path="/matutrade/grafico" element={<ChartPage />} />
+          <Route path="/matutrade/plan" element={<PlannerPage />} />
+          <Route path="/matutrade/alertas" element={<AlertsPage />} />
+          <Route path="/matutrade/diario" element={<JournalPage />} />
+          <Route path="/matutrade/reportes" element={<ReportsPage />} />
+          <Route path="/matutrade/estrategias" element={<StrategiesPage />} />
+          <Route path="/matutrade/academia" element={<AcademyPage />} />
+          <Route path="/matutrade/academia/:slug" element={<LessonPage />} />
+          <Route path="/matutrade/simulador" element={<SimulatorPage />} />
+          <Route path="/matutrade/comunidad" element={<CommunityPage />} />
+          <Route path="/matutrade/planes" element={<PlansPage />} />
+          <Route path="/matutrade/ajustes" element={<TradeSettingsPage />} />
+          <Route path="/matutrade/ayuda" element={<HelpDeskPage />} />
+          <Route path="/matutrade/admin" element={<AdminDeskPage />} />
+          <Route path="/matutrade/bot" element={<BotPage />} />
+          <Route path="/matutrade/mesa" element={<MatuTradeHome />} />
+          <Route path="/matutrade/libro" element={<MatuTradeBook />} />
+          <Route path="/matutrade/conversar/:conversationId" element={<MatuTradeChat />} />
+          <Route path="/matutrade/explorar" element={<MatuTradeExplore />} />
+          <Route path="/matutrade/soporte" element={<Navigate to="/matutrade/ayuda" replace />} />
+          <Route path="/matutrade/acerca" element={<MatuTradeAbout />} />
         </Route>
+        <Route element={<MagrookLayout />}>
+          <Route path="/magrook/tablero" element={<MagrookHome />} />
+          <Route path="/magrook/conversar/:conversationId" element={<MagrookChat />} />
+          <Route path="/magrook/explorar" element={<MagrookExplore />} />
+          <Route path="/magrook/soporte" element={<MagrookSupport />} />
+          <Route path="/magrook/acerca" element={<MagrookAbout />} />
+          <Route path="/magrook/flujo/:flowId" element={<MagrookFlow />} />
+        </Route>
+        <Route path="/grok/*" element={<GrokRedirect />} />
+        <Route path="/grok" element={<GrokRedirect />} />
         <Route path="/edu/validar/:code?" element={<EduVerify />} />
         <Route path="/edu" element={<EduLayout />}>
           <Route index element={<EduHome />} />
@@ -173,6 +248,7 @@ export default function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

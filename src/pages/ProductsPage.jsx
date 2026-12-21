@@ -72,7 +72,7 @@ export default function ProductsPage() {
     <div className="landing products-page min-h-dvh">
       <SeoHead
         title="Productos Matubyte"
-        description="Activa Matu AI, EduCreator o MaGrook con la misma cuenta. Sin registro extra."
+        description="Activa Matu AI, EduCreator, MaGrook o MatuTrade con la misma cuenta. Sin registro extra."
         path="/productos"
       />
       <header className="relative z-20 flex items-center justify-between px-5 py-[17px] md:px-10">
@@ -104,7 +104,7 @@ export default function ProductsPage() {
 
       <section className="px-5 pb-16 pt-6 md:px-10 lg:px-14">
         <p className="mono mb-3 tracking-[0.16em] text-[rgba(249,245,242,0.65)]">
-          Una cuenta · tres productos
+          Una cuenta · cuatro productos
         </p>
         <h1 className="display m-0 max-w-[16ch] text-[clamp(40px,8vw,84px)] !leading-[0.84] text-[#f4ed36]">
           {owned.length
@@ -113,7 +113,7 @@ export default function ProductsPage() {
               ? 'Activa el producto.'
               : params.get('want')
                 ? 'Ya tienes cuenta.'
-                : 'Tres productos.'}
+                : 'Cuatro productos.'}
         </h1>
         <p className="mt-5 max-w-xl text-[16px] font-medium leading-snug text-[rgba(249,245,242,0.88)]">
           {owned.length
@@ -122,7 +122,7 @@ export default function ProductsPage() {
               ? `Suscríbete a ${wanted.name} con la misma cuenta. No hay que crear otra.`
               : params.get('want')
                 ? `Ese correo ya está en Matubyte. Entra y activa ${wanted.name} sin registrarte otra vez.`
-                : 'Una cuenta Matubyte sirve para Matu AI, EduCreator y MaGrook. Entra y activa el que quieras.'}
+                : 'Una cuenta Matubyte sirve para Matu AI, EduCreator, MaGrook y MatuTrade. Entra y activa el que quieras.'}
         </p>
         {error ? (
           <p className="mt-4 text-[14px] font-bold text-[#ffb4a8]" role="alert">

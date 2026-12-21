@@ -10,6 +10,8 @@ import {
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth';
 import { api, streamChat } from './api';
+import { MAGROOK_CHAT, MAGROOK_TABLERO, magrookChatPath } from './magrookPaths';
+import { MATUTRADE_CHAT, MATUTRADE_MESA, matutradeChatPath } from './matutradePaths';
 
 const FALLBACK_MODELS = [
   { id: 'matu', name: 'Matu', tagline: 'Flagship de negocio' },
@@ -53,7 +55,12 @@ const FALLBACK_MODELS = [
   {
     id: 'magrook',
     name: 'MaGrook',
-    tagline: 'Grokea el tema',
+    tagline: 'Lee el partido',
+  },
+  {
+    id: 'matutrade',
+    name: 'MatuTrade',
+    tagline: 'Lee el mercado',
   },
 ];
 
@@ -76,6 +83,25 @@ function parsePath(pathname) {
       isNew: true,
     };
   }
+  m = pathname.match(/^\/magrook\/conversar\/([^/]+)/);
+  if (m) {
+    return {
+      section: 'chat',
+      projectId: null,
+      conversationId: m[1] === 'new' ? null : m[1],
+      isNew: m[1] === 'new',
+      chatBase: '/magrook/conversar',
+    };
+  }
+  if (pathname.startsWith('/magrook/') && pathname !== '/magrook') {
+    return {
+      section: 'magrook',
+      projectId: null,
+      conversationId: null,
+      isNew: true,
+      chatBase: '/magrook/conversar',
+    };
+  }
   m = pathname.match(/^\/grok\/c\/([^/]+)/);
   if (m) {
     return {
@@ -83,7 +109,7 @@ function parsePath(pathname) {
       projectId: null,
       conversationId: m[1] === 'new' ? null : m[1],
       isNew: m[1] === 'new',
-      chatBase: '/grok',
+      chatBase: '/magrook/conversar',
     };
   }
   if (pathname === '/grok' || pathname.startsWith('/grok/')) {
@@ -92,7 +118,26 @@ function parsePath(pathname) {
       projectId: null,
       conversationId: null,
       isNew: true,
-      chatBase: '/grok',
+      chatBase: '/magrook/conversar',
+    };
+  }
+  m = pathname.match(/^\/matutrade\/conversar\/([^/]+)/);
+  if (m) {
+    return {
+      section: 'chat',
+      projectId: null,
+      conversationId: m[1] === 'new' ? null : m[1],
+      isNew: m[1] === 'new',
+      chatBase: '/matutrade/conversar',
+    };
+  }
+  if (pathname.startsWith('/matutrade/') && pathname !== '/matutrade') {
+    return {
+      section: 'matutrade',
+      projectId: null,
+      conversationId: null,
+      isNew: true,
+      chatBase: '/matutrade/conversar',
     };
   }
   m = pathname.match(/^\/c\/([^/]+)/);
@@ -247,7 +292,8 @@ export function WorkspaceProvider({ children }) {
         route.section === 'usage' ||
         route.section === 'library' ||
         route.section === 'settings' ||
-        route.section === 'magrook'
+        route.section === 'magrook' ||
+        route.section === 'matutrade'
       ) {
         if (!streamingRef.current) {
           setActive(null);
@@ -302,7 +348,8 @@ export function WorkspaceProvider({ children }) {
 
   const chatPath = useCallback(
     (convId, projId = projectId) => {
-      if (route.chatBase === '/grok') return `/grok/c/${convId}`;
+      if (route.chatBase === MAGROOK_CHAT) return magrookChatPath(convId);
+      if (route.chatBase === MATUTRADE_CHAT) return matutradeChatPath(convId);
       if (projId) return `/p/${projId}/c/${convId}`;
       return `/c/${convId}`;
     },
@@ -739,8 +786,10 @@ export function WorkspaceProvider({ children }) {
       await patchConversation(active.id, { archive });
       if (archive) {
         navigate(
-          route.chatBase === '/grok'
-            ? '/grok'
+          route.chatBase === MAGROOK_CHAT
+            ? MAGROOK_TABLERO
+            : route.chatBase === MATUTRADE_CHAT
+              ? MATUTRADE_MESA
             : projectId
               ? `/p/${projectId}`
               : '/library'
@@ -759,8 +808,10 @@ export function WorkspaceProvider({ children }) {
     });
     await refreshList();
     navigate(
-      route.chatBase === '/grok'
-        ? '/grok/c/new'
+      route.chatBase === MAGROOK_CHAT
+        ? magrookChatPath('new')
+        : route.chatBase === MATUTRADE_CHAT
+          ? matutradeChatPath('new')
         : projectId
           ? `/p/${projectId}`
           : '/c/new'
@@ -809,15 +860,20 @@ export function WorkspaceProvider({ children }) {
   );
 
   const newChat = useCallback(() => {
-    if (route.chatBase === '/grok') navigate('/grok/c/new');
+    if (route.chatBase === MAGROOK_CHAT) navigate(magrookChatPath('new'));
+    else if (route.chatBase === MATUTRADE_CHAT) navigate(matutradeChatPath('new'));
     else if (projectId) navigate(`/p/${projectId}/c/new`);
     else navigate('/c/new');
   }, [navigate, projectId, route.chatBase]);
 
   const selectConversation = useCallback(
     (id, projId) => {
-      if (route.chatBase === '/grok') {
-        navigate(`/grok/c/${id}`);
+      if (route.chatBase === MAGROOK_CHAT) {
+        navigate(magrookChatPath(id));
+        return;
+      }
+      if (route.chatBase === MATUTRADE_CHAT) {
+        navigate(matutradeChatPath(id));
         return;
       }
       const p = projId ?? conversations.find((c) => c.id === id)?.project_id;

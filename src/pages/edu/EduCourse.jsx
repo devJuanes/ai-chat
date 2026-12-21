@@ -7,8 +7,8 @@ import { applyPageTitle } from '../../lib/pageTitle';
 import LoadingRing from '../../components/LoadingRing';
 import EduStudio from './EduStudio';
 import EduPlayer from './EduPlayer';
-import PersonFace from './PersonFace';
 import CourseRhythm, { rhythmLabel } from './CourseRhythm';
+import CoursePreview from './CoursePreview';
 
 export default function EduCourse() {
   const { courseId } = useParams();
@@ -178,24 +178,14 @@ export default function EduCourse() {
   };
 
   if (data.locked) {
-    const price = Number(data.course.price_coins) || 0;
     return (
-      <div className="edu-home">
-        <p className="edu-home-hello edu-author-inline">
-          <PersonFace
-            name={data.course.author_name}
-            src={data.course.avatar_url}
-            href={data.course.user_id ? `/edu/perfil/${data.course.user_id}` : ''}
-          />
-          {data.course.author_name || 'Curso público'}
-        </p>
-        <h1 className="edu-home-title">{data.course.title || data.course.prompt}</h1>
-        <p className="edu-create-note">{data.course.summary}</p>
-        {error ? <div className="edu-error">{error}</div> : null}
-        <button type="button" className="edu-btn" disabled={busy} onClick={enroll}>
-          {busy ? 'Inscribiendo…' : price ? `Inscribirse · ${price} Edu Coins` : 'Inscribirse'}
-        </button>
-      </div>
+      <CoursePreview
+        course={data.course}
+        modules={data.modules || []}
+        busy={busy}
+        error={error}
+        onEnroll={enroll}
+      />
     );
   }
 

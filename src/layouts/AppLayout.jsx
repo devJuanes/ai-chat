@@ -13,6 +13,7 @@ import {
   CompassIcon,
   EduIcon,
   MagrookIcon,
+  MatuTradeIcon,
   InboxIcon,
   // LibraryIcon,
   LogoutIcon,
@@ -32,6 +33,7 @@ import LiveSupportChat from '../components/LiveSupportChat';
 import { isSizorEmbed } from '../lib/sizorEmbed';
 import { SITE } from '../lib/site';
 import { applyPageTitle, appSectionTitle } from '../lib/pageTitle';
+import { EDU_LANDING, eduAbsoluteUrl } from '../lib/eduPaths';
 
 const PROJECTS_PREVIEW = 6;
 
@@ -309,7 +311,7 @@ function ShellSidebar({
         </NavLink>
         */}
         <a
-          href="/edu"
+          href={eduAbsoluteUrl(EDU_LANDING)}
           target="_blank"
           rel="noopener noreferrer"
           className={linkClass(false)}
@@ -321,7 +323,7 @@ function ShellSidebar({
           <span>EduCreator</span>
         </a>
         <a
-          href="/grok"
+          href="/magrook/tablero"
           target="_blank"
           rel="noopener noreferrer"
           className={linkClass(false)}
@@ -331,6 +333,18 @@ function ShellSidebar({
             <MagrookIcon />
           </span>
           <span>MaGrook</span>
+        </a>
+        <a
+          href="/matutrade/mesa"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={linkClass(false)}
+          onClick={onCloseMobile}
+        >
+          <span className="fp-nav-ico">
+            <MatuTradeIcon />
+          </span>
+          <span>MatuTrade</span>
         </a>
         <NavLink
           to="/bots/agentes"

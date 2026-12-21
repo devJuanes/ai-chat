@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { jsPDF } from 'jspdf';
 import { domToPng } from 'modern-screenshot';
@@ -108,6 +108,56 @@ function CertSeal() {
     </div>
   );
 }
+
+export const CertificateSheet = forwardRef(function CertificateSheet(
+  { name = 'Tu nombre aquí', title = 'Curso', when = '', code = '' },
+  ref
+) {
+  return (
+    <article ref={ref} className="edu-cert edu-cert-sheet">
+      <CertRibbons />
+      <ConfettiBit className="edu-cert-bit edu-cert-bit-a" fill="#f8c1ba" />
+      <ConfettiBit className="edu-cert-bit edu-cert-bit-b" fill="#f4ed36" />
+      <span className="edu-cert-bookmark" aria-hidden="true" />
+      <span className="edu-cert-border" aria-hidden="true" />
+      <span className="edu-cert-border-inner" aria-hidden="true" />
+      <span className="edu-cert-fillet" aria-hidden="true" />
+      <CertFlourish className="edu-cert-flourish edu-cert-flourish-tl" />
+      <CertFlourish className="edu-cert-flourish edu-cert-flourish-tr" />
+      <CertFlourish className="edu-cert-flourish edu-cert-flourish-bl" />
+      <CertFlourish className="edu-cert-flourish edu-cert-flourish-br" />
+      <div className="edu-cert-inner">
+        <header className="edu-cert-head">
+          <h1 className="edu-cert-title">Certificado</h1>
+          <p className="edu-cert-subtitle">De reconocimiento</p>
+          <div className="edu-cert-rule" aria-hidden="true">
+            <span className="edu-cert-rule-line" />
+            <svg className="edu-cert-rule-gem" viewBox="0 0 16 16">
+              <path d="M8 1.2 14.8 8 8 14.8 1.2 8Z" fill="none" stroke="#1a1a1a" strokeWidth="1" />
+              <path d="M8 4.2 11.8 8 8 11.8 4.2 8Z" fill="#f4ed36" stroke="#8584bd" strokeWidth="0.6" />
+            </svg>
+            <span className="edu-cert-rule-line" />
+          </div>
+        </header>
+        <p className="edu-cert-label">Otorgado a:</p>
+        <p className="name edu-cert-name">{name}</p>
+        <p className="edu-cert-sentence">
+          Por haber completado satisfactoriamente el curso{' '}
+          <strong className="edu-cert-course">{title}</strong>.
+        </p>
+        <p className="edu-cert-fine">
+          {when || 'Al completar el curso'}
+          {code ? <span> · {code}</span> : null}
+        </p>
+        <footer className="edu-cert-sign">
+          <span className="edu-cert-sign-name">MatuAI Academy</span>
+          <span className="edu-cert-sign-rule" aria-hidden="true" />
+        </footer>
+      </div>
+      <CertSeal />
+    </article>
+  );
+});
 
 function fileSlug(code) {
   const clean = String(code || 'certificado').replace(/[^\w-]+/g, '');
@@ -280,48 +330,13 @@ export default function EduCertificate() {
 
   return (
     <div className="edu-cert-wrap">
-      <article ref={sheetRef} className="edu-cert edu-cert-sheet">
-        <CertRibbons />
-        <ConfettiBit className="edu-cert-bit edu-cert-bit-a" fill="#f8c1ba" />
-        <ConfettiBit className="edu-cert-bit edu-cert-bit-b" fill="#f4ed36" />
-        <span className="edu-cert-bookmark" aria-hidden="true" />
-        <span className="edu-cert-border" aria-hidden="true" />
-        <span className="edu-cert-border-inner" aria-hidden="true" />
-        <span className="edu-cert-fillet" aria-hidden="true" />
-        <CertFlourish className="edu-cert-flourish edu-cert-flourish-tl" />
-        <CertFlourish className="edu-cert-flourish edu-cert-flourish-tr" />
-        <CertFlourish className="edu-cert-flourish edu-cert-flourish-bl" />
-        <CertFlourish className="edu-cert-flourish edu-cert-flourish-br" />
-        <div className="edu-cert-inner">
-          <header className="edu-cert-head">
-            <h1 className="edu-cert-title">Certificado</h1>
-            <p className="edu-cert-subtitle">De reconocimiento</p>
-            <div className="edu-cert-rule" aria-hidden="true">
-              <span className="edu-cert-rule-line" />
-              <svg className="edu-cert-rule-gem" viewBox="0 0 16 16">
-                <path d="M8 1.2 14.8 8 8 14.8 1.2 8Z" fill="none" stroke="#1a1a1a" strokeWidth="1" />
-                <path d="M8 4.2 11.8 8 8 11.8 4.2 8Z" fill="#f4ed36" stroke="#8584bd" strokeWidth="0.6" />
-              </svg>
-              <span className="edu-cert-rule-line" />
-            </div>
-          </header>
-          <p className="edu-cert-label">Otorgado a:</p>
-          <p className="name edu-cert-name">{name}</p>
-          <p className="edu-cert-sentence">
-            Por haber completado satisfactoriamente el curso{' '}
-            <strong className="edu-cert-course">{title}</strong>.
-          </p>
-          <p className="edu-cert-fine">
-            {when || 'Aún sin emitir'}
-            {cert?.code ? <span> · {cert.code}</span> : null}
-          </p>
-          <footer className="edu-cert-sign">
-            <span className="edu-cert-sign-name">MatuAI Academy</span>
-            <span className="edu-cert-sign-rule" aria-hidden="true" />
-          </footer>
-        </div>
-        <CertSeal />
-      </article>
+      <CertificateSheet
+        ref={sheetRef}
+        name={name}
+        title={title}
+        when={when || 'Aún sin emitir'}
+        code={cert?.code || ''}
+      />
       {error ? <div className="edu-error">{error}</div> : null}
       {sentTo ? (
         <div

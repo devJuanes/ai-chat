@@ -1053,6 +1053,437 @@
   margin-top: 4px;
 }
 
+.mg-dash-board {
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.mg-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mg-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 12px 14px;
+  border: 2px solid #1a1a1a;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 3px 3px 0 #000;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+div.mg-kpi {
+  cursor: default;
+}
+
+.mg-kpi.is-on {
+  background: #1a1a1a;
+  color: #f4ed36;
+}
+
+.mg-kpi small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.mg-kpi.is-on small {
+  color: #f4ed36;
+  opacity: 0.8;
+}
+
+.mg-kpi strong {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.mg-board-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mg-board-card {
+  padding: 0;
+  border: 2.5px solid #1a1a1a;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.mg-board-card.is-top {
+  background: #fff8e8;
+}
+
+.mg-board-card.is-on {
+  outline: 2px solid var(--mg-accent);
+  outline-offset: 1px;
+}
+
+.mg-board-hit {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 14px 16px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-ticket-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(26, 26, 26, 0.55);
+}
+
+.mg-ticket-vs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-ticket-team {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.mg-ticket-team.is-away {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.mg-ticket-team strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.mg-ticket-team.is-pick strong {
+  color: var(--mg-accent);
+}
+
+.mg-ticket-mid {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+}
+
+.mg-ticket-mid em {
+  font-style: normal;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.mg-board-card.is-top .mg-ticket-mid em {
+  color: var(--mg-accent);
+}
+
+.mg-ticket-mid span {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(26, 26, 26, 0.45);
+}
+
+.mg-ticket-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: rgba(26, 26, 26, 0.72);
+}
+
+.mg-ticket-note b {
+  color: var(--mg-accent);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mg-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.mg-board-actions > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(26, 26, 26, 0.55);
+}
+
+.mg-rail-list,
+.mg-rail-teams {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mg-insight-card ul.mg-rail-list,
+.mg-insight-card ul.mg-rail-teams {
+  padding: 0;
+}
+
+.mg-rail-list li,
+.mg-rail-teams li {
+  margin: 0;
+}
+
+.mg-rail-list button,
+.mg-rail-teams button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid rgba(26, 26, 26, 0.1);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mg-rail-list button b {
+  flex: none;
+  min-width: 2.4em;
+  color: var(--mg-accent);
+  font-size: 14px;
+}
+
+.mg-rail-list button span,
+.mg-rail-teams button span {
+  display: block;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.mg-rail-teams button b {
+  display: block;
+  font-size: 13px;
+}
+
+.mg-rail-teams button small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 650;
+  color: rgba(26, 26, 26, 0.55);
+}
+
+.mg-insight-card strong span {
+  font-size: 16px;
+  font-weight: 700;
+  color: rgba(26, 26, 26, 0.55);
+}
+
+.mg-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.mg-tabs button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.mg-tabs button.is-on {
+  background: #1a1a1a;
+  color: #f4ed36;
+}
+
+.mg-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.mg-filters label {
+  display: flex;
+  min-width: 140px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mg-filters-search {
+  flex: 1;
+  min-width: 180px;
+}
+
+.mg-filters span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(26, 26, 26, 0.55);
+}
+
+.mg-filters input,
+.mg-filters select {
+  height: 42px;
+  border: 2px solid #1a1a1a;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.mg-match-list {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+
+.mg-match {
+  padding: 16px;
+  border: 2.5px solid #1a1a1a;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.mg-match-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(26, 26, 26, 0.6);
+}
+
+.mg-match-sides p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.mg-crest,
+.mg-crest-img {
+  display: grid;
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 2px solid #1a1a1a;
+  border-radius: 99px;
+  background: #f4ed36;
+  font-size: 13px;
+  font-weight: 800;
+  object-fit: contain;
+}
+
+.mg-crest-img {
+  background: #fff;
+}
+
+.mg-match-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.mg-match-foot strong {
+  display: block;
+  color: var(--mg-accent);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mg-match-foot span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 650;
+  color: rgba(26, 26, 26, 0.72);
+}
+
+.mg-match-foot em {
+  font-style: normal;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.mg-ghost {
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
 .mg-runs {
   margin: 0;
   padding: 0;
@@ -1157,14 +1588,49 @@
   }
 
   .mg-dash,
+  .mg-dash-board,
   .mg-flow-body,
   .mg-flow-list {
     grid-template-columns: 1fr;
+  }
+
+  .mg-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mg-ticket-vs {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    gap: 8px;
+  }
+
+  .mg-ticket-team.is-away {
+    justify-content: flex-start;
+    text-align: left;
+    flex-direction: row-reverse;
+  }
+
+  .mg-ticket-mid {
+    order: 3;
+    justify-self: start;
+    grid-auto-flow: column;
+    gap: 8px;
+    min-width: 0;
   }
 
   .mg-insight,
   .mg-flow-side {
     border-left: 0;
     border-top: 2.5px solid #1a1a1a;
+  }
+}
+
+@media (max-width: 560px) {
+  .mg-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mg-dash-main {
+    padding: 18px 14px 48px;
   }
 }

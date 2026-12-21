@@ -53,16 +53,22 @@ export const config = {
     process.env.PUBLIC_APP_URL,
     'http://127.0.0.1:5173'
   ).replace(/\/$/, ''),
-  /** Zoho Mail — soporte@matubyte.com */
+  /** Subdominio EduCreator — educreator.matubyte.com */
+  eduCreatorPublicUrl: trim(
+    process.env.EDUCREATOR_PUBLIC_URL || process.env.VITE_EDUCREATOR_URL,
+    'https://educreator.matubyte.com'
+  ).replace(/\/$/, ''),
+  /** Zoho Mail — contacto@matubyte.com */
   mail: {
     host: trim(process.env.SMTP_HOST, 'smtp.zoho.com'),
     port: Number(process.env.SMTP_PORT || 465),
     secure: trim(process.env.SMTP_SECURE, 'true') !== 'false',
-    user: trim(process.env.SMTP_USER, 'soporte@matubyte.com'),
-    pass: trim(process.env.SMTP_PASS),
+    user: trim(process.env.SMTP_USER, 'contacto@matubyte.com'),
+    // Zoho app passwords a veces vienen con espacios: se quitan al guardar.
+    pass: trim(process.env.SMTP_PASS).replace(/\s+/g, ''),
     from: trim(
       process.env.SMTP_FROM,
-      'Matu AI <soporte@matubyte.com>'
+      'Matu AI <contacto@matubyte.com>'
     ),
     alertTo: trim(process.env.SUPPORT_ALERT_EMAIL, 'contacto@devjuanes.com'),
   },

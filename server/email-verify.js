@@ -22,7 +22,13 @@ function esc(value) {
     .replace(/"/g, '&quot;');
 }
 
-function publicBase() {
+function publicBase(brand) {
+  const id = String(brand || '').toLowerCase();
+  if (id === 'edu') {
+    return (
+      config.eduCreatorPublicUrl || 'https://educreator.matubyte.com'
+    ).replace(/\/$/, '');
+  }
   const raw = config.publicAppUrl || '';
   if (!raw || /localhost|127\.0\.0\.1/.test(raw)) return 'https://ai.matubyte.com';
   return raw.replace(/\/$/, '');
@@ -32,37 +38,82 @@ const MAIL_BRANDS = {
   matu: {
     id: 'matu',
     name: 'Matu AI',
+    fromName: 'Matu AI',
     mark: 'MATU AI',
     accent: '#111111',
     ink: '#ffffff',
+    ctaBg: '#111111',
+    ctaInk: '#ffffff',
     tag: 'Chat y agentes',
     href: '/c/new',
+    cta: 'IR AL CHAT',
     banner: 'matu-ai-banner.png',
+    welcomeLead:
+      'Entra al chat para crear tu primer agente y empezar a conversar.',
   },
   edu: {
     id: 'edu',
     name: 'EduCreator',
+    fromName: 'EduCreator',
     mark: 'EDUCREATOR',
     accent: '#8485bd',
     ink: '#1a1a1a',
+    ctaBg: '#1a1a1a',
+    ctaInk: '#ffffff',
     tag: 'Aula y certificados',
     href: '/edu',
+    cta: 'IR AL AULA',
     banner: 'educreator-banner.png',
+    welcomeTitle: 'Bienvenido a EduCreator',
+    welcomeLead:
+      'Entra al aula para crear tu primer curso con IA y certificar tu aprendizaje.',
   },
   magrook: {
     id: 'magrook',
     name: 'MaGrook',
+    fromName: 'MaGrook',
     mark: 'MAGROOK',
     accent: '#ff5a1f',
     ink: '#ffffff',
-    tag: 'Automatización de flujos',
-    href: '/grok',
+    ctaBg: '#111111',
+    ctaInk: '#ffffff',
+    tag: 'Pronósticos deportivos',
+    href: '/magrook/tablero',
+    cta: 'IR AL TABLERO',
     banner: 'magrook-banner.png',
+    welcomeLead:
+      'Entra al tablero para ver tus pronósticos y seguir el siguiente partido.',
+  },
+  matutrade: {
+    id: 'matutrade',
+    name: 'MatuTrade',
+    fromName: 'MatuTrade',
+    mark: 'MATUTRADE',
+    accent: '#1f7a4d',
+    ink: '#ffffff',
+    ctaBg: '#111111',
+    ctaInk: '#ffffff',
+    tag: 'Lectura de mercados',
+    href: '/matutrade/mesa',
+    cta: 'IR A LA MESA',
+    banner: 'matu-ai-banner.png',
+    welcomeLead:
+      'Entra a la mesa para leer el mercado y seguir el siguiente instrumento.',
   },
 };
 
 function mailBrand(id) {
   return MAIL_BRANDS[parseAppId(id)] || MAIL_BRANDS.matu;
+}
+
+/** Remitente visible en la bandeja: "EduCreator" <contacto@…> */
+function mailFrom(brand) {
+  const product = mailBrand(brand);
+  const addr = (config.mail.user || 'contacto@matubyte.com').trim();
+  const name = String(product.fromName || product.name || 'Matubyte')
+    .replace(/[\r\n"<>]/g, '')
+    .trim();
+  return `"${name}" <${addr}>`;
 }
 
 function brandBanner(brand) {
@@ -129,43 +180,34 @@ function newCode() {
   return String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 }
 
-function spaced(code) {
-  return String(code).split('').join(' ');
-}
-
 function layout({ brand, title, intro, extra }) {
   const year = new Date().getFullYear();
   const product = mailBrand(brand);
   const banner = brandBanner(product);
   const img = banner.src
-    ? `<img src="${esc(banner.src)}" alt="${esc(product.name)}" width="320" style="display:block;width:320px;max-width:100%;height:auto;border:0;margin:0 auto 28px;" />`
-    : '';
+    ? `<img src="${esc(banner.src)}" alt="${esc(product.name)}" width="220" style="display:block;width:220px;max-width:70%;height:auto;border:0;margin:0 auto 36px;" />`
+    : `<p style="margin:0 0 36px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:${esc(product.accent)};">${esc(product.name)}</p>`;
   return `<!DOCTYPE html>
 <html lang="es-CO">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Language" content="es-CO" />
   <meta name="language" content="es" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${esc(title)}</title>
 </head>
-<body lang="es-CO" style="margin:0;padding:0;background:#f4efe6;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe6;" lang="es-CO">
+<body lang="es-CO" style="margin:0;padding:0;background:#ffffff;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;" lang="es-CO">
     <tr>
-      <td align="center" style="padding:32px 16px 48px;" lang="es-CO">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:2px solid #111111;">
+      <td align="center" style="padding:56px 24px 64px;" lang="es-CO">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;">
           <tr>
-            <td style="background:${esc(product.accent)};color:${esc(product.ink)};padding:18px 22px;font-family:Arial,Helvetica,sans-serif;">
-              <p style="margin:0;font-size:11px;letter-spacing:0.16em;font-weight:800;">${esc(product.mark)}</p>
-              <p style="margin:6px 0 0;font-size:13px;font-weight:700;">${esc(product.tag)}</p>
-            </td>
-          </tr>
-          <tr>
-            <td align="center" style="padding:32px 24px 40px;" lang="es-CO">
+            <td align="center" style="font-family:Arial,Helvetica,sans-serif;" lang="es-CO">
               ${img}
-              <h1 style="margin:0 0 22px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.2;font-weight:800;color:#111111;">${esc(title)}</h1>
-              <p style="margin:0 auto 22px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#333333;">${intro}</p>
+              <h1 style="margin:0 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.25;font-weight:700;color:#111111;">${esc(title)}</h1>
+              <p style="margin:0 auto 20px;max-width:420px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#555555;">${intro}</p>
               ${extra}
-              <p style="margin:36px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#8a8a8a;">Powered by Matubyte<br />Si no reconoces este mensaje, puedes ignorarlo.<br />soporte@matubyte.com · © ${year} Matubyte</p>
+              <p style="margin:48px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9a9a9a;">contacto@matubyte.com&nbsp;&nbsp;·&nbsp;&nbsp;© ${year} ${esc(product.name)}</p>
             </td>
           </tr>
         </table>
@@ -179,40 +221,62 @@ function layout({ brand, title, intro, extra }) {
 function codeEmail({ name, code, app }) {
   const who = esc(name || 'hola');
   const product = mailBrand(app);
+  const digits = String(code || '').replace(/\D/g, '').slice(0, 6);
   const html = layout({
     brand: product.id,
-    title: `Tu código de ${product.name}`,
-    intro: `Hola <strong>${who}</strong>. Confirma este correo para crear tu cuenta de <strong>${esc(product.name)}</strong>. Copia el código y pégalo en la pantalla de verificación.`,
+    title: `Tu código de verificación`,
+    intro: `Hola <strong style="color:#111111;">${who}</strong>, usa este código de un solo uso para crear tu cuenta de <strong style="color:#111111;">${esc(product.name)}</strong>.`,
     extra: `
-      <p style="margin:8px 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:34px;letter-spacing:10px;font-weight:800;color:#111111;">${esc(spaced(code))}</p>
-      <p style="margin:0 auto;max-width:420px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#8a8a8a;">El código caduca en quince minutos. Si tú no pediste este mensaje, no hagas nada.</p>
+      <p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.12em;font-weight:700;color:#8a8a8a;text-transform:uppercase;">Código de verificación</p>
+      <p id="verification-code" style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:36px;letter-spacing:0.28em;font-weight:800;color:#111111;">${esc(digits)}</p>
+      <p style="margin:0 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#555555;">Tu código de verificación de ${esc(product.name)} es <strong style="color:#111111;letter-spacing:0.08em;">${esc(digits)}</strong>.</p>
+      <p style="margin:0 auto;max-width:400px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#8a8a8a;">Caduca en 15 minutos. Si no pediste este código, ignora este mensaje.</p>
     `,
   });
-  const text = `Hola ${name || ''}. Código de ${product.name}: ${code}. Caduca en quince minutos. Powered by Matubyte.`;
+  // Frases que Gmail / Apple / Android suelen detectar para autofill OTP.
+  const text = [
+    `${product.name}`,
+    ``,
+    `Hola ${name || ''},`,
+    ``,
+    `${digits} es tu código de verificación de ${product.name}.`,
+    `Your ${product.name} verification code is ${digits}.`,
+    ``,
+    `Caduca en 15 minutos. Si no pediste este código, ignora este mensaje.`,
+  ].join('\n');
   return {
-    subject: `Tu código de ${product.name}`,
+    subject: `${digits} es tu código de ${product.name}`,
     html,
     text,
     brand: product.id,
+    otp: digits,
   };
 }
 
 function welcomeEmail({ name, app }) {
   const who = esc(name || 'hola');
   const product = mailBrand(app);
-  const href = `${publicBase()}${product.href}`;
+  const href = `${publicBase(product.id)}${product.href}`;
+  const title =
+    product.welcomeTitle || `Bienvenido a ${product.name}`;
+  const lead =
+    product.welcomeLead ||
+    `Entra para empezar a usar ${product.name}.`;
+  const cta = product.cta || `ENTRAR A ${product.mark}`;
+  const ctaBg = product.ctaBg || '#111111';
+  const ctaInk = product.ctaInk || '#ffffff';
   const html = layout({
     brand: product.id,
-    title: `Tu cuenta de ${product.name} ya está lista`,
-    intro: `Hola <strong>${who}</strong>. Ya verificamos tu correo. Entras a <strong>${esc(product.name)}</strong> con la misma cuenta Matubyte.`,
+    title,
+    intro: `Hola <strong style="color:#111111;">${who}</strong>, gracias por registrarte. Tu cuenta ya está lista.`,
     extra: `
-      <p style="margin:0 auto 28px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#333333;">${esc(product.tag)}. Powered by Matubyte.</p>
-      <a href="${esc(href)}" style="display:inline-block;background:${esc(product.accent)};color:${esc(product.ink)};font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:0.06em;text-decoration:none;padding:14px 28px;border-radius:8px;">ENTRAR A ${esc(product.mark)}</a>
+      <p style="margin:0 auto 32px;max-width:400px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#555555;">${esc(lead)}</p>
+      <a href="${esc(href)}" style="display:inline-block;background:${esc(ctaBg)};color:${esc(ctaInk)};font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.04em;text-decoration:none;padding:14px 28px;border-radius:6px;">${esc(cta)}</a>
     `,
   });
-  const text = `Hola ${name || ''}. Tu cuenta de ${product.name} ya está lista. Entra: ${href}`;
+  const text = `Hola ${name || ''}, gracias por registrarte. ${title}. ${lead} Entra: ${href}`;
   return {
-    subject: `Tu cuenta de ${product.name} ya está lista`,
+    subject: title,
     html,
     text,
     brand: product.id,
@@ -222,7 +286,7 @@ function welcomeEmail({ name, app }) {
 function transport() {
   if (!config.mail.pass) {
     const err = new Error(
-      'Falta la clave de Zoho. Agrégala en SMTP_PASS (soporte@matubyte.com).'
+      'Falta la clave de Zoho. Agrégala en SMTP_PASS (contacto@matubyte.com).'
     );
     err.status = 503;
     throw err;
@@ -259,12 +323,12 @@ export function certificateEmail({ name, courseTitle, code, issuedLabel }) {
   const html = layout({
     brand: 'edu',
     title: 'Tu certificado ya está listo',
-    intro: `Hola <strong>${who}</strong>. Completaste <strong>${course}</strong> en EduCreator. El diploma va adjunto en PDF para que lo guardes, lo imprimas o lo compartas.`,
+    intro: `Hola <strong style="color:#111111;">${who}</strong>, completaste <strong style="color:#111111;">${course}</strong> en EduCreator. El diploma va adjunto en PDF para que lo guardes, lo imprimas o lo compartas.`,
     extra: `
-      <p style="margin:0 auto 8px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.14em;font-weight:800;color:#111111;">CÓDIGO</p>
+      <p style="margin:0 auto 8px;max-width:400px;font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:0.14em;font-weight:800;color:#111111;">CÓDIGO</p>
       <p style="margin:0 0 18px;font-family:Arial,Helvetica,sans-serif;font-size:22px;letter-spacing:2px;font-weight:800;color:#111111;">${esc(code)}</p>
-      <p style="margin:0 auto 28px;max-width:440px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#333333;">Lo emitió MatuAI Academy${when ? ` el ${when}` : ''}. Con el código se puede comprobar que el certificado es auténtico.</p>
-      <a href="${esc(verify)}" style="display:inline-block;background:#111111;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:800;letter-spacing:0.06em;text-decoration:none;padding:14px 28px;border-radius:8px;">VALIDAR CERTIFICADO</a>
+      <p style="margin:0 auto 32px;max-width:400px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#555555;">Lo emitió MatuAI Academy${when ? ` el ${when}` : ''}. Con el código se puede comprobar que el certificado es auténtico.</p>
+      <a href="${esc(verify)}" style="display:inline-block;background:#1a1a1a;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.04em;text-decoration:none;padding:14px 28px;border-radius:6px;">VALIDAR CERTIFICADO</a>
     `,
   });
   const plainCourse = String(courseTitle || 'tu curso').replace(/\s+/g, ' ').trim();
@@ -280,7 +344,7 @@ export function certificateEmail({ name, courseTitle, code, issuedLabel }) {
 function mailSendMessage(err) {
   const raw = `${err?.message || ''} ${err?.response || ''}`;
   if (/535|authentication failed|invalid login/i.test(raw)) {
-    return 'No pudimos enviar el código. El correo de la app no se autenticó. Inténtalo en unos minutos o escribe a soporte@matubyte.com.';
+    return 'No pudimos enviar el código: Zoho rechazó SMTP_PASS. En Accounts → Security → App Passwords crea una clave nueva para “Mail”, pégala en SMTP_PASS (sin espacios) y reinicia el servidor.';
   }
   if (err?.status === 503) return err.message;
   return 'No pudimos enviar el correo. Inténtalo de nuevo en un momento.';
@@ -290,23 +354,31 @@ export async function sendAppMail({ to, subject, html, text, attachments, brand 
   return sendMail({ to, subject, html, text, attachments, brand });
 }
 
-async function sendMail({ to, subject, html, text, attachments = [], brand }) {
+async function sendMail({ to, subject, html, text, attachments = [], brand, otp }) {
+  const product = mailBrand(brand);
+  const from = mailFrom(product.id);
+  const replyTo = config.mail.user || 'contacto@matubyte.com';
+  const headers = {
+    'Content-Language': 'es-CO',
+    'Accept-Language': 'es-CO, es',
+    'X-Entity-Ref-ID': `${product.id}-${Date.now()}`,
+  };
+  if (otp) {
+    headers['X-One-Time-Code'] = String(otp);
+  }
   let last;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       return await transport().sendMail({
-        from: config.mail.from,
+        from,
         to,
         subject,
         html,
         text,
-        replyTo: 'soporte@matubyte.com',
+        replyTo,
         encoding: 'utf-8',
-        headers: {
-          'Content-Language': 'es-CO',
-          'Accept-Language': 'es-CO, es',
-        },
-        attachments: [...brandBanner(mailBrand(brand)).attachments, ...attachments],
+        headers,
+        attachments: [...brandBanner(product).attachments, ...attachments],
       });
     } catch (err) {
       last = err;
@@ -440,7 +512,8 @@ async function issueOtp({ email, purpose, name, password, app }) {
   } catch (err) {
     await deletePurpose(email, purpose);
     const wrapped = new Error(mailSendMessage(err));
-    wrapped.status = err.status || 502;
+    // 503 = fallo de correo/config; evita confundir con proxy 502.
+    wrapped.status = err.status || 503;
     console.warn('[email] send', err?.message || err);
     throw wrapped;
   }

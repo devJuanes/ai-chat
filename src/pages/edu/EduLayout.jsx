@@ -1,6 +1,9 @@
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth';
+import { api } from '../../lib/api';
+import { hasApp } from '../../lib/apps';
+import { EDU_LANDING, EDU_LOGIN } from '../../lib/eduPaths';
 import { LogoutIcon } from '../../components/Icons';
 import LoadingRing from '../../components/LoadingRing';
 import BrandLogo from '../../components/BrandLogo';
@@ -8,7 +11,6 @@ import { applyPageTitle, eduSectionTitle } from '../../lib/pageTitle';
 import EduHeader from './EduHeader';
 import { CourseMenuProvider } from './courseMenu';
 import { useEduPulse } from './pulse';
-import NeedApp from '../../components/NeedApp';
 import './edu.css';
 
 function MenuIcon({ name }) {
@@ -127,6 +129,25 @@ export default function EduLayout() {
     applyPageTitle(section, 'EduCreator');
   }, [section]);
 
+  useEffect(() => {
+    const token = auth.getToken();
+    if (!auth.user?.id || !token || hasApp(auth.profile, 'edu')) return undefined;
+    let stop = false;
+    api('/api/me/apps', {
+      token,
+      method: 'POST',
+      body: { app: 'edu' },
+    })
+      .then((json) => {
+        if (stop || !json?.apps) return;
+        auth.setProfile((prev) => (prev ? { ...prev, apps: json.apps } : prev));
+      })
+      .catch(() => {});
+    return () => {
+      stop = true;
+    };
+  }, [auth]);
+
   if (auth.loading) {
     return (
       <div className="edu-app" style={{ display: 'grid', placeItems: 'center' }}>
@@ -138,7 +159,7 @@ export default function EduLayout() {
   if (!auth.user?.id || !auth.getToken()) {
     return (
       <Navigate
-        to="/login"
+        to={EDU_LOGIN}
         replace
         state={{ from: `${location.pathname}${location.search}` }}
       />
@@ -148,7 +169,6 @@ export default function EduLayout() {
   const name = givenNames(auth.user?.name || auth.user?.email?.split('@')[0]);
 
   return (
-    <NeedApp appId="edu">
     <div className="edu-app">
       <header className="edu-topbar">
         <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menú">
@@ -209,7 +229,7 @@ export default function EduLayout() {
           <button
             type="button"
             className="edu-signout"
-            onClick={() => auth.signOut({ redirectTo: '/login' })}
+            onClick={() => auth.signOut({ redirectTo: EDU_LANDING })}
           >
             <LogoutIcon />
             <span>Cerrar sesión</span>
@@ -231,6 +251,5 @@ export default function EduLayout() {
         </div>
       </CourseMenuProvider>
     </div>
-    </NeedApp>
   );
 }

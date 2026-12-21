@@ -9,12 +9,12 @@
   "lang": "es-CO",
   "icons": [
     {
-      "src": "/favicon.png",
-      "sizes": "192x192",
+      "src": "/favicon-sm.png",
+      "sizes": "64x64",
       "type": "image/png"
     },
     {
-      "src": "/apple-touch-icon.png",
+      "src": "/apple-touch-sm.png",
       "sizes": "180x180",
       "type": "image/png"
     }

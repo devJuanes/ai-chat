@@ -91,6 +91,51 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://matubyte.com/matutrade</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/mercados/EURUSD</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/glosario</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/blog</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/blog/semaforo-sin-promesas</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/blog/lote-desde-el-riesgo</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/mercados/XAUUSD</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/matutrade/mercados/BTCUSD</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://matubyte.com/api/matutrade/sitemap.xml</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
     <loc>https://matubyte.com/login</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

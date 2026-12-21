@@ -76,8 +76,15 @@ const CATALOG = [
   {
     id: 'magrook',
     name: 'MaGrook',
-    tagline: 'Grokea el tema',
-    file: 'MaGrook.md',
+    tagline: 'Lee el partido',
+    file: 'MatuGrook.md',
+    plans: ['free', 'pro', 'team'],
+  },
+  {
+    id: 'matutrade',
+    name: 'MatuTrade',
+    tagline: 'Lee el mercado',
+    file: 'MatuTrade.md',
     plans: ['free', 'pro', 'team'],
   },
   {
@@ -110,6 +117,7 @@ const ALWAYS_ON_FREE = new Set([
   'matu-sports-pro',
   'edu-creator',
   'magrook',
+  'matutrade',
   'matu-bot-3-5',
 ]);
 

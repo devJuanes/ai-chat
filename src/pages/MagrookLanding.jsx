@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { ConfettiBit } from '../components/BrandMascot';
+import BrandLogo from '../components/BrandLogo';
 import { useAuth } from '../lib/auth';
 import MarketingShell from '../components/marketing/MarketingShell';
 import SeoHead, {
@@ -10,149 +11,261 @@ import SeoHead, {
   graphLd,
 } from '../components/seo/SeoHead';
 import { SITE, absoluteUrl } from '../lib/site';
+import {
+  MAGROOK_REGISTER,
+  MAGROOK_TABLERO,
+} from '../lib/magrookPaths';
 
 const KEYWORDS =
-  'MaGrook, grokear, asistente IA, Matubyte, Matu AI, entender un tema, respuestas claras, chat IA Colombia';
+  'MaGrook, pronósticos deportivos, fútbol, NBA, picks, probabilidad, Matubyte, Colombia';
 
 const FAQ = [
   {
     q: '¿Qué es MaGrook?',
-    a: 'Es la rama de Matubyte para grokear un tema: preguntas, contraste de ideas y respuestas que van al grano. Matu AI es el copiloto de negocio. EduCreator es el aula.',
+    a: 'Software de pronósticos deportivos. Lees el partido, ves el pick y el porcentaje. Fútbol, NBA y más, con la misma cuenta Matubyte.',
   },
   {
-    q: '¿En qué se diferencia de Matu AI?',
-    a: 'Matu AI opera el negocio: copy, planes, agentes. MaGrook entiende lo que preguntas y te lo deja claro, sin el tono de copiloto corporativo.',
+    q: '¿Es una certeza?',
+    a: 'No. Es una lectura con probabilidad. Si no hay dato, lo dice. Nunca vende un resultado como hecho.',
+  },
+  {
+    q: '¿Qué deportes cubre?',
+    a: 'Fútbol, NBA, baloncesto y hockey. El tablero del día. Eliges fecha, liga y generas el pronóstico.',
   },
   {
     q: '¿Necesito otra cuenta?',
-    a: 'No. Entras con la misma cuenta de Matubyte. MaGrook abre su propio espacio en /grok. Los hilos no se mezclan con el chat de Matu AI ni con el aula.',
+    a: 'No. Si ya tienes cuenta Matubyte, entras y activas MaGrook. Si no, creas una desde aquí.',
   },
   {
     q: '¿Es gratis?',
-    a: 'Sí, con la cuota de tokens de tu plan. Pro y Team suben capacidad, igual que en Matu AI.',
+    a: 'Sí, con la cuota de tokens de tu plan. Generar un pronóstico consume tokens, igual que el chat.',
   },
   {
-    q: '¿Inventa lo que no sabe?',
-    a: 'No debería. Si falta un dato, lo pide. Si no se puede afirmar, lo dice. Eso es grokear: ordenar el lío, no rellenarlo.',
-  },
-  {
-    q: '¿Para qué lo uso de verdad?',
-    a: 'Cuando tienes dos caminos, un concepto que no cierra, un sí-pero del equipo o un número que no te cuadra. Escribes el tema y te lo deja claro.',
+    q: '¿Puedo hablar del partido?',
+    a: 'Sí. En Conversar le preguntas a MaGrook por el pick, el riesgo o el contraste. El tablero es la base.',
   },
 ];
 
 const STEPS = [
   {
     n: '01',
-    t: 'Preguntas',
-    d: 'El tema, lo que te traba, las dos opciones. Sin armar el brief perfecto.',
+    t: 'El tablero',
+    d: 'Fecha, deporte y los partidos del día. Escudos, hora y liga.',
   },
   {
     n: '02',
-    t: 'Grokea',
-    d: 'Ordena el lío, pide el dato que falta y no inventa el resto.',
+    t: 'El pick',
+    d: 'MaGrook lee el partido y deja un lado con porcentaje. Sin teatro.',
   },
   {
     n: '03',
-    t: 'Te lo deja claro',
-    d: 'Primero la versión corta. Después el contraste y el detalle, si lo pediste.',
+    t: 'La conversación',
+    d: 'Si quieres el porqué, abres el chat y contrastas. El tablero sigue ahí.',
   },
+];
+
+const SPORTS = [
+  { t: 'Fútbol', d: 'Ligas, hora de Bogotá y el pick del partido.', color: '#ff5a1f', ink: '#fff' },
+  { t: 'NBA', d: 'El juego de la noche, el porcentaje y el resumen corto.', color: '#f4ed36', ink: '#1a1a1a' },
+  { t: 'Hockey', d: 'El tablero también trae NHL cuando hay fecha.', color: '#fff', ink: '#1a1a1a' },
+  { t: 'Baloncesto', d: 'Más allá de la NBA: el mismo tablero, otro filtro.', color: '#8584bd', ink: '#f9f5f2' },
 ];
 
 const USES = [
   {
-    t: 'Dos caminos',
-    d: 'Subir precio o bajar para vender. Contraste, trade-off y qué sí se puede afirmar.',
-    color: '#ff5a1f',
-    ink: '#fff',
+    t: 'Top del día',
+    d: 'Los picks de 70% o más, arriba. El resto queda en Todos.',
   },
   {
-    t: 'Un concepto',
-    d: 'Te lo explicaron tres veces y sigue sin cerrar. Versión corta, después el detalle.',
-    color: '#f4ed36',
-    ink: '#1a1a1a',
+    t: 'Un partido',
+    d: 'Generas el pronóstico, ves el porcentaje y el resumen. Luego lo conversas.',
   },
   {
-    t: 'Un lío de notas',
-    d: 'WhatsApps, un PDF y media idea. Qué es, qué no es, y el siguiente paso.',
-    color: '#8584bd',
-    ink: '#f9f5f2',
+    t: 'Una fecha',
+    d: 'Cambias el día, filtras liga o equipo y MaGrook lee esa pizarra.',
   },
   {
-    t: 'Un sí, pero',
-    d: 'El equipo no se pone de acuerdo. Criterio, riesgo y recomendación para hoy.',
-    color: '#fff',
-    ink: '#1a1a1a',
+    t: 'Sin certeza',
+    d: 'Si falta dato, lo dice. No rellena un pick para verse seguro.',
   },
 ];
 
-const BRANCHES = [
+const TICKER = [
+  'fútbol',
+  'NBA',
+  'pick',
+  '70%',
+  'liga',
+  'escudo',
+  'hora Bogotá',
+  'hockey',
+  'valor',
+  'riesgo',
+  'tablero',
+  'pronóstico',
+];
+
+const MOCKS = [
   {
-    to: '/',
-    kicker: 'Negocio',
-    t: 'Matu AI',
-    d: 'Copiloto, modelos y agentes para operar el negocio.',
-    extra: 'Copy, planes, WhatsApp, CRM.',
-    color: '#8584bd',
-    ink: '#f9f5f2',
+    sport: 'Fútbol',
+    league: 'Liga BetPlay',
+    when: '20:00',
+    home: 'Nacional',
+    away: 'Millonarios',
+    homeL: 'N',
+    awayL: 'M',
+    homeColor: '#007a33',
+    awayColor: '#0033a0',
+    pick: 'Local',
+    pct: 64,
+    summary: 'Casa sostiene el ritmo. El visitante llega justo de banco.',
   },
   {
-    to: '/educreator',
-    kicker: 'Aula',
-    t: 'EduCreator',
-    d: 'Pides el tema, armas el curso y sales con certificado.',
-    extra: 'Módulos, quiz, horario, diploma.',
-    color: '#b5c995',
-    ink: '#1a1a1a',
+    sport: 'NBA',
+    league: 'Western',
+    when: '21:30',
+    home: 'Nuggets',
+    away: 'Lakers',
+    homeL: 'D',
+    awayL: 'L',
+    homeColor: '#0e2240',
+    awayColor: '#552583',
+    pick: 'Local',
+    pct: 71,
+    summary: 'Top del día. Altitud y rotación a favor de Denver.',
+    top: true,
   },
 ];
 
-const TOPICS = [
-  'precio',
-  'oferta',
-  'un conflicto',
-  'un concepto',
-  'dos caminos',
-  'un número',
-  'un sí-pero',
-  'un brief',
-  'un trade-off',
-  'un PDF',
-  'una duda',
-  'un lío',
-];
-
-function GrokMock() {
+function Crest({ letter, color }) {
   return (
-    <div className="mg-mock" aria-hidden="true">
-      <div className="mg-mock-bar">
-        <span className="mg-mock-dot" />
-        <span className="mg-mock-dot" style={{ background: '#f4ed36' }} />
-        <span className="mg-mock-dot" style={{ background: '#b5c995' }} />
-        <span className="mono ml-1 text-[11px] tracking-[0.1em] uppercase opacity-80">
-          MaGrook · grokeando
+    <span className="mg-ticket-crest" style={{ background: color }}>
+      {letter}
+    </span>
+  );
+}
+
+function MatchCard({ match }) {
+  const homePick = match.pick === 'Local';
+  return (
+    <article className={`mg-ticket${match.top ? ' is-top' : ''}`}>
+      <div className="mg-ticket-meta">
+        <span>
+          {match.sport} · {match.league}
         </span>
+        <span>{match.when}</span>
       </div>
-      <div className="mg-mock-body">
-        <p className="mg-mock-msg mg-mock-you">
-          ¿Subo el precio o bajo para vender más?
+      <div className="mg-ticket-vs">
+        <div className={`mg-ticket-team${homePick ? ' is-pick' : ''}`}>
+          <Crest letter={match.homeL} color={match.homeColor} />
+          <strong>{match.home}</strong>
+        </div>
+        <div className="mg-ticket-mid">
+          <em>{match.pct}%</em>
+          <span>vs</span>
+        </div>
+        <div className={`mg-ticket-team is-away${!homePick ? ' is-pick' : ''}`}>
+          <strong>{match.away}</strong>
+          <Crest letter={match.awayL} color={match.awayColor} />
+        </div>
+      </div>
+      <p className="mg-ticket-note">
+        <b>Pick {match.pick}</b>
+        {match.summary}
+      </p>
+    </article>
+  );
+}
+
+function PreviewIcon({ name }) {
+  const common = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: '1.8',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+  if (name === 'board') {
+    return (
+      <svg {...common}>
+        <rect x="4" y="5" width="16" height="14" rx="2" />
+        <path d="M4 10h16M10 5v14" />
+      </svg>
+    );
+  }
+  if (name === 'chat') {
+    return (
+      <svg {...common}>
+        <path d="M5 6.5h14v9H9l-4 3.5V6.5Z" />
+      </svg>
+    );
+  }
+  if (name === 'compass') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="8" />
+        <path d="m14.8 9.2-1.6 4.6-4.6 1.6 1.6-4.6z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M9.2 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.2-2.7 4" />
+      <path d="M12 17.2h.01" />
+    </svg>
+  );
+}
+
+function BoardPreview() {
+  return (
+    <div className="mg-app-preview" aria-hidden="true">
+      <aside className="mg-app-preview-aside">
+        <p className="mg-app-preview-brand">
+          <BrandLogo size={32} decorative className="mg-app-preview-logo" />
+          <span>
+            <strong>MaGrook</strong>
+            <span>Lee el partido.</span>
+          </span>
         </p>
-        <div className="mg-mock-msg mg-mock-ai">
-          <strong>Corto</strong>
-          No bajes. Sube si el valor se sostiene. Si no se sostiene, cambia la oferta, no el número.
+        <p className="is-on">
+          <PreviewIcon name="board" />
+          Pronósticos
+        </p>
+        <p>
+          <PreviewIcon name="chat" />
+          Conversar
+        </p>
+        <p>
+          <PreviewIcon name="compass" />
+          Explorar
+        </p>
+        <p>
+          <PreviewIcon name="help" />
+          Soporte
+        </p>
+      </aside>
+      <div className="mg-app-preview-main">
+        <div className="mg-app-preview-head">¿Qué partido quieres leer?</div>
+        <div className="mg-app-preview-dash">
+          <div className="mg-app-preview-hero">
+            <div>
+              <p>Hoy</p>
+              <h3>Top del día.</h3>
+            </div>
+            <div className="mg-app-preview-tabs">
+              <span className="is-on">Top</span>
+              <span>Todos</span>
+            </div>
+          </div>
+          <div className="mg-ticket-list">
+            {MOCKS.map((match) => (
+              <MatchCard key={match.home} match={match} />
+            ))}
+          </div>
         </div>
-        <div className="mg-mock-msg mg-mock-ai">
-          <strong>Contraste · falta un dato</strong>
-          Bajar compra volumen y entrena descuento. Subir con prueba protege margen. Dime ticket medio y si el “no vendo” es precio o claridad.
-        </div>
-      </div>
-      <div className="mg-mock-foot">
-        El tema, la duda, las dos opciones…
-        <span
-          className="inline-flex h-8 items-center rounded-full bg-[#ff5a1f] px-3 text-[12px] font-extrabold text-white"
-        >
-          Grokear
-        </span>
       </div>
     </div>
   );
@@ -161,19 +274,17 @@ function GrokMock() {
 export default function MagrookLanding() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const startTo = auth.user ? '/grok' : '/register?from=/grok';
-  const startState = auth.user ? undefined : { from: '/grok' };
+  const startTo = auth.user ? MAGROOK_TABLERO : MAGROOK_REGISTER;
+  const startState = auth.user ? undefined : { from: MAGROOK_TABLERO };
   const [openFaq, setOpenFaq] = useState(0);
-  const [prompt, setPrompt] = useState('');
 
-  const goPrompt = (event) => {
+  const goStart = (event) => {
     event.preventDefault();
-    const text = prompt.trim();
     if (auth.user) {
-      navigate('/grok/c/new', text ? { state: { draft: text } } : undefined);
+      navigate(MAGROOK_TABLERO);
       return;
     }
-    navigate('/register?from=/grok', { state: { from: '/grok' } });
+    navigate(MAGROOK_REGISTER, { state: { from: MAGROOK_TABLERO } });
   };
 
   const jsonLd = graphLd(
@@ -182,29 +293,27 @@ export default function MagrookLanding() {
       '@type': 'SoftwareApplication',
       '@id': absoluteUrl('/magrook#app'),
       name: 'MaGrook',
-      applicationCategory: 'BusinessApplication',
+      applicationCategory: 'SportsApplication',
       operatingSystem: 'Web',
       url: absoluteUrl('/magrook'),
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       creator: { '@id': absoluteUrl('/#org') },
     },
     buildFaqLd(FAQ, '/magrook#faq'),
-    buildBreadcrumbLd([
-      { name: 'Inicio', path: '/' },
-      { name: 'MaGrook', path: '/magrook' },
-    ])
+    buildBreadcrumbLd([{ name: 'MaGrook', path: '/magrook' }])
   );
 
-  const ticker = [...TOPICS, ...TOPICS];
+  const ticker = [...TICKER, ...TICKER];
 
   return (
     <MarketingShell variant="magrook">
       <SeoHead
-        title="Grokea el tema"
-        description="MaGrook entiende lo que preguntas y te lo deja claro. La rama de Matubyte para responder sin teatro, junto a Matu AI y EduCreator."
+        title="Lee el partido"
+        brand="MaGrook"
+        description="MaGrook es el software de pronósticos deportivos de Matubyte: tablero del día, pick y porcentaje. Sin vender certeza."
         path="/magrook"
         keywords={KEYWORDS}
-        imageAlt="MaGrook de Matubyte: grokea el tema"
+        imageAlt="MaGrook: pronósticos deportivos"
         jsonLd={jsonLd}
       />
 
@@ -220,15 +329,15 @@ export default function MagrookLanding() {
 
         <div className="mg-hero-copy">
           <p className="mono anim-rise mb-4 tracking-[0.16em] text-[rgba(249,245,242,0.7)]">
-            MaGrook · {SITE.companyShort}
+            MaGrook · pronósticos
           </p>
-          <h1 className="display anim-rise anim-rise-delay-1 m-0 max-w-[14ch] text-[clamp(52px,10vw,108px)] !leading-[0.8] !tracking-[-0.045em]">
-            <span className="block text-[#ff5a1f]">Grokea.</span>
+          <h1 className="display anim-rise anim-rise-delay-1 m-0 max-w-[11ch] text-[clamp(52px,10vw,108px)] !leading-[0.8] !tracking-[-0.045em]">
+            <span className="block text-[#ff5a1f]">Lee.</span>
             <span className="block text-[#f7f4ef]">El</span>
-            <span className="block text-[#f7f4ef]">tema.</span>
+            <span className="block text-[#f7f4ef]">partido.</span>
           </h1>
           <p className="anim-rise anim-rise-delay-2 mt-6 max-w-md text-[16px] font-medium leading-snug text-[rgba(249,245,242,0.9)] sm:text-[17px]">
-            Preguntas. MaGrook entiende y te responde sin rodeos. La tercera rama de Matubyte, junto a Matu AI y EduCreator.
+            Tablero del día, pick y porcentaje. Fútbol, NBA y hockey. Sin vender el resultado como hecho.
           </p>
           <div className="anim-rise anim-rise-delay-3 mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <Link
@@ -236,7 +345,7 @@ export default function MagrookLanding() {
               state={startState}
               className="mg-cta cta-label inline-flex h-12 items-center justify-center rounded-full bg-[#ff5a1f] px-5 text-[15px] !text-white no-underline"
             >
-              {auth.user ? 'Abrir MaGrook' : 'Empezar en MaGrook'}
+              {auth.user ? 'Abrir tablero' : 'Empezar a leer'}
               <span aria-hidden="true" className="ml-1.5">
                 →
               </span>
@@ -245,21 +354,21 @@ export default function MagrookLanding() {
               href="#como"
               className="mg-cta cta-label inline-flex h-12 items-center justify-center rounded-full border-[1.5px] border-[#f7f4ef] px-5 text-[15px] !text-[#f7f4ef] no-underline"
             >
-              Cómo grokea
+              Cómo lee
             </a>
           </div>
           <div className="mg-stats">
             <p className="mg-stat">
-              <strong>1 cuenta</strong>
-              <span>La de Matubyte. Sin registro extra.</span>
+              <strong>Top 70%</strong>
+              <span>Los picks altos, primero.</span>
             </p>
             <p className="mg-stat">
-              <strong>Hilo propio</strong>
-              <span>No se mezcla con Matu AI ni el aula.</span>
+              <strong>El tablero</strong>
+              <span>Fútbol, NBA y hockey.</span>
             </p>
             <p className="mg-stat">
-              <strong>Al grano</strong>
-              <span>Corto primero. Detalle si lo pides.</span>
+              <strong>Sin certeza</strong>
+              <span>Si falta dato, lo dice.</span>
             </p>
           </div>
         </div>
@@ -277,7 +386,7 @@ export default function MagrookLanding() {
             className="mg-stamp anim-bob bg-[#f4ed36] text-[#1a1a1a]"
             style={{ top: 18, right: -8, transform: 'rotate(8deg)' }}
           >
-            Versión corta primero
+            Pick y %
           </span>
           <span
             className="mg-stamp bg-white text-[#1a1a1a]"
@@ -285,7 +394,7 @@ export default function MagrookLanding() {
           >
             Sin teatro
           </span>
-          <GrokMock />
+          <BoardPreview />
         </div>
       </section>
 
@@ -300,41 +409,29 @@ export default function MagrookLanding() {
         </div>
       </div>
 
-      <section className="bg-[#f4efe6] px-5 py-16 text-[#1a1a1a] md:px-10 md:py-20 lg:px-14">
-        <p className="mono mb-3 tracking-[0.16em] text-[#8a847c]">Tres ramas</p>
+      <section
+        id="liga"
+        className="bg-[#f4efe6] px-5 py-16 text-[#1a1a1a] md:px-10 md:py-20 lg:px-14"
+      >
+        <p className="mono mb-3 tracking-[0.16em] text-[#8a847c]">Deportes</p>
         <h2 className="display m-0 max-w-2xl text-[clamp(32px,5vw,56px)] !leading-[0.88]">
-          Matu AI. EduCreator. MaGrook.
+          El tablero del día.
         </h2>
         <p className="mt-4 max-w-xl text-[16px] font-semibold leading-snug text-[#3a3632]">
-          Tres productos. Una cuenta. Cada uno tiene un trabajo y no se pisa al otro.
+          Filtras por deporte. Generas el pronóstico. Queda el pick y el porcentaje.
         </p>
-        <div className="mt-9 grid gap-4 md:grid-cols-3">
-          {BRANCHES.map((item) => (
-            <Link
+        <div className="mt-9 grid gap-4 sm:grid-cols-2">
+          {SPORTS.map((item) => (
+            <article
               key={item.t}
-              to={item.to}
-              className="mg-card-link"
+              className="mg-card-static"
               style={{ background: item.color, color: item.ink }}
             >
-              <p className="mono opacity-80">{item.kicker}</p>
+              <p className="mono opacity-80">Deporte</p>
               <h3 className="display mt-3 text-[32px] leading-none">{item.t}</h3>
               <p className="mt-3 text-[15px] font-bold leading-snug">{item.d}</p>
-              <p className="mt-auto pt-6 text-[13px] font-semibold opacity-80">{item.extra}</p>
-            </Link>
+            </article>
           ))}
-          <div
-            className="mg-card-static text-white"
-            style={{ background: '#ff5a1f' }}
-          >
-            <p className="mono opacity-80">Entender</p>
-            <h3 className="display mt-3 text-[32px] leading-none">MaGrook</h3>
-            <p className="mt-3 text-[15px] font-bold leading-snug">
-              Grokea lo que preguntas y te lo deja claro.
-            </p>
-            <p className="mt-auto pt-6 text-[13px] font-semibold opacity-80">
-              Preguntas, contraste, versión corta.
-            </p>
-          </div>
         </div>
       </section>
 
@@ -344,13 +441,10 @@ export default function MagrookLanding() {
       >
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div>
-            <p className="mono mb-3 tracking-[0.16em] text-[#8a847c]">Cómo grokea</p>
+            <p className="mono mb-3 tracking-[0.16em] text-[#8a847c]">Cómo lee</p>
             <h2 className="display m-0 max-w-xl text-[clamp(32px,5vw,56px)] !leading-[0.88]">
-              Tres gestos. Cero teatro.
+              Tres gestos. Un pick.
             </h2>
-            <p className="mt-4 max-w-md text-[16px] font-semibold leading-snug text-[#3a3632]">
-              No es un copiloto de negocio ni un aula. Es el espacio para entender el tema ahora.
-            </p>
             <ol className="mt-8 grid gap-3">
               {STEPS.map((step) => (
                 <li
@@ -368,38 +462,23 @@ export default function MagrookLanding() {
               ))}
             </ol>
           </div>
-          <div className="relative">
-            <p className="mono mb-3 tracking-[0.16em] text-[#8a847c] lg:hidden">Producto en uso</p>
-            <span
-              className="mg-stamp hidden bg-[#1a1a1a] text-[#f4ed36] lg:inline-flex"
-              style={{ top: -16, right: 16 }}
-            >
-              Producto en uso
-            </span>
-            <GrokMock />
-            <p className="mt-4 text-[13px] font-bold leading-snug text-[#6b665f]">
-              Así responde: corto primero, contraste después, y el dato que falta en vez de inventarlo.
-            </p>
+          <div className="mg-ticket-list mg-ticket-list-lg">
+            {MOCKS.map((match) => (
+              <MatchCard key={`how-${match.home}`} match={match} />
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="bg-[#1a1a1a] px-5 py-16 md:px-10 md:py-20 lg:px-14">
+      <section id="casos" className="bg-[#1a1a1a] px-5 py-16 md:px-10 md:py-20 lg:px-14">
         <p className="mono mb-3 tracking-[0.16em] text-[rgba(249,245,242,0.55)]">Para qué</p>
         <h2 className="display m-0 max-w-2xl text-[clamp(32px,5vw,56px)] !leading-[0.88] text-[#f7f4ef]">
-          El tema que te traba.
+          El partido de hoy.
         </h2>
-        <p className="mt-4 max-w-lg text-[16px] font-semibold leading-snug text-white/75">
-          No hace el curso. No opera el negocio. Grokea lo que no te cierra y te lo deja usable.
-        </p>
         <div className="mt-9 grid gap-4 sm:grid-cols-2">
           {USES.map((item) => (
-            <article
-              key={item.t}
-              className="mg-use"
-              style={{ background: item.color, color: item.ink }}
-            >
-              <p className="mono opacity-70">Caso</p>
+            <article key={item.t} className="mg-use">
+              <p className="mono opacity-70">Uso</p>
               <h3 className="display mt-3 text-[28px] leading-none sm:text-[32px]">{item.t}</h3>
               <p className="mt-3 text-[15px] font-bold leading-snug">{item.d}</p>
             </article>
@@ -435,29 +514,15 @@ export default function MagrookLanding() {
       </section>
 
       <section className="relative overflow-hidden bg-[#ff5a1f] px-5 py-16 text-white md:px-10 md:py-20 lg:px-14">
-        <div
-          className="mg-paper anim-bob hidden h-28 w-24 rotate-[-10deg] bg-[#f4ed36] lg:block"
-          style={{ top: 24, right: 48 }}
-        />
-        <div
-          className="mg-paper anim-float hidden h-16 w-16 rotate-[12deg] bg-[#1a1a1a] lg:block"
-          style={{ bottom: 32, right: 180 }}
-        />
         <h2 className="display m-0 max-w-xl text-[clamp(36px,6vw,68px)] !leading-[0.88]">
-          Grokea el tema.
+          Lee el partido.
         </h2>
         <p className="mt-4 max-w-md text-[16px] font-semibold leading-snug">
-          Pide el tema, estúdialo en EduCreator o ciérralo en Matu AI. MaGrook es para entenderlo ya.
+          Entra al tablero, genera el pick y conversa el porqué. Powered by {SITE.companyShort}.
         </p>
-        <form className="mg-askbar" onSubmit={goPrompt}>
-          <input
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
-            placeholder="El tema, la duda, las dos opciones…"
-            maxLength={4000}
-            aria-label="Tema para grokear"
-          />
-          <button type="submit">{auth.user ? 'Grokear' : 'Empezar'}</button>
+        <form className="mg-askbar" onSubmit={goStart}>
+          <input readOnly value="Tablero de hoy · fútbol, NBA, hockey" aria-label="Abrir tablero" />
+          <button type="submit">{auth.user ? 'Abrir' : 'Empezar'}</button>
         </form>
         <Link
           to={startTo}
