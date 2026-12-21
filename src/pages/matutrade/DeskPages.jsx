@@ -530,6 +530,7 @@ export function ChartPage() {
                 const next = [...drawings, { id: String(Date.now()), kind: 'hline', price: point.price }];
                 setDrawings(next);
                 persistDrawings(next, position);
+                setToast('Línea marcada en el gráfico.');
                 return;
               }
               if (!pending) {
@@ -542,12 +543,22 @@ export function ChartPage() {
               persistDrawings(next, position);
             }}
           />
+          {drawTool ? (
+            <p className="tc-draw-hint">
+              {drawTool === 'hline'
+                ? 'Toca el gráfico para marcar el precio. Arrastra para mover las velas.'
+                : pending
+                  ? 'Toca el segundo punto de la tendencia. Arrastra para mover las velas.'
+                  : 'Toca el primer punto de la tendencia. Arrastra para mover las velas.'}
+            </p>
+          ) : null}
           <PositionOverlay
             chart={chart}
             position={position}
             decimals={decimals}
             profile={profile}
             instrument={data?.instrument || spec}
+            maxLossUsd={maxLoss}
             onChange={(next) => {
               setPosition(next);
               persistDrawings(drawings, next);

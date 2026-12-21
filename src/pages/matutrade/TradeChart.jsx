@@ -96,8 +96,15 @@ const TradeChart = forwardRef(function TradeChart(
     yToPrice: (y) => api.current?.candles.coordinateToPrice(y) ?? null,
     timeToX: (ts) => api.current?.chart.timeScale().timeToCoordinate(Math.floor(Number(ts) / 1000)) ?? null,
     xToTime: (x) => {
-      const time = api.current?.chart.timeScale().coordinateToTime(x);
-      return time == null ? null : Number(time) * 1000;
+      const scale = api.current?.chart.timeScale();
+      const time = scale?.coordinateToTime(x);
+      if (typeof time === 'number') return time * 1000;
+      if (time && typeof time === 'object' && time.year) return Date.UTC(time.year, time.month - 1, time.day);
+      const bars = api.current?.bars || [];
+      const logical = scale?.coordinateToLogical(x);
+      if (logical == null || !bars.length) return null;
+      const index = Math.max(0, Math.min(bars.length - 1, Math.round(logical)));
+      return bars[index]?.ts ?? null;
     },
     onRange: (cb) => {
       const scale = api.current?.chart.timeScale();
@@ -164,6 +171,7 @@ const TradeChart = forwardRef(function TradeChart(
     const ref2 = api.current;
     if (!ref2 || !data?.candles?.length) return;
     const { candles } = data;
+    ref2.bars = candles;
     ref2.candles.setData(candles.map((c, i) => {
       const bar = { time: toTime(c.ts), open: c.open, high: c.high, low: c.low, close: c.close };
       if (!paintSemaphore) return bar;

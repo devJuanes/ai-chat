@@ -5,7 +5,7 @@ function money(value) {
   return value == null ? '—' : Number(value).toFixed(2);
 }
 
-export function PositionOverlay({ chart, position, decimals, profile, instrument, onChange }) {
+export function PositionOverlay({ chart, position, decimals, profile, instrument, maxLossUsd, onChange }) {
   const [tick, setTick] = useState(0);
   const drag = useRef('');
 
@@ -25,12 +25,13 @@ export function PositionOverlay({ chart, position, decimals, profile, instrument
     return calcLot({
       capital: profile?.capital ?? 1000,
       riskPct: profile?.risk_pct ?? 1,
+      riskUsd: maxLossUsd,
       entry: position.entry,
       stopLoss: position.sl,
       takeProfit: position.tp,
       instrument,
     });
-  }, [position, profile, instrument]);
+  }, [position, profile, instrument, maxLossUsd]);
 
   if (!position) return null;
   const yOf = (price) => chart.current?.priceToY?.(price);
@@ -83,6 +84,8 @@ export function PositionOverlay({ chart, position, decimals, profile, instrument
         <span>Riesgo {money(calc?.lossUsd)} USD</span>
         {calc?.gainUsd ? <span>Objetivo {money(calc.gainUsd)} USD</span> : null}
         {calc?.error ? <span>{calc.error}</span> : null}
+        {maxLossUsd && calc?.lossUsd && Number(calc.lossUsd) > Number(maxLossUsd) ? <span>Con el lote mínimo el stop supera tu pérdida máxima de {money(maxLossUsd)} USD.</span> : null}
+        <span>Plan manual. No abre la orden.</span>
       </div>
     </div>
   );
@@ -90,11 +93,72 @@ export function PositionOverlay({ chart, position, decimals, profile, instrument
 
 export function DrawingLayer({ chart, drawings, tool, pending, onPlace }) {
   const [tick, setTick] = useState(0);
+  const [cursor, setCursor] = useState(null);
+  const placeRef = useRef(onPlace);
+  const toolRef = useRef(tool);
+  const pendingRef = useRef(pending);
+  placeRef.current = onPlace;
+  toolRef.current = tool;
+  pendingRef.current = pending;
+
   useEffect(() => {
     if (!chart.current) return undefined;
     const bump = () => setTick((n) => n + 1);
     return chart.current.onRange?.(bump);
   }, [chart, drawings]);
+
+  useEffect(() => {
+    const stage = document.querySelector('.tc-stage');
+    if (!stage) return undefined;
+    stage.classList.toggle('is-drawing', Boolean(tool));
+    if (!tool) {
+      setCursor(null);
+      return () => stage.classList.remove('is-drawing');
+    }
+    const start = { current: null };
+    const local = (event) => {
+      const box = stage.getBoundingClientRect();
+      return { x: event.clientX - box.left, y: event.clientY - box.top };
+    };
+    const readPoint = (x, y) => {
+      const price = chart.current?.yToPrice?.(y);
+      const ts = chart.current?.xToTime?.(x);
+      if (!(price > 0)) return null;
+      return { price, ts };
+    };
+    const down = (event) => {
+      if (event.button !== 0 || event.target.closest?.('button, a, input, label')) return;
+      start.current = { ...local(event), pointerId: event.pointerId };
+    };
+    const move = (event) => {
+      if (toolRef.current !== 'trend' || !pendingRef.current) return;
+      const point = local(event);
+      setCursor(readPoint(point.x, point.y));
+    };
+    const up = (event) => {
+      const from = start.current;
+      start.current = null;
+      if (!from || event.pointerId !== from.pointerId || event.button !== 0) return;
+      const point = local(event);
+      if (Math.hypot(point.x - from.x, point.y - from.y) > 6) return;
+      const placed = readPoint(point.x, point.y);
+      if (!placed) return;
+      if (toolRef.current !== 'hline' && !placed.ts) return;
+      placeRef.current?.({ price: placed.price, ts: placed.ts || 0 });
+    };
+    const cancel = () => { start.current = null; };
+    stage.addEventListener('pointerdown', down);
+    stage.addEventListener('pointermove', move);
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', cancel);
+    return () => {
+      stage.classList.remove('is-drawing');
+      stage.removeEventListener('pointerdown', down);
+      stage.removeEventListener('pointermove', move);
+      stage.removeEventListener('pointerup', up);
+      stage.removeEventListener('pointercancel', cancel);
+    };
+  }, [chart, tool]);
 
   const point = (item) => {
     const x = chart.current?.timeToX?.(item.ts);
@@ -103,18 +167,10 @@ export function DrawingLayer({ chart, drawings, tool, pending, onPlace }) {
     return { x, y };
   };
 
+  const preview = pending && cursor ? { a: point(pending), b: point(cursor) } : null;
+
   return (
-    <svg
-      className={`tc-draw ${tool ? 'is-armed' : ''}`}
-      onClick={(event) => {
-        if (!tool) return;
-        const box = event.currentTarget.getBoundingClientRect();
-        const price = chart.current?.yToPrice?.(event.clientY - box.top);
-        const ts = chart.current?.xToTime?.(event.clientX - box.left);
-        if (!(price > 0) || !ts) return;
-        onPlace({ price, ts });
-      }}
-    >
+    <svg className="tc-draw">
       {drawings.map((item) => {
         if (item.kind === 'hline') {
           const y = chart.current?.priceToY?.(item.price);
@@ -130,6 +186,7 @@ export function DrawingLayer({ chart, drawings, tool, pending, onPlace }) {
         const p = point(pending);
         return p ? <circle cx={p.x} cy={p.y} r="4" /> : null;
       })() : null}
+      {preview?.a && preview?.b ? <line className="is-preview" x1={preview.a.x} y1={preview.a.y} x2={preview.b.x} y2={preview.b.y} /> : null}
     </svg>
   );
 }
