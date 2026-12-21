@@ -12,145 +12,110 @@ import { SITE, absoluteUrl } from '../lib/site';
 import { MATUTRADE_RADAR, MATUTRADE_REGISTER } from '../lib/matutradePaths';
 
 const KEYWORDS =
-  'MatuTrade, trading, semáforo, riesgo, lote, forex, cripto, Matubyte, Colombia';
+  'MatuTrade, semáforo, radar, planificador, lote, stop, forex, oro, cripto, MetaTrader 5, Matubyte, Colombia';
 
 const FAQ = [
   {
-    q: '¿Qué es MatuTrade?',
-    a: 'Una herramienta de análisis y educación. Te dice cuándo el mercado está a favor, cuánto arriesgar y si una estrategia tiene historial.',
+    q: '¿Qué hace MatuTrade?',
+    a: 'Lee el mercado con un semáforo, calcula el lote según tu capital y tu stop, y muestra el historial de las estrategias. También tiene gráfico, alertas, diario, reportes, academia, simulador y un libro de práctica.',
   },
   {
-    q: '¿Es una señal para entrar?',
-    a: 'No. El semáforo y el plan no son una orden. La decisión es tuya y el riesgo va primero.',
+    q: '¿El semáforo es una orden?',
+    a: 'No. Verde favorece compras, rojo favorece ventas y dorado es esperar. Se calcula solo con velas cerradas. La decisión sigue siendo tuya.',
   },
   {
-    q: '¿Mueve dinero?',
-    a: 'MatuTrade no es broker y no administra cuentas. Si confirmas La tomé, la orden se abre en el MetaTrader 5 de este computador.',
+    q: '¿MatuTrade abre operaciones solo?',
+    a: 'No. El planificador te deja los valores para copiar en MetaTrader 5. Si pulsas La tomé y confirmas, la orden se abre en el MetaTrader 5 del computador donde está el terminal. Una estrategia en prueba solo se puede abrir si marcas que lo entiendes.',
+  },
+  {
+    q: '¿De dónde salen los precios?',
+    a: 'La cripto viene de Binance. Forex, metales, índices y acciones vienen de cotizaciones públicas con caché. El gráfico de XAUUSD usa el futuro COMEX, así que puede diferir del precio spot de tu broker. El planificador aplica ese desfase.',
   },
   {
     q: '¿Hay un porcentaje de acierto?',
-    a: 'Solo si sale de un backtest o de un seguimiento real, con las pérdidas incluidas. Si no hay muestra, no se muestra un porcentaje.',
+    a: 'Solo si una combinación queda respaldada por el historial, con las pérdidas incluidas. Si está en prueba, la app lo dice y no la presenta como verificada.',
   },
   {
-    q: '¿Es gratis?',
-    a: 'Hay un plan Gratis. Pro cuesta 39.900 COP al mes y Élite 99.900 COP al mes.',
+    q: '¿Cuánto cuesta?',
+    a: 'Gratis incluye 8 mercados, 3 alertas y 1 backtest al día. Pro cuesta 39.900 COP al mes: 40 mercados, 50 alertas, 10 backtests y Telegram. Élite cuesta 99.900 COP al mes, con mercados y alertas ilimitados, 100 backtests y prueba hacia adelante. El anual cobra 10 meses. Hay prueba Pro de 7 días sin tarjeta.',
   },
   {
     q: '¿Puedo perder el capital?',
-    a: 'Sí. Operar forex, metales, índices, cripto y acciones puede hacer perder todo el capital.',
+    a: 'Sí. Operar forex, metales, índices, cripto y acciones puede hacer perder todo el capital. MatuTrade no es broker, no administra dinero y no promete rentabilidad.',
   },
 ];
 
 const STEPS = [
   {
     n: '01',
-    t: 'Mira el semáforo',
-    d: 'Verde, rojo o dorado. Dorado es esperar.',
+    t: 'Mira el radar',
+    d: 'Cada mercado muestra el semáforo de 15 minutos, 1 hora, 4 horas y diario. Verde, rojo o dorado. Dorado es esperar.',
   },
   {
     n: '02',
-    t: 'Calcula el riesgo',
-    d: 'Entrada, stop, objetivo y lote según tu capital.',
+    t: 'Arma el plan',
+    d: 'En el gráfico lees la vela cerrada. El planificador saca entrada, stop, objetivo y lote con tu capital, tu riesgo y el desfase del broker.',
   },
   {
     n: '03',
-    t: 'Revisa el historial',
-    d: 'La estrategia muestra sus números reales, o dice que todavía no hay muestra.',
+    t: 'Mide el resultado',
+    d: 'El diario y los reportes usan tus operaciones. Una estrategia sin muestra suficiente se queda en prueba y no muestra un acierto inventado.',
   },
 ];
 
 const MARKETS = [
-  { t: 'Cripto', d: 'Bitcoin, ether y el resto de la mesa, con variación de 24 horas.', color: '#1f7a4d', ink: '#fff' },
-  { t: 'Divisas', d: 'USDCOP, euro, yen y pares de la región.', color: '#e4c15a', ink: '#1a1a1a' },
-  { t: 'Acciones', d: 'Nombres líquidos de EE. UU. Precio y lectura, sin orden.', color: '#fff', ink: '#1a1a1a' },
-  { t: 'Libro', d: 'Práctica en papel. Abres, marcas y cierras. No hay broker.', color: '#0b1210', ink: '#f9f5f2' },
+  { t: 'Forex', d: 'EURUSD, GBPUSD, USDJPY, USDCAD, AUDUSD, NZDUSD, EURGBP, EURJPY, GBPJPY, USDCHF, USDCOP, USDMXN y USDBRL.', color: '#e4c15a', ink: '#1a1a1a' },
+  { t: 'Metales', d: 'Oro y plata. En el gráfico, XAUUSD sigue el futuro COMEX, no el spot del broker.', color: '#1f7a4d', ink: '#fff' },
+  { t: 'Índices', d: 'Dow Jones, Nasdaq 100, S&P 500 y DAX.', color: '#fff', ink: '#1a1a1a' },
+  { t: 'Cripto', d: 'Bitcoin, ether, solana, BNB, XRP, cardano y dogecoin, con velas de Binance.', color: '#0b1210', ink: '#f9f5f2' },
+  { t: 'Acciones', d: 'Apple, Microsoft, NVIDIA, Tesla, Amazon y el resto de la lista de la app. Precio y lectura.', color: '#f3efe4', ink: '#1a1a1a' },
 ];
 
-const USES = [
+const MODULES = [
+  { t: 'Radar', d: 'Precio, variación del día y semáforo de 15m, 1h, 4h y diario. Se actualiza cada 30 segundos, en hora de Colombia.' },
+  { t: 'Gráfico', d: 'Velas de 1 minuto a semanal, medias, RSI, ATR y volumen. Puedes marcar una larga, una corta, una línea o una tendencia. Ese dibujo no abre la orden.' },
+  { t: 'Planificador', d: 'Calcula el lote con tu capital y tu stop, redondeado al paso del broker. Te deja los precios listos para copiar, con el desfase de tu MetaTrader 5.' },
+  { t: 'Alertas', d: 'Aviso de precio o de cambio de semáforo, al cierre de la vela. Llegan a la bandeja. También puedes usar el navegador, el correo, Telegram, un webhook o la torre.' },
+  { t: 'Diario y reportes', d: 'Registras la operación, la emoción y si seguiste el plan. Puedes importar el historial de MT5. El reporte sale solo de esas operaciones cerradas.' },
+  { t: 'Estrategias', d: 'Cada regla se muestra en lenguaje simple. Si el historial no alcanza, queda en prueba. Respaldada no significa que vaya a ganar la próxima.' },
+  { t: 'Academia', d: 'Lecciones cortas por ruta. El certificado interno no tiene valor oficial.' },
+  { t: 'Simulador y libro', d: 'El simulador practica con 10.000 USD sobre el mercado real, o vela a vela. El libro abre largos y cortos de papel y muestra el resultado contra el precio.' },
+  { t: 'Comunidad', d: 'Ideas con mercado, dirección y razonamiento. No se vende nada ni se piden depósitos.' },
+];
+
+const PLANS = [
   {
-    t: 'Top de la mesa',
-    d: 'El radar junta precio, variación y semáforo por temporalidad.',
+    name: 'Gratis',
+    price: '0',
+    items: ['8 mercados en el radar', '3 alertas activas', '1 backtest al día', 'Sin Telegram'],
   },
   {
-    t: 'Un instrumento',
-    d: 'Abres el gráfico, lees el semáforo y armas el plan con stop y lote.',
+    name: 'Pro',
+    price: '39.900',
+    featured: true,
+    items: ['40 mercados en el radar', '50 alertas activas', '10 backtests al día', 'Telegram con @MatuTraderBot', 'Prueba de 7 días sin tarjeta'],
   },
   {
-    t: 'Una práctica',
-    d: 'Abres un largo o un corto de papel y ves el PnL contra el precio.',
-  },
-  {
-    t: 'Sin certeza',
-    d: 'Si falta dato, lo dice. No rellena un sesgo para verse seguro.',
+    name: 'Élite',
+    price: '99.900',
+    items: ['Mercados ilimitados', 'Alertas ilimitadas', '100 backtests al día', 'Telegram', 'Prueba hacia adelante'],
   },
 ];
 
 const TICKER = [
-  'BTC',
-  'ETH',
-  'USDCOP',
-  'semáforo',
-  'riesgo',
-  'lote',
-  'stop',
   'EURUSD',
   'XAUUSD',
-  'academia',
+  'BTCUSD',
+  'semáforo',
+  'radar',
+  'stop',
+  'lote',
+  'planificador',
+  'alertas',
   'diario',
+  'academia',
   'sin promesa',
 ];
-
-const MOCKS = [
-  {
-    market: 'Cripto',
-    symbol: 'BTCUSDT',
-    name: 'Bitcoin',
-    price: '96.420',
-    change: '+1,8%',
-    up: true,
-    bias: 'Alcista',
-    pct: 64,
-    summary: 'El precio sostiene el rango alto. El sesgo no es una orden.',
-  },
-  {
-    market: 'Divisas',
-    symbol: 'USDCOP',
-    name: 'Dólar / peso',
-    price: '4.180',
-    change: '—',
-    bias: 'Lateral',
-    pct: 71,
-    summary: 'Top de la mesa. Sin variación usable, la lectura se queda corta de teatro.',
-    top: true,
-  },
-];
-
-function QuoteCard({ row }) {
-  return (
-    <article className={`mt-ticket${row.top ? ' is-top' : ''}`}>
-      <div className="mt-ticket-meta">
-        <span>
-          {row.market} · {row.symbol}
-        </span>
-        <span>{row.change}</span>
-      </div>
-      <div className="mt-quote-row">
-        <div>
-          <strong>{row.name}</strong>
-          <span>{row.price}</span>
-        </div>
-        <div className="mt-ticket-mid">
-          <em>{row.pct}%</em>
-          <span>{row.bias}</span>
-        </div>
-      </div>
-      <p className="mt-ticket-note">
-        <b>{row.bias}</b>
-        {row.summary}
-      </p>
-    </article>
-  );
-}
 
 const HEADLINE = 'Lee el\nmercado.';
 
@@ -226,7 +191,7 @@ export default function MatuTradeLanding() {
       applicationCategory: 'FinanceApplication',
       operatingSystem: 'Web',
       url: absoluteUrl('/matutrade'),
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'COP' },
       creator: { '@id': absoluteUrl('/#org') },
     },
     buildFaqLd(FAQ, '/matutrade#faq'),
@@ -234,7 +199,7 @@ export default function MatuTradeLanding() {
     {
       '@type': 'Course',
       name: 'Academia MatuTrade',
-      description: 'Rutas cortas de riesgo, lectura del gráfico y uso de MetaTrader 5.',
+      description: 'Lecciones cortas de riesgo, lectura del gráfico y uso de MetaTrader 5. El certificado interno no tiene valor oficial.',
       provider: { '@type': 'Organization', name: 'MatByte S.A.S.' },
     }
   );
@@ -254,7 +219,7 @@ export default function MatuTradeLanding() {
       <SeoHead
         title="Lee el mercado"
         brand="MatuTrade"
-        description="MatuTrade te dice cuándo el mercado está a favor, cuánto arriesgar y si tu estrategia de verdad funciona."
+        description="Radar con semáforo, planificador de lote y stop, alertas y diario. MatuTrade no es broker y no promete rentabilidad."
         path="/matutrade"
         keywords={KEYWORDS}
         imageAlt="MatuTrade: lectura de mercados"
@@ -268,7 +233,7 @@ export default function MatuTradeLanding() {
           </p>
           <TypedHeadline />
           <p className="anim-rise anim-rise-delay-2 mt-6 max-w-md text-[16px] font-medium leading-snug text-[rgba(249,245,242,0.9)] sm:text-[17px]">
-            MatuTrade te dice cuándo el mercado está a favor, cuánto arriesgar y si tu estrategia de verdad funciona. Opera con criterio, no con corazonadas.
+            El radar te muestra el semáforo. El planificador calcula el lote y el stop. El diario mide lo que de verdad hiciste. Opera con criterio, no con corazonadas.
           </p>
           <div className="anim-rise anim-rise-delay-3 mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <Link
@@ -291,7 +256,7 @@ export default function MatuTradeLanding() {
           <ul className="mt-facts anim-rise anim-rise-delay-3">
             <li>
               <strong>Semáforo</strong>
-              <span>Verde, rojo o dorado, con reglas públicas.</span>
+              <span>Verde, rojo o dorado, solo con velas cerradas.</span>
             </li>
             <li>
               <strong>Riesgo</strong>
@@ -326,12 +291,12 @@ export default function MatuTradeLanding() {
       >
         <p className="mono mb-3 tracking-[0.16em] text-[#8a847c]">Mercados</p>
         <h2 className="display m-0 max-w-2xl text-[clamp(32px,5vw,56px)] !leading-[0.88]">
-          La mesa del día.
+          Lo que sí está en la app.
         </h2>
         <p className="mt-4 max-w-xl text-[16px] font-semibold leading-snug text-[#3a3632]">
-          Forex, metales, índices, cripto y acciones. El radar muestra el semáforo, no una promesa.
+          Forex, metales, índices, cripto y acciones. El radar muestra precio, variación y semáforo. No muestra una promesa.
         </p>
-        <div className="mt-9 grid gap-4 sm:grid-cols-2">
+        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {MARKETS.map((item) => (
             <article
               key={item.t}
@@ -344,6 +309,9 @@ export default function MatuTradeLanding() {
             </article>
           ))}
         </div>
+        <p className="mt-6 max-w-2xl text-[14px] font-semibold leading-snug text-[#3a3632]">
+          Si falta un dato, la app lo dice y marca las velas de ejemplo. El precio del gráfico puede no ser el mismo de tu broker.
+        </p>
       </section>
 
       <section
@@ -375,25 +343,27 @@ export default function MatuTradeLanding() {
           </div>
           <div className="mt-ticket-list mt-ticket-list-lg" id="aprender">
             <article className="mt-ticket">
-              <p className="mt-ticket-note"><b>Estrategias con números reales.</b> Si una estrategia no tiene muestra suficiente, se queda en revisión y no muestra un porcentaje de acierto.</p>
-              <p className="mt-ticket-note"><Link to="/matutrade/glosario">Glosario</Link> · <Link to="/matutrade/blog">Blog</Link> · <Link to="/matutrade/mercados/EURUSD">EURUSD</Link></p>
+              <p className="mt-ticket-note"><b>El semáforo tiene reglas públicas.</b> Verde: las medias de 9, 21, 50 y 200 van al alza y la temporalidad mayor confirma. Rojo: lo mismo a la baja. Dorado: lateral, medias cruzadas o sin confirmación.</p>
             </article>
-            <article className="mt-ticket" id="precios">
-              <p className="mt-ticket-note"><b>Precios.</b> Gratis, Pro a 39.900 COP al mes y Élite a 99.900 COP al mes.</p>
+            <article className="mt-ticket">
+              <p className="mt-ticket-note"><b>Una señal trae entrada, stop, objetivo y lote.</b> Si la combinación está en prueba, la tarjeta lo dice. La tomé pide confirmación antes de abrir nada en MetaTrader 5.</p>
+            </article>
+            <article className="mt-ticket">
+              <p className="mt-ticket-note"><Link to="/matutrade/glosario">Glosario</Link> · <Link to="/matutrade/blog">Blog</Link> · <Link to="/matutrade/mercados/EURUSD">EURUSD</Link></p>
             </article>
           </div>
         </div>
       </section>
 
       <section id="casos" className="bg-[#0b1210] px-5 py-16 md:px-10 md:py-20 lg:px-14">
-        <p className="mono mb-3 tracking-[0.16em] text-[rgba(249,245,242,0.55)]">Para qué</p>
+        <p className="mono mb-3 tracking-[0.16em] text-[rgba(249,245,242,0.55)]">La app</p>
         <h2 className="display m-0 max-w-2xl text-[clamp(32px,5vw,56px)] !leading-[0.88] text-[#f7f4ef]">
-          El mercado de hoy.
+          Lo que encuentras adentro.
         </h2>
-        <div className="mt-9 grid gap-4 sm:grid-cols-2">
-          {USES.map((item) => (
+        <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {MODULES.map((item) => (
             <article key={item.t} className="mt-use">
-              <p className="mono opacity-70">Uso</p>
+              <p className="mono opacity-70">Módulo</p>
               <h3 className="display mt-3 text-[28px] leading-none sm:text-[32px]">{item.t}</h3>
               <p className="mt-3 text-[15px] font-bold leading-snug">{item.d}</p>
             </article>
@@ -401,7 +371,33 @@ export default function MatuTradeLanding() {
         </div>
       </section>
 
-      <section id="faq" className="bg-[#0b1210] px-5 pb-16 md:px-10 lg:px-14">
+      <section id="precios" className="bg-[#f3efe4] px-5 py-16 text-[#1a1a1a] md:px-10 md:py-20 lg:px-14">
+        <p className="mono mb-3 tracking-[0.16em] text-[#8a847c]">Precios</p>
+        <h2 className="display m-0 max-w-2xl text-[clamp(32px,5vw,56px)] !leading-[0.88]">
+          Los mismos límites de la app.
+        </h2>
+        <p className="mt-4 max-w-xl text-[16px] font-semibold leading-snug text-[#3a3632]">
+          Puedes cambiar o cancelar cuando quieras. El plan anual cobra 10 meses. El reembolso aplica durante 14 días.
+        </p>
+        <div className="mt-9 grid gap-4 lg:grid-cols-3">
+          {PLANS.map((plan) => (
+            <article
+              key={plan.name}
+              className="mt-card-static"
+              style={{ background: plan.featured ? '#1f7a4d' : '#fff', color: plan.featured ? '#fff' : '#1a1a1a' }}
+            >
+              <p className="mono opacity-80">{plan.featured ? 'Recomendado' : 'Plan'}</p>
+              <h3 className="display mt-3 text-[32px] leading-none">{plan.name}</h3>
+              <p className="mt-3 text-[22px] font-extrabold">{plan.price} COP / mes</p>
+              <ul className="mt-4 grid gap-2 text-[15px] font-bold leading-snug">
+                {plan.items.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="faq" className="bg-[#0b1210] px-5 py-16 md:px-10 lg:px-14">
         <p className="mono mb-3 tracking-[0.16em] text-[rgba(249,245,242,0.55)]">Preguntas</p>
         <h2 className="display m-0 text-[clamp(32px,5vw,52px)] !leading-[0.9] text-[#f7f4ef]">
           Antes de entrar.
@@ -436,7 +432,7 @@ export default function MatuTradeLanding() {
           El semáforo, el riesgo y el historial quedan a la vista. Powered by {SITE.companyShort}. Operar puede hacer perder el capital.
         </p>
         <form className="mt-askbar" onSubmit={goStart}>
-          <input readOnly value="Mesa de hoy · cripto, divisas, acciones" aria-label="Abrir mesa" />
+          <input readOnly value="Radar · gráfico · plan · alertas · diario" aria-label="Abrir MatuTrade" />
           <button type="submit">{auth.user ? 'Abrir' : 'Empezar'}</button>
         </form>
         <Link
