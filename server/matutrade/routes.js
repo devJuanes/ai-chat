@@ -210,6 +210,9 @@ export function registerMatuTradeRoutes(app, { authMiddleware, ensureWorkspace }
   app.post('/api/matutrade/desk/channels', ...authed(async (req, res, profile) => {
     res.json(await notify.saveChannel(profile.id, req.body || {}));
   }));
+  app.post('/api/matutrade/desk/channels/telegram-test', ...authed(async (_req, res, profile) => {
+    res.json(await notify.sendTelegramTest(profile.id));
+  }));
   app.post('/api/matutrade/desk/push', ...authed(async (req, res, profile) => {
     res.json(await notify.savePushDevice(profile.id, req.body?.subscription));
   }));
@@ -396,4 +399,5 @@ export function startMatuTradeWorkers() {
   notify.startAlertPulse();
   signals.startSignalWatch();
   startTelegramBot();
+  console.log('[matutrade] workers: alertas, señales y bot');
 }

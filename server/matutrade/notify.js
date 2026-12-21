@@ -48,6 +48,25 @@ export async function listChannels(userId) {
   return rows(getDb().from('matutrade_notification_channels').select('*').eq('user_id', userId).limit(20));
 }
 
+/** Si Telegram está activo, las alertas de precio/semáforo también lo usan. */
+export async function ensureTelegramOnAlerts(userId) {
+  const alerts = await rows(getDb().from('matutrade_alerts').select('id, channels, active').eq('user_id', userId).limit(100));
+  let updated = 0;
+  for (const alert of alerts) {
+    if (alert.active === false || alert.active === 'false') continue;
+    const channels = Array.isArray(alert.channels) ? [...alert.channels] : ['in_app'];
+    if (channels.includes('telegram')) continue;
+    if (!channels.includes('in_app')) channels.unshift('in_app');
+    channels.push('telegram');
+    const { error } = await getDb().from('matutrade_alerts').eq('id', alert.id).eq('user_id', userId).update({
+      channels,
+      updated_at: new Date().toISOString(),
+    });
+    if (!error) updated += 1;
+  }
+  return { updated };
+}
+
 export async function saveChannel(userId, body) {
   const channel = String(body.channel || '');
   if (!['web_push', 'email', 'telegram', 'webhook', 'tower'].includes(channel)) throw fail('Ese canal no existe.');
@@ -67,6 +86,7 @@ export async function saveChannel(userId, body) {
   if (existing) {
     const { error } = await getDb().from('matutrade_notification_channels').eq('id', existing.id).eq('user_id', userId).update(payload);
     if (error) throw fail(error.message, 500);
+    if (channel === 'telegram' && payload.active !== false) await ensureTelegramOnAlerts(userId).catch(() => {});
     return { id: existing.id, channel, pairing_code: pairing };
   }
   const id = newId();
@@ -83,7 +103,43 @@ export async function saveChannel(userId, body) {
       pairing_code: pairing,
     });
   }
+  if (channel === 'telegram' && payload.active !== false) await ensureTelegramOnAlerts(userId).catch(() => {});
   return { id, channel, pairing_code: pairing };
+}
+
+export async function sendTelegramTest(userId) {
+  const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  if (!token) throw fail('El servidor no tiene TELEGRAM_BOT_TOKEN. Ponlo en el .env y reinicia con pm2 restart matuai.', 503);
+  const channel = await one(
+    getDb().from('matutrade_notification_channels').select('id, address, active').eq('user_id', userId).eq('channel', 'telegram').limit(1)
+  );
+  if (!channel?.address || channel.active === false) {
+    throw fail('Telegram todavía no está conectado. Abre @MatuTraderBot, pulsa Iniciar y escribe el correo de tu cuenta.');
+  }
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: channel.address,
+      text: [
+        'Prueba de MatuTrade',
+        '',
+        'Si lees esto, el bot está conectado a tu cuenta.',
+        'Las señales respaldadas y las alertas con canal Telegram te llegan aquí.',
+        '',
+        'Esto no es una señal ni una orden.',
+      ].join('\n'),
+    }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const json = await res.json().catch(() => null);
+  if (!json?.ok) {
+    const detail = json?.description || `HTTP ${res.status}`;
+    console.warn('[matutrade] telegram test', detail);
+    throw fail(`Telegram no pudo enviar la prueba: ${detail}`, 502);
+  }
+  await ensureTelegramOnAlerts(userId).catch(() => {});
+  return { ok: true, message: 'Mensaje de prueba enviado. Revisa @MatuTraderBot.' };
 }
 
 export async function savePushDevice(userId, subscription) {
@@ -198,14 +254,25 @@ export async function deliver(userId, channels, title, body, extra) {
     }
   }
   if (wanted.has('telegram')) {
-    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
     const channel = list.find((item) => item.channel === 'telegram' && item.active !== false);
-    if (token && channel?.address) {
-      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: channel.address, text: `${title}\n${body}` }),
-      }).catch(() => {});
+    if (!token) {
+      console.warn('[matutrade] telegram: TELEGRAM_BOT_TOKEN ausente');
+    } else if (!channel?.address) {
+      console.warn('[matutrade] telegram: cuenta sin chat vinculado', String(userId).slice(0, 8));
+    } else {
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: channel.address, text: `${title}\n${body}` }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        const json = await res.json().catch(() => null);
+        if (!json?.ok) console.warn('[matutrade] telegram send', json?.description || `HTTP ${res.status}`);
+      } catch (err) {
+        console.warn('[matutrade] telegram send', err?.message || err);
+      }
     }
   }
   for (const kind of ['webhook', 'tower']) {

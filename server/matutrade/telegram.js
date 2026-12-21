@@ -216,7 +216,7 @@ async function confirmCode(chatId, text) {
     return true;
   }
   await clearLink(chatId);
-  await reply(chatId, 'Listo. Tu cuenta de MatuTrade quedó conectada. Te aviso aquí cuando salga una señal nueva.');
+  await reply(chatId, 'Listo. Tu cuenta de MatuTrade quedó conectada. Te aviso aquí con señales respaldadas y con las alertas que tengas activas.');
   return true;
 }
 
@@ -276,7 +276,11 @@ async function handleMessage(message) {
 let running = false;
 
 export function startTelegramBot() {
-  if (running || !botToken()) return;
+  if (running) return;
+  if (!botToken()) {
+    console.warn('[matutrade] TELEGRAM_BOT_TOKEN ausente: el bot y los avisos por Telegram quedan apagados');
+    return;
+  }
   running = true;
   let offset = 0;
   let booted = false;
@@ -297,6 +301,11 @@ export function startTelegramBot() {
       }
       const json = await telegram('getUpdates', { timeout: 20, offset: offset || undefined });
       if (json && json.ok === false) {
+        if (json.error_code === 409) {
+          console.warn('[matutrade] telegram 409: otro proceso está escuchando el mismo bot. Deja solo producción con pm2, o apaga el server local.');
+        } else {
+          console.warn('[matutrade] telegram getUpdates', json.description || json.error_code);
+        }
         await new Promise((resolve) => setTimeout(resolve, json.error_code === 409 ? 4000 : 1500));
       } else {
         const freshAfter = Date.now() / 1000 - 5 * 60;

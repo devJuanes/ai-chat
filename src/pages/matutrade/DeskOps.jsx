@@ -317,6 +317,12 @@ export function AlertsPage() {
     desk(token, `/desk/live?symbol=${form.symbol}`).then((json) => setLive(json?.price ?? null)).catch(() => setLive(null));
   }, [open, form.symbol, token]);
 
+  useEffect(() => {
+    const linked = (data?.channels || []).some((item) => item.channel === 'telegram' && item.active !== false);
+    if (!linked) return;
+    setForm((prev) => (prev.channels.includes('telegram') ? prev : { ...prev, channels: [...prev.channels, 'telegram'] }));
+  }, [data?.channels]);
+
   const create = async (event) => {
     event.preventDefault();
     setFormError('');
@@ -414,9 +420,19 @@ export function AlertsPage() {
               if (!window.Notification) { setToast('Este navegador no muestra avisos de Windows.'); return; }
               Notification.requestPermission().then((state) => setToast(state === 'granted' ? 'Avisos de Windows activados. También suena una alarma cuando sale una señal.' : 'Windows no dio permiso para los avisos.'));
             }}>Activar avisos de Windows</button>
-            <p className="ui-hint">Telegram envía mercado, stop y objetivo cuando hay una señal. Abre el bot, pulsa Iniciar y escribe el correo de tu cuenta. Te llega un código al correo; cuando lo respondes en el chat, la cuenta queda conectada.</p>
+            <p className="ui-hint">Telegram envía señales respaldadas y también las alertas de precio o semáforo cuando el canal está conectado. Abre el bot, pulsa Iniciar y escribe el correo de tu cuenta. Te llega un código al correo; cuando lo respondes en el chat, la cuenta queda conectada.</p>
             <p className="ui-hint">{(data?.channels || []).some((item) => item.channel === 'telegram' && item.active !== false) ? 'Telegram está conectado a esta cuenta.' : 'Telegram todavía no está conectado.'}</p>
-            <a className="td-btn" href="https://t.me/MatuTraderBot" target="_blank" rel="noreferrer">Abrir @MatuTraderBot</a>
+            <div className="ui-head-actions">
+              <a className="td-btn" href="https://t.me/MatuTraderBot" target="_blank" rel="noreferrer">Abrir @MatuTraderBot</a>
+              <button
+                type="button"
+                className="td-btn is-primary"
+                disabled={!(data?.channels || []).some((item) => item.channel === 'telegram' && item.active !== false)}
+                onClick={() => desk(token, '/desk/channels/telegram-test', { method: 'POST' }).then((json) => { setToast(json.message || 'Mensaje de prueba enviado.'); reload(); }).catch((err) => setToast(err.message))}
+              >
+                Enviar mensaje de prueba
+              </button>
+            </div>
             <label className="td-label">Correo<input className="td-input" value={channelForm.email} onChange={(e) => setChannelForm({ ...channelForm, email: e.target.value })} /></label>
             <button type="button" className="td-btn" onClick={() => desk(token, '/desk/channels', { method: 'POST', body: { channel: 'email', address: channelForm.email } }).then(() => { setToast('Correo conectado.'); reload(); }).catch((err) => setToast(err.message))}>Conectar correo</button>
             <label className="td-label">Webhook https<input className="td-input" value={channelForm.webhook} onChange={(e) => setChannelForm({ ...channelForm, webhook: e.target.value })} /></label>

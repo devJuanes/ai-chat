@@ -225,6 +225,7 @@ export function SettingsPage() {
             <div className="ui-panel-foot"><button type="submit" className="td-btn is-primary" disabled={busy}>Guardar cambios</button></div>
           </form>
           <SignalRiskPanel token={token} onSaved={() => setToast('Pérdida máxima guardada.')} />
+          <TelegramTestPanel token={token} onToast={setToast} />
           <div className="ui-panel">
             <div className="ui-panel-head"><h2>Tus datos</h2></div>
             <div className="ui-panel-body ui-row-between">
@@ -252,6 +253,43 @@ export function SettingsPage() {
   );
 }
 
+function TelegramTestPanel({ token, onToast }) {
+  const { data, loading, reload } = useDeskData('/desk/channels');
+  const [busy, setBusy] = useState(false);
+  const linked = (data?.channels || []).some((item) => item.channel === 'telegram' && item.active !== false);
+  const sendTest = async () => {
+    setBusy(true);
+    try {
+      const json = await desk(token, '/desk/channels/telegram-test', { method: 'POST' });
+      onToast(json.message || 'Mensaje de prueba enviado.');
+      await reload();
+    } catch (err) {
+      onToast(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="ui-panel">
+      <div className="ui-panel-head"><h2>Telegram</h2></div>
+      <div className="ui-panel-body ui-form">
+        {loading ? <Preloader /> : (
+          <>
+            <p className="ui-hint">{linked ? 'El bot @MatuTraderBot está conectado a tu cuenta. Las señales respaldadas y las alertas con canal Telegram te llegan ahí.' : 'Todavía no hay chat vinculado. Abre el bot, pulsa Iniciar y escribe el correo de tu cuenta.'}</p>
+            <div className="ui-head-actions">
+              <a className="td-btn" href="https://t.me/MatuTraderBot" target="_blank" rel="noreferrer">Abrir @MatuTraderBot</a>
+              <button type="button" className="td-btn is-primary" disabled={!linked || busy} onClick={sendTest}>
+                {busy ? <span className="ui-ring is-btn" /> : null}
+                Enviar mensaje de prueba
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SignalRiskPanel({ token, onSaved }) {
   const { data, setData } = useDeskData('/desk/risk');
   const [draft, setDraft] = useState(null);
@@ -259,8 +297,8 @@ function SignalRiskPanel({ token, onSaved }) {
   const value = draft ?? (data?.maxLossUsd ?? '');
   const save = async (event) => {
     event.preventDefault();
-    setError('');
     try {
+      setError('');
       const json = await desk(token, '/desk/risk', { method: 'PUT', body: { maxLossUsd: Number(value) } });
       setData(json);
       setDraft(null);

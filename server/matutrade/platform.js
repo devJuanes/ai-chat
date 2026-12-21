@@ -377,12 +377,15 @@ export async function createAlert(userId, body) {
   const active = current.filter((item) => item.active !== false && item.active !== 'false');
   const limit = can(planId, 'alerts');
   if (active.length >= limit) throw fail(`Tu plan permite ${limit} alertas activas.`);
-  const channels = Array.isArray(body.channels) ? body.channels : ['in_app'];
-  if (channels.includes('telegram')) {
-    const linked = await one(
-      getDb().from('matutrade_notification_channels').select('id, active').eq('user_id', userId).eq('channel', 'telegram').limit(1)
-    );
-    if (!linked?.id || linked.active === false) throw fail('Conecta Telegram desde Canales con el bot @MatuTraderBot.');
+  const linkedTelegram = await one(
+    getDb().from('matutrade_notification_channels').select('id, active').eq('user_id', userId).eq('channel', 'telegram').limit(1)
+  );
+  const telegramReady = Boolean(linkedTelegram?.id && linkedTelegram.active !== false);
+  let channels = Array.isArray(body.channels) ? [...body.channels] : ['in_app'];
+  if (!channels.includes('in_app')) channels.unshift('in_app');
+  if (telegramReady && !channels.includes('telegram')) channels.push('telegram');
+  if (channels.includes('telegram') && !telegramReady) {
+    throw fail('Conecta Telegram desde Canales con el bot @MatuTraderBot.');
   }
   const instrument = body.symbol ? await instrumentBySymbol(body.symbol) : null;
   if (!instrument) throw fail('Ese mercado no está en el catálogo.');
@@ -416,7 +419,12 @@ export async function setAlertActive(userId, id, active) {
 
 export async function listNotifications(userId) {
   return rows(
-    getDb().from('matutrade_notifications').select('*').eq('user_id', userId).limit(50),
+    getDb()
+      .from('matutrade_notifications')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(80),
     'No se pudieron leer los avisos'
   );
 }
