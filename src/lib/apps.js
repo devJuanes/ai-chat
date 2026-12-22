@@ -43,6 +43,17 @@ export const APPS = [
     color: '#1f7a4d',
     ink: '#fff',
   },
+  {
+    id: 'matuenglish',
+    name: 'MatuEnglish',
+    tag: 'Inglés',
+    blurb: 'Prueba de nivel, lecciones cortas, voz y tutor.',
+    extra: 'A1 a B2, repaso y práctica oral.',
+    href: '/matuenglish/hoy',
+    from: '/matuenglish/hoy',
+    color: '#e85d04',
+    ink: '#fff',
+  },
 ];
 
 export function parseAppId(value) {
@@ -58,7 +69,30 @@ export function appFromPath(from) {
   if (path.startsWith('/grok') || path.startsWith('/magrook') || path.includes('magrook'))
     return 'magrook';
   if (path.startsWith('/matutrade') || path.includes('matutrade')) return 'matutrade';
+  if (path.startsWith('/matuenglish') || path.includes('matuenglish')) return 'matuenglish';
   return 'matu';
+}
+
+export function appLoginPath(id) {
+  const app = parseAppId(id);
+  if (app === 'edu') return '/educreator/login';
+  if (app === 'magrook') return '/magrook/login';
+  if (app === 'matutrade') return '/matutrade/login';
+  if (app === 'matuenglish') return '/matuenglish/login';
+  return '/login';
+}
+
+export function appRegisterPath(id) {
+  const app = parseAppId(id);
+  if (app === 'edu') return '/educreator/registro';
+  if (app === 'magrook') return '/magrook/registro';
+  if (app === 'matutrade') return '/matutrade/registro';
+  if (app === 'matuenglish') return '/matuenglish/registro';
+  return '/register';
+}
+
+export function appHomePath(id) {
+  return getApp(id).href;
 }
 
 export function getApp(id) {
@@ -82,7 +116,8 @@ export function parseAppsList(raw) {
 }
 
 export function readApps(profile) {
-  if (Array.isArray(profile?.apps)) return profile.apps;
+  if (Array.isArray(profile?.apps)) return parseAppsList(profile.apps);
+  if (typeof profile?.apps === 'string' && profile.apps.trim()) return parseAppsList(profile.apps);
   return null;
 }
 

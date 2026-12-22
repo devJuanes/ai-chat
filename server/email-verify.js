@@ -100,6 +100,22 @@ const MAIL_BRANDS = {
     welcomeLead:
       'Entra a la mesa para leer el mercado y seguir el siguiente instrumento.',
   },
+  matuenglish: {
+    id: 'matuenglish',
+    name: 'MatuEnglish',
+    fromName: 'MatuEnglish',
+    mark: 'MATUENGLISH',
+    accent: '#e85d04',
+    ink: '#ffffff',
+    ctaBg: '#111111',
+    ctaInk: '#ffffff',
+    tag: 'Aprender inglés',
+    href: '/matuenglish/hoy',
+    cta: 'IR A ESTUDIAR',
+    banner: 'matu-ai-banner.png',
+    welcomeLead:
+      'Entra a MatuEnglish para hacer la prueba de nivel y seguir tu primera lección.',
+  },
 };
 
 function mailBrand(id) {

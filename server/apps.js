@@ -1,6 +1,14 @@
 import { getDb, newId } from './db.js';
 
-export const APP_IDS = ['matu', 'edu', 'magrook', 'matutrade'];
+export const APP_IDS = ['matu', 'edu', 'magrook', 'matutrade', 'matuenglish'];
+
+export const APP_NAMES = {
+  matu: 'Matu AI',
+  edu: 'EduCreator',
+  magrook: 'MaGrook',
+  matutrade: 'MatuTrade',
+  matuenglish: 'MatuEnglish',
+};
 
 export function parseAppId(value) {
   const id = String(value || '')
@@ -15,6 +23,7 @@ export function appFromPath(from) {
   if (path.startsWith('/grok') || path.startsWith('/magrook') || path.includes('magrook'))
     return 'magrook';
   if (path.startsWith('/matutrade') || path.includes('matutrade')) return 'matutrade';
+  if (path.startsWith('/matuenglish') || path.includes('matuenglish')) return 'matuenglish';
   return 'matu';
 }
 
@@ -145,6 +154,45 @@ export async function listAppsByEmail(email) {
   if (!row) return [];
   const apps = await listProfileApps(row.id, row.apps);
   return apps.length ? apps : ['matu'];
+}
+
+export function assertApp(profile, appId) {
+  const id = parseAppId(appId);
+  const apps = parseApps(profile?.apps);
+  if (apps.includes(id)) return apps;
+  const err = new Error(
+    `Esta cuenta no tiene ${APP_NAMES[id]}. Regístrate en ${APP_NAMES[id]} con el mismo correo. No se crea otra cuenta.`
+  );
+  err.status = 403;
+  err.code = 'app_required';
+  err.want = id;
+  err.apps = apps;
+  throw err;
+}
+
+export function appAccessGate(appId, { authMiddleware, ensureWorkspace, skip } = {}) {
+  return async (req, res, next) => {
+    const path = String(req.originalUrl || req.path || '').split('?')[0];
+    if (typeof skip === 'function' && skip(path)) return next();
+    return authMiddleware(true)(req, res, async () => {
+      try {
+        const { profile } = await ensureWorkspace(req.user);
+        // Ecosystem apps share the central Matubyte account. App memberships are
+        // registration/onboarding grants, not login-time restrictions.
+        req.profile = profile;
+        next();
+      } catch (err) {
+        res.status(err.status || 500).json({
+          error: {
+            message: err.message || 'No tienes esta aplicación',
+            code: err.code,
+            want: err.want,
+            apps: err.apps,
+          },
+        });
+      }
+    });
+  };
 }
 
 export async function attachProfileApps(profile, { app, grant = false } = {}) {

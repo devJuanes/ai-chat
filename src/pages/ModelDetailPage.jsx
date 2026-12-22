@@ -31,11 +31,15 @@ export default function ModelDetailPage() {
         : model.cta === 'magrook'
           ? auth.user
             ? '/magrook/tablero'
-            : '/register?from=/magrook/tablero'
+            : '/magrook/registro'
           : model.cta === 'matutrade'
             ? auth.user
               ? '/matutrade/mesa'
-              : '/register?from=/matutrade/mesa'
+              : '/matutrade/registro'
+          : model.cta === 'matuenglish'
+            ? auth.user
+              ? '/matuenglish/hoy'
+              : '/matuenglish/registro'
           : auth.user
             ? '/c/new'
             : '/register';
@@ -57,6 +61,10 @@ export default function ModelDetailPage() {
           ? auth.user
             ? 'Abrir MatuTrade'
             : 'Empezar en MatuTrade'
+        : model.cta === 'matuenglish'
+          ? auth.user
+            ? 'Abrir MatuEnglish'
+            : 'Empezar en MatuEnglish'
         : auth.user
           ? `Usar ${model.name}`
           : 'Empezar gratis';
@@ -141,13 +149,15 @@ export default function ModelDetailPage() {
           ) : (
             <Link
               to={startTo}
-              target={model.cta === 'magrook' || model.cta === 'matutrade' ? '_blank' : undefined}
-              rel={model.cta === 'magrook' || model.cta === 'matutrade' ? 'noopener noreferrer' : undefined}
+              target={model.cta === 'magrook' || model.cta === 'matutrade' || model.cta === 'matuenglish' ? '_blank' : undefined}
+              rel={model.cta === 'magrook' || model.cta === 'matutrade' || model.cta === 'matuenglish' ? 'noopener noreferrer' : undefined}
               state={
                 !auth.user && model.cta === 'magrook'
                   ? { from: '/magrook/tablero' }
                   : !auth.user && model.cta === 'matutrade'
                     ? { from: '/matutrade/mesa' }
+                  : !auth.user && model.cta === 'matuenglish'
+                    ? { from: '/matuenglish/hoy' }
                   : undefined
               }
               className="btn-pill cta-label w-full justify-center sm:w-auto"

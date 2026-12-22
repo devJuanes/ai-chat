@@ -1,9 +1,7 @@
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth';
-import { api } from '../../lib/api';
-import { hasApp } from '../../lib/apps';
-import { EDU_LANDING, EDU_LOGIN } from '../../lib/eduPaths';
+import { EDU_LANDING, EDU_LOGIN, EDU_REGISTER } from '../../lib/eduPaths';
 import { LogoutIcon } from '../../components/Icons';
 import LoadingRing from '../../components/LoadingRing';
 import BrandLogo from '../../components/BrandLogo';
@@ -129,26 +127,7 @@ export default function EduLayout() {
     applyPageTitle(section, 'EduCreator');
   }, [section]);
 
-  useEffect(() => {
-    const token = auth.getToken();
-    if (!auth.user?.id || !token || hasApp(auth.profile, 'edu')) return undefined;
-    let stop = false;
-    api('/api/me/apps', {
-      token,
-      method: 'POST',
-      body: { app: 'edu' },
-    })
-      .then((json) => {
-        if (stop || !json?.apps) return;
-        auth.setProfile((prev) => (prev ? { ...prev, apps: json.apps } : prev));
-      })
-      .catch(() => {});
-    return () => {
-      stop = true;
-    };
-  }, [auth]);
-
-  if (auth.loading) {
+  if (auth.loading || (auth.user?.id && !auth.profile)) {
     return (
       <div className="edu-app" style={{ display: 'grid', placeItems: 'center' }}>
         <LoadingRing />

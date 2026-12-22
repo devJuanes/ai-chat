@@ -27,6 +27,7 @@ import {
   EDU_REGISTER,
   EDU_REGISTER_CREATE,
 } from "../lib/eduPaths";
+import { hasApp } from "../lib/apps";
 
 /* =========================================================
    EDUCREATOR HERO
@@ -903,10 +904,11 @@ function EduRest({ courses, coursesReady, startTo, createTo, ribbon }) {
 
 export default function EduCreatorHero() {
   const auth = useAuth();
-  const startTo = auth.user ? EDU_HOME : EDU_REGISTER;
+  const eduIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, "edu")));
+  const startTo = eduIn ? EDU_HOME : EDU_REGISTER;
   /** Crear explícito: si no hay sesión, registra y luego entra a crear. */
-  const createTo = auth.user ? EDU_CREATE : EDU_REGISTER_CREATE;
-  const loginTo = auth.user ? EDU_HOME : EDU_LOGIN;
+  const createTo = eduIn ? EDU_CREATE : EDU_REGISTER_CREATE;
+  const loginTo = eduIn ? EDU_HOME : EDU_LOGIN;
   const [courses, setCourses] = useState([]);
   const [coursesReady, setCoursesReady] = useState(false);
 
@@ -1064,14 +1066,14 @@ export default function EduCreatorHero() {
             to={loginTo}
             className="text-[10px] font-medium tracking-[1.3px] text-white underline underline-offset-[5px] no-underline"
           >
-            {auth.user ? "ABRIR AULA" : "ENTRAR"}
+            {eduIn ? "ABRIR AULA" : "ENTRAR"}
           </Link>
 
           <Link
             to={startTo}
             className="rounded-full bg-[#fff82c] px-[21px] py-[11px] text-[11px] font-bold text-[#151a38] no-underline transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_8px_20px_rgba(20,25,55,0.15)]"
           >
-            {auth.user ? "Abrir aula →" : "Empezar →"}
+            {eduIn ? "Abrir aula →" : "Empezar →"}
           </Link>
         </nav>
 
@@ -1138,7 +1140,7 @@ export default function EduCreatorHero() {
                 to={startTo}
                 className="group inline-flex h-[50px] items-center gap-[11px] rounded-full bg-[#fff82c] px-[24px] text-[13px] font-bold text-[#151a38] no-underline transition-all duration-200 hover:-translate-y-[2px] hover:shadow-[0_10px_25px_rgba(20,25,55,0.15)]"
               >
-                {auth.user ? "Ir al aula" : "Empezar en EduCreator"}
+                {eduIn ? "Ir al aula" : "Empezar en EduCreator"}
 
                 <span className="transition-transform duration-200 group-hover:translate-x-1">
                   <ArrowRight size={16} />

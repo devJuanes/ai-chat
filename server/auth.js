@@ -3,60 +3,43 @@ import { getDb, newId, periodYm } from './db.js';
 import {
   decodeJwtPayload,
   matudbGetUser,
-  userFromJwt,
 } from './matudb-auth.js';
 
 /**
  * Verifica el Bearer token de MatuDB.
- * 1) Decodifica JWT (fuente de verdad rápida)
- * 2) Confirma con GET /auth/user cuando sea posible
+ * El JWT solo se decodifica para descartar vencidos: la firma la valida MatuDB.
+ * Nunca se confía en un token que MatuDB no haya confirmado.
  */
 export async function verifyAccessToken(token) {
   if (!token || typeof token !== 'string') return null;
   const clean = token.trim();
   if (!clean || clean === 'undefined' || clean === 'null') return null;
 
-  // 1) JWT local — MatuDB firma estos tokens al hacer login/register
-  const fromJwt = userFromJwt(clean);
-  if (fromJwt) {
-    try {
-      const payload = decodeJwtPayload(clean);
-      const { user } = await matudbGetUser(
-        clean,
-        payload?.project_id || config.matudb.projectId
-      );
-      if (user?.id) {
-        return {
-          id: String(user.id),
-          email: user.email || fromJwt.email,
-          name:
-            user.name ||
-            fromJwt.name ||
-            (user.email || fromJwt.email || 'Usuario').split('@')[0],
-        };
-      }
-    } catch {
-      /* usamos JWT si trae email */
-    }
-    if (!fromJwt.email) return null;
-    return fromJwt;
-  }
+  const payload = decodeJwtPayload(clean);
+  if (payload?.exp && payload.exp < Math.floor(Date.now() / 1000)) return null;
 
-  // 2) Solo remoto (por si el JWT no se pudo decodificar)
+  let result;
   try {
-    const { user } = await matudbGetUser(clean, config.matudb.projectId);
-    if (user?.id) {
-      return {
-        id: String(user.id),
-        email: user.email,
-        name: user.name || user.email?.split('@')[0] || 'Usuario',
-      };
-    }
+    result = await matudbGetUser(clean, config.matudb.projectId);
   } catch {
-    /* noop */
+    result = { user: null, status: 503 };
   }
-
-  return null;
+  const { user, status } = result;
+  if (!user?.id) {
+    if (status >= 500 || status === 429) {
+      const err = new Error('No pudimos validar tu sesión. Inténtalo de nuevo en unos segundos.');
+      err.status = 503;
+      throw err;
+    }
+    return null;
+  }
+  const email = user.email || payload?.email;
+  if (!email) return null;
+  return {
+    id: String(user.id),
+    email: String(email),
+    name: user.name || payload?.name || String(email).split('@')[0] || 'Usuario',
+  };
 }
 
 export function authMiddleware(required = true) {
@@ -94,7 +77,7 @@ export function authMiddleware(required = true) {
       req.accessToken = token;
       return next();
     } catch (err) {
-      return res.status(401).json({
+      return res.status(err.status || 401).json({
         error: { message: err.message || 'Error de autenticación' },
       });
     }
@@ -295,8 +278,15 @@ async function ensureWorkspaceUnlocked(user) {
   return created;
 }
 
-export async function ensureWorkspace(user) {
-  return withWorkspaceLock(user.id, () => ensureWorkspaceUnlocked(user));
+export async function ensureWorkspace(user, opts = {}) {
+  return withWorkspaceLock(user.id, async () => {
+    const workspace = await ensureWorkspaceUnlocked(user);
+    if (workspace?.profile) {
+      const { attachProfileApps } = await import('./apps.js');
+      await attachProfileApps(workspace.profile, opts);
+    }
+    return workspace;
+  });
 }
 
 export async function getPlanForOrg(org) {

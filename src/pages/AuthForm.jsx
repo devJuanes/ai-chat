@@ -5,6 +5,8 @@ import { ConfettiBit } from '../components/BrandMascot';
 import BrandLogo from '../components/BrandLogo';
 import SeoHead from '../components/seo/SeoHead';
 import { SITE } from '../lib/site';
+import { getApp, hasApp, parseAppId, readApps } from '../lib/apps';
+import './english/english.css';
 import {
   MAGROOK_LANDING,
   MAGROOK_LOGIN,
@@ -19,6 +21,13 @@ import {
   isMatuTradePath,
   matutradeAfterAuth,
 } from '../lib/matutradePaths';
+import {
+  ENGLISH_LANDING,
+  ENGLISH_LOGIN,
+  ENGLISH_REGISTER,
+  englishAfterAuth,
+  isEnglishPath,
+} from '../lib/englishPaths';
 import {
   EDU_LANDING,
   EDU_LOGIN,
@@ -69,7 +78,7 @@ function EyeIcon({ open }) {
   );
 }
 
-export default function AuthForm({ mode = 'login' }) {
+export default function AuthForm({ mode = 'login', app = 'matu' }) {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -86,15 +95,28 @@ export default function AuthForm({ mode = 'login' }) {
   const [recoverSent, setRecoverSent] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState('');
+  const [activate, setActivate] = useState(false);
   const recoverTitleId = useId();
 
   const isRegister = mode === 'register';
   const queryFrom = new URLSearchParams(location.search).get('from');
-  const from = location.state?.from || queryFrom || '/c/new';
-  const trade = isMatuTradePath(from);
-  const magrook = !trade && isMagrookPath(from);
-  const edu = !trade && !magrook && isEduPath(from);
-  const homeTo = trade ? MATUTRADE_LANDING : magrook ? MAGROOK_LANDING : edu ? EDU_LANDING : '/';
+  const authApp = parseAppId(app);
+  const homeDefault =
+    authApp === 'matutrade'
+      ? '/matutrade/radar'
+      : authApp === 'magrook'
+        ? '/magrook/tablero'
+        : authApp === 'matuenglish'
+          ? '/matuenglish/hoy'
+          : authApp === 'edu'
+            ? '/edu'
+            : '/c/new';
+  const from = location.state?.from || queryFrom || homeDefault;
+  const trade = authApp === 'matutrade' || isMatuTradePath(from);
+  const magrook = authApp === 'magrook' || (!trade && isMagrookPath(from));
+  const english = authApp === 'matuenglish' || (!trade && !magrook && isEnglishPath(from));
+  const edu = authApp === 'edu' || (!trade && !magrook && !english && isEduPath(from));
+  const homeTo = trade ? MATUTRADE_LANDING : magrook ? MAGROOK_LANDING : english ? ENGLISH_LANDING : edu ? EDU_LANDING : '/';
   const otherTo = trade
     ? isRegister
       ? MATUTRADE_LOGIN
@@ -103,20 +125,25 @@ export default function AuthForm({ mode = 'login' }) {
       ? isRegister
         ? MAGROOK_LOGIN
         : MAGROOK_REGISTER
-      : edu
+      : english
         ? isRegister
-          ? EDU_LOGIN
-          : EDU_REGISTER
-        : isRegister
-          ? '/login'
-          : '/register';
-  const authApp = trade ? 'matutrade' : magrook ? 'magrook' : edu ? 'edu' : 'matu';
-  const branded = trade || magrook;
+          ? ENGLISH_LOGIN
+          : ENGLISH_REGISTER
+        : edu
+          ? isRegister
+            ? EDU_LOGIN
+            : EDU_REGISTER
+          : isRegister
+            ? '/login'
+            : '/register';
+  const branded = trade || magrook || english;
+  const appName = getApp(authApp).name;
   const passRules = passwordChecks(password);
   const passwordReady = passRules.every((rule) => rule.ok);
   const emailReady = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const canSubmitRegister =
-    codeSent
+  const canSubmitRegister = activate
+    ? emailReady && password.length > 0
+    : codeSent
       ? code.replace(/\D/g, '').length === 6
       : emailReady && passwordReady;
   const canSubmitLogin = emailReady && password.length > 0;
@@ -150,20 +177,33 @@ export default function AuthForm({ mode = 'login' }) {
     }
   };
 
+  const afterAuth = () => {
+    if (trade) return matutradeAfterAuth(from);
+    if (magrook) return magrookAfterAuth(from);
+    if (english) return englishAfterAuth(from);
+    if (edu) return eduAfterAuth(from);
+    const safeFrom =
+      typeof from === 'string' &&
+      (from.startsWith('/c') ||
+        from.startsWith('/p') ||
+        from.startsWith('/explore') ||
+        from.startsWith('/settings') ||
+        from.startsWith('/usage') ||
+        from.startsWith('/library') ||
+        from.startsWith('/search'))
+        ? from
+        : '/c/new';
+    return safeFrom;
+  };
+
   useEffect(() => {
     if (auth.loading || !auth.user?.id || !auth.getToken()) return;
-    if (trade) {
-      navigate(matutradeAfterAuth(from), { replace: true });
-      return;
-    }
-    if (magrook) {
-      navigate(magrookAfterAuth(from), { replace: true });
-      return;
-    }
-    if (edu) {
-      navigate(eduAfterAuth(from), { replace: true });
-    }
-  }, [auth.loading, auth.user, from, trade, magrook, edu, navigate]);
+    const apps = readApps(auth.profile);
+    if (!Array.isArray(apps)) return;
+    // Central ecosystem accounts may enter connected apps; app grants are
+    // handled during registration rather than as login-time restrictions.
+    navigate(afterAuth(), { replace: true });
+  }, [auth.loading, auth.user, auth.profile, authApp, from, isRegister, navigate, otherTo]);
 
   useEffect(() => {
     if (!recoverOpen) return undefined;
@@ -187,7 +227,9 @@ export default function AuthForm({ mode = 'login' }) {
     setBusy(true);
     try {
       let result;
-      if (isRegister && !codeSent) {
+      if (isRegister && activate) {
+        result = await auth.activateApp(email.trim(), password, authApp);
+      } else if (isRegister && !codeSent) {
         await auth.requestSignupCode(
           email.trim(),
           password,
@@ -197,11 +239,10 @@ export default function AuthForm({ mode = 'login' }) {
         setCode('');
         setCodeSent(true);
         return;
-      }
-      if (isRegister) {
+      } else if (isRegister) {
         result = await auth.confirmSignup(email.trim(), code, password);
       } else {
-        result = await auth.signIn(email.trim(), password);
+        result = await auth.signIn(email.trim(), password, authApp);
       }
       if (!result?.session?.access_token || !result?.user?.id) {
         throw new Error(
@@ -210,31 +251,22 @@ export default function AuthForm({ mode = 'login' }) {
             : 'Correo o contraseña incorrectos'
         );
       }
-      if (trade) {
-        navigate(matutradeAfterAuth(from), { replace: true });
-        return;
-      }
-      if (magrook) {
-        navigate(magrookAfterAuth(from), { replace: true });
-        return;
-      }
-      if (edu) {
-        navigate(eduAfterAuth(from), { replace: true });
-        return;
-      }
-      const safeFrom =
-        typeof from === 'string' &&
-        (from.startsWith('/c') ||
-          from.startsWith('/p') ||
-          from.startsWith('/explore') ||
-          from.startsWith('/settings') ||
-          from.startsWith('/usage') ||
-          from.startsWith('/library') ||
-          from.startsWith('/search'))
-          ? from
-          : '/c/new';
-      navigate(safeFrom, { replace: true });
+      navigate(afterAuth(), { replace: true });
     } catch (err) {
+      if (isRegister && err.code === 'has_account') {
+        setActivate(true);
+        setCodeSent(false);
+        setError(
+          `Ese correo ya tiene cuenta Matubyte. Escribe la misma contraseña para activar ${appName}. No se crea otra cuenta.`
+        );
+        return;
+      }
+      if (!isRegister && err.code === 'app_required') {
+        setError(
+          `${err.message} Entra a registro de ${appName} y actívala con este correo.`
+        );
+        return;
+      }
       setError(err.message || 'Algo salió mal');
     } finally {
       setBusy(false);
@@ -243,11 +275,11 @@ export default function AuthForm({ mode = 'login' }) {
 
   return (
     <div
-      className={`landing fp auth-page flex min-h-dvh flex-col${trade ? ' mt-auth' : ''}${magrook ? ' mg-auth' : ''}${edu ? ' edu-auth' : ''}`}
+      className={`landing fp auth-page flex min-h-dvh flex-col${trade ? ' mt-auth' : ''}${magrook ? ' mg-auth' : ''}${english ? ' en-auth' : ''}${edu ? ' edu-auth' : ''}`}
     >
       <SeoHead
         title={isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
-        brand={trade ? 'MatuTrade' : magrook ? 'MaGrook' : edu ? 'EduCreator' : undefined}
+        brand={trade ? 'MatuTrade' : magrook ? 'MaGrook' : english ? 'MatuEnglish' : edu ? 'EduCreator' : undefined}
         description={
           trade
             ? isRegister
@@ -257,6 +289,10 @@ export default function AuthForm({ mode = 'login' }) {
             ? isRegister
               ? `Crea tu cuenta de ${SITE.companyShort} y entra a MaGrook, el software de pronósticos deportivos.`
               : `Entra a MaGrook con tu cuenta de ${SITE.companyShort}. Tablero, pick y porcentaje.`
+            : english
+            ? isRegister
+              ? `Crea tu cuenta de ${SITE.companyShort} y entra a MatuEnglish para aprender inglés.`
+              : `Entra a MatuEnglish con tu cuenta de ${SITE.companyShort}. Nivel, lecciones y práctica oral.`
             : edu
               ? isRegister
                 ? `Crea tu cuenta de ${SITE.companyShort} y entra a EduCreator: cursos con IA, aula y certificado.`
@@ -265,18 +301,18 @@ export default function AuthForm({ mode = 'login' }) {
                 ? `Crea tu cuenta gratis en Matu AI, el chat de ${SITE.companyShort} con modelos propios.`
                 : `Entra a Matu AI, el chat de ${SITE.companyShort} con modelos propios para negocio, diseño y agentes.`
         }
-        path={isRegister ? '/register' : '/login'}
+        path={isRegister ? (authApp === 'matu' ? '/register' : `/${authApp === 'edu' ? 'educreator' : authApp === 'matuenglish' ? 'matuenglish' : authApp}/registro`) : (authApp === 'matu' ? '/login' : `/${authApp === 'edu' ? 'educreator' : authApp}/login`)}
       />
       <header className="relative z-20 flex shrink-0 items-center justify-between px-5 py-[17px] md:px-10">
         <Link to={homeTo} className="link-underline">
-          {trade ? '← MatuTrade' : magrook ? '← MaGrook' : edu ? '← EduCreator' : '← Inicio'}
+          {trade ? '← MatuTrade' : magrook ? '← MaGrook' : english ? '← MatuEnglish' : edu ? '← EduCreator' : '← Inicio'}
         </Link>
         <Link
           to={homeTo}
           className="display no-underline inline-flex items-center gap-2"
           style={{
             background: '#000',
-            color: trade ? '#7dcea0' : magrook ? '#ff5a1f' : edu ? '#fff82c' : '#fff',
+            color: trade ? '#7dcea0' : magrook ? '#ff5a1f' : english ? '#ffb703' : edu ? '#fff82c' : '#fff',
             fontSize: 14,
             letterSpacing: '0.06em',
             padding: '6px 12px 6px 6px',
@@ -289,7 +325,7 @@ export default function AuthForm({ mode = 'login' }) {
             decorative
             className="rounded-[3px] border border-white/20"
           />
-          {trade ? 'MatuTrade' : magrook ? 'MaGrook' : edu ? 'EduCreator' : 'Matu AI'}
+          {trade ? 'MatuTrade' : magrook ? 'MaGrook' : english ? 'MatuEnglish' : edu ? 'EduCreator' : 'Matu AI'}
         </Link>
         <Link to={otherTo} state={{ from }} className="link-underline">
           {isRegister ? 'Login' : 'Registro'}
@@ -323,6 +359,10 @@ export default function AuthForm({ mode = 'login' }) {
             <p className="edu-auth-mark anim-bob mb-5 hidden sm:flex">
               Crea tu curso
             </p>
+          ) : english ? (
+            <p className="en-auth-mark anim-bob mb-5 hidden sm:flex">
+              Habla de verdad
+            </p>
           ) : (
             <BrandLogo
               decorative
@@ -346,6 +386,10 @@ export default function AuthForm({ mode = 'login' }) {
                 ? isRegister
                   ? 'EduCreator · Matubyte'
                   : 'Bienvenido de nuevo'
+              : english
+                ? isRegister
+                  ? 'MatuEnglish · Matubyte'
+                  : 'Bienvenido de nuevo'
                 : isRegister
                   ? 'Crea tu espacio'
                   : 'Bienvenido de nuevo'}
@@ -360,6 +404,8 @@ export default function AuthForm({ mode = 'login' }) {
                 ? '#ff5a1f'
                 : edu
                   ? '#fff82c'
+                : english
+                  ? '#ffb703'
                   : 'var(--color-hi-vis-yellow)',
               fontSize: 'clamp(40px, 11vw, 110px)',
               lineHeight: 0.85,
@@ -407,6 +453,20 @@ export default function AuthForm({ mode = 'login' }) {
                   Aula.
                 </>
               )
+            ) : english ? (
+              isRegister ? (
+                <>
+                  Habla.
+                  <br />
+                  De verdad.
+                </>
+              ) : (
+                <>
+                  Hola.
+                  <br />
+                  Otra vez.
+                </>
+              )
             ) : isRegister ? (
               <>
                 Entra.
@@ -438,6 +498,10 @@ export default function AuthForm({ mode = 'login' }) {
                 ? isRegister
                   ? 'Una cuenta de Matubyte para EduCreator. Pides el tema, armas el curso y sales con certificado.'
                   : 'Misma cuenta de Matubyte. Entras al aula de EduCreator, no al chat de Matu AI.'
+              : english
+                ? isRegister
+                  ? 'Una cuenta de Matubyte para MatuEnglish. Prueba de nivel, lección corta y práctica oral. Si ya tienes cuenta, activas esta app sin registrarte otra vez.'
+                  : 'Misma cuenta de Matubyte. Entras a MatuEnglish, no al chat de Matu AI.'
                 : isRegister
                   ? 'Abre tu cuenta gratis y empieza a chatear con los modelos Matu.'
                   : 'Tus chats, proyectos y modelos siguen aquí. Retómalos cuando quieras.'}
@@ -458,9 +522,11 @@ export default function AuthForm({ mode = 'login' }) {
           >
             <p className="mono mb-5" style={{ color: 'rgba(26,26,26,0.55)' }}>
               {isRegister
-                ? codeSent
-                  ? 'Verifica tu correo'
-                  : 'Crear cuenta'
+                ? activate
+                  ? `Activar ${appName}`
+                  : codeSent
+                    ? 'Verifica tu correo'
+                    : 'Crear cuenta'
                 : 'Iniciar sesión'}
             </p>
 
@@ -531,7 +597,7 @@ export default function AuthForm({ mode = 'login' }) {
                   </div>
                 </>
               ) : null}
-              {isRegister && !codeSent && (
+              {isRegister && !codeSent && !activate && (
                 <label className="flex flex-col gap-1.5">
                   <span
                     className="mono"
@@ -594,7 +660,7 @@ export default function AuthForm({ mode = 'login' }) {
                     <EyeIcon open={showPassword} />
                   </button>
                 </div>
-                {isRegister ? (
+                {isRegister && !activate ? (
                   <ul
                     id="auth-pass-rules"
                     className="auth-pass-rules"
@@ -642,10 +708,14 @@ export default function AuthForm({ mode = 'login' }) {
                     ? codeSent
                       ? 'Verificar y crear cuenta'
                       : 'Enviar código'
+                    : activate
+                      ? `Activar ${appName}`
                     : trade
                       ? 'Entrar a MatuTrade'
                     : magrook
                       ? 'Entrar a MaGrook'
+                    : english
+                      ? 'Entrar a MatuEnglish'
                       : edu
                         ? 'Entrar a EduCreator'
                         : 'Entrar al chat'}
@@ -660,7 +730,7 @@ export default function AuthForm({ mode = 'login' }) {
                 <>
                   ¿Ya tienes cuenta?{' '}
                   <Link
-                    to={trade ? MATUTRADE_LOGIN : magrook ? MAGROOK_LOGIN : edu ? EDU_LOGIN : '/login'}
+                    to={trade ? MATUTRADE_LOGIN : magrook ? MAGROOK_LOGIN : english ? ENGLISH_LOGIN : edu ? EDU_LOGIN : '/login'}
                     state={{ from }}
                     className="underline underline-offset-2"
                     style={{ color: 'var(--color-ink-black)' }}
@@ -677,6 +747,8 @@ export default function AuthForm({ mode = 'login' }) {
                         ? MATUTRADE_REGISTER
                       : magrook
                         ? MAGROOK_REGISTER
+                      : english
+                        ? ENGLISH_REGISTER
                         : edu
                           ? EDU_REGISTER
                           : '/register'

@@ -69,6 +69,15 @@ export async function matudbLogin({ email, password }) {
   };
 }
 
+export async function matudbRecover(email) {
+  const res = await fetch(`${authBase()}/recover`, {
+    method: 'POST',
+    headers: authHeaders(),
+    body: JSON.stringify({ email }),
+  });
+  return { ok: res.ok, status: res.status };
+}
+
 export async function matudbGetUser(token, projectId) {
   const pid = projectId || config.matudb.projectId;
   const res = await fetch(`${authBase(pid)}/user`, {
@@ -99,30 +108,4 @@ export function decodeJwtPayload(token) {
   } catch {
     return null;
   }
-}
-
-/**
- * Usuario desde un JWT de MatuDB.
- * Acepta claims `id` o `sub`.
- */
-export function userFromJwt(token) {
-  const payload = decodeJwtPayload(token);
-  if (!payload) return null;
-
-  const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && payload.exp < now) return null;
-
-  const id = payload.id || payload.sub || payload.user_id;
-  const email = payload.email || payload.user_email || null;
-  if (!id) return null;
-
-  // Email puede faltar en el JWT; verifyAccessToken confirma con /auth/user
-  return {
-    id: String(id),
-    email: email ? String(email) : '',
-    name:
-      payload.name ||
-      (email ? String(email).split('@')[0] : 'Usuario'),
-    projectId: payload.project_id || config.matudb.projectId,
-  };
 }

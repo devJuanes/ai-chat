@@ -27,6 +27,29 @@
 
   --spacing-sidebar: 280px;
   --spacing-content: 768px;
+
+  /* MatuEnglish: los colores de su landing (azul noche, naranja, amarillo, crema) */
+  --color-en-bg: #102033;
+  --color-en-deep: #0b1828;
+  --color-en-surface: #183049;
+  --color-en-raised: #22415f;
+  --color-en-line: #2d4c6b;
+  --color-en-text: #f7f1e6;
+  --color-en-soft: #b4c1cf;
+  --color-en-ink: #102033;
+  --color-en-brand: #ff7a1f;
+  --color-en-brand-edge: #b54c00;
+  --color-en-sun: #ffb703;
+  --color-en-sun-edge: #b87d00;
+  --color-en-sky: #6cc6ff;
+  --color-en-sky-edge: #2f7fb4;
+  --color-en-ok: #45dba0;
+  --color-en-ok-edge: #1c8f63;
+  --color-en-ok-tint: #143f42;
+  --color-en-bad: #ff8b8b;
+  --color-en-bad-edge: #b84a4a;
+  --color-en-bad-tint: #472a37;
+  --font-en: 'DM Sans', Inter, system-ui, sans-serif;
 }
 
 @layer base {
@@ -598,4 +621,16 @@
   opacity: 0.95;
   animation: imagine-wave-drift 2.6s linear infinite reverse;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath fill='%236ec4d2' d='M0 14 Q15 4 30 14 T60 14 T90 14 T120 14 V22 H0Z'/%3E%3C/svg%3E");
+}
+
+/* MatuEnglish */
+@keyframes en-shake {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.en-shake { animation: en-shake 140ms ease 2; }
+@keyframes en-sheet { from { transform: translateY(24px); opacity: 0; } }
+.en-sheet[open] { animation: en-sheet 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .en-shake, .en-sheet[open] { animation: none; }
 }

@@ -1,6 +1,6 @@
 import { apiUrl, readJsonResponse } from './apiBase';
 
-export async function api(path, { token, method = 'GET', body } = {}) {
+export async function api(path, { token, method = 'GET', body, timeout } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -10,8 +10,10 @@ export async function api(path, { token, method = 'GET', body } = {}) {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
+      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
     });
-  } catch {
+  } catch (err) {
+    if (err?.name === 'TimeoutError') throw new Error('El servidor está tardando demasiado. Inténtalo de nuevo.');
     throw new Error('No pudimos conectar. Revisa tu internet e inténtalo de nuevo.');
   }
 

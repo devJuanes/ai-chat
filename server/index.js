@@ -12,7 +12,8 @@ import {
   getPlanForOrg,
   verifyAccessToken,
 } from './auth.js';
-import { matudbLogin } from './matudb-auth.js';
+import { matudbLogin, matudbRecover } from './matudb-auth.js';
+import { APP_NAMES, appAccessGate, ensureAppsSchema, parseAppId } from './apps.js';
 import { ensureEmailSchema, registerEmailRoutes } from './email-verify.js';
 import { ensureLiveSupportSchema, registerLiveSupportRoutes } from './live-support.js';
 import { registerEduRoutes } from './edu/routes.js';
@@ -20,6 +21,9 @@ import { registerMagrookFlowRoutes } from './magrook/flows.js';
 import { registerMatuTradeRoutes, startMatuTradeWorkers } from './matutrade/routes.js';
 import { ensureMatuTradeSchema } from './matutrade/schema.js';
 import { injectHtml, metaFor } from './matutrade/seo.js';
+import { registerEnglishRoutes } from './english/routes.js';
+import { ensureEnglishSchema } from './english/schema.js';
+import { englishMetaFor, injectEnglishHtml } from './english/seo.js';
 import { buildTradeChatContext } from './matutrade/context.js';
 import { ensureEduSchema } from './edu/schema.js';
 import { startEduPulse } from './edu/hub.js';
@@ -70,6 +74,23 @@ app.use((req, res, next) => {
   if (req.originalUrl?.includes('/certificate/email')) return jsonCertMail(req, res, next);
   return jsonSmall(req, res, next);
 });
+
+const skipTradeGate = (path) =>
+  path.startsWith('/api/matutrade/public') ||
+  path.startsWith('/api/matutrade/sitemap') ||
+  path.startsWith('/api/matutrade/tower') ||
+  path.startsWith('/api/matutrade/billing/wompi');
+const skipEduGate = (path) =>
+  path.startsWith('/api/edu/public') ||
+  path.startsWith('/api/edu/certificates/verify') ||
+  path.startsWith('/api/edu/coins/wompi');
+const skipMagrookGate = (path) => path.startsWith('/api/mg/hook/');
+
+app.use('/api/matuenglish', appAccessGate('matuenglish', { authMiddleware, ensureWorkspace }));
+app.use('/api/matutrade', appAccessGate('matutrade', { authMiddleware, ensureWorkspace, skip: skipTradeGate }));
+app.use('/api/edu', appAccessGate('edu', { authMiddleware, ensureWorkspace, skip: skipEduGate }));
+app.use('/api/mg', appAccessGate('magrook', { authMiddleware, ensureWorkspace, skip: skipMagrookGate }));
+app.use('/api/sports', appAccessGate('magrook', { authMiddleware, ensureWorkspace }));
 
 app.get('/api/sports/slate', authMiddleware(true), async (req, res) => {
   try {
@@ -135,6 +156,7 @@ registerLiveSupportRoutes(app, { authMiddleware, ensureWorkspace });
 registerEduRoutes(app, { authMiddleware, ensureWorkspace });
 registerMagrookFlowRoutes(app, { authMiddleware, ensureWorkspace });
 registerMatuTradeRoutes(app, { authMiddleware, ensureWorkspace });
+registerEnglishRoutes(app, { authMiddleware, ensureWorkspace });
 
 app.post('/api/auth/register', (_req, res) => {
   res.status(400).json({
@@ -151,6 +173,7 @@ app.post('/api/auth/login', async (req, res) => {
       .trim()
       .toLowerCase();
     const password = String(req.body?.password || '');
+    const want = parseAppId(req.body?.app || 'matu');
 
     if (!email || !password) {
       return res.status(400).json({
@@ -193,8 +216,13 @@ app.post('/api/auth/login', async (req, res) => {
       });
     }
 
+    // Existing Matubyte accounts belong to the central ecosystem and may enter
+    // connected apps; app membership is applied during registration/grants.
+    const apps = Array.isArray(profile.apps) ? profile.apps : [];
+
     return res.json({
       token,
+      apps,
       user: {
         id: profile.id,
         email: profile.email,
@@ -206,6 +234,84 @@ app.post('/api/auth/login', async (req, res) => {
       error: {
         message: err.message || 'Correo o contraseña incorrectos',
       },
+    });
+  }
+});
+
+const recoverHits = new Map();
+
+/** Correo de recuperación. Siempre responde ok para no revelar si la cuenta existe. */
+app.post('/api/auth/recover', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: { message: 'El correo no es válido' } });
+  }
+  const now = Date.now();
+  for (const [key, hits] of recoverHits) {
+    if (hits.every((at) => now - at > 900000)) recoverHits.delete(key);
+  }
+  const recent = (recoverHits.get(email) || []).filter((at) => now - at <= 900000);
+  if (recent.length >= 3) {
+    return res.status(429).json({ error: { message: 'Ya te enviamos varios enlaces. Espera unos minutos.' } });
+  }
+  recoverHits.set(email, [...recent, now]);
+  try {
+    const { status } = await matudbRecover(email);
+    if (status >= 500) throw new Error('recover');
+    return res.json({ ok: true });
+  } catch {
+    return res.status(503).json({ error: { message: 'No pudimos enviar el enlace. Inténtalo de nuevo.' } });
+  }
+});
+
+app.post('/api/auth/activate', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '')
+      .trim()
+      .toLowerCase();
+    const password = String(req.body?.password || '');
+    const want = parseAppId(req.body?.app || '');
+    if (!email || !password || !req.body?.app) {
+      return res.status(400).json({
+        error: { message: 'Correo, contraseña y aplicación son requeridos' },
+      });
+    }
+
+    let user;
+    let token;
+    try {
+      ({ user, token } = await matudbLogin({ email, password }));
+    } catch (err) {
+      return res.status(401).json({
+        error: { message: err.message || 'Correo o contraseña incorrectos' },
+      });
+    }
+    if (!token || !user?.id) {
+      return res.status(401).json({
+        error: { message: 'Correo o contraseña incorrectos' },
+      });
+    }
+    const verified = await verifyAccessToken(token);
+    if (!verified?.id) {
+      return res.status(401).json({
+        error: { message: 'Sesión inválida tras activar la aplicación' },
+      });
+    }
+    if (user.name) verified.name = user.name;
+    const { profile } = await ensureWorkspace(verified, { app: want, grant: true });
+    const apps = Array.isArray(profile.apps) ? profile.apps : [want];
+    return res.json({
+      token,
+      apps,
+      user: {
+        id: profile.id,
+        email: profile.email,
+        name: profile.display_name || user.name || verified.name,
+      },
+    });
+  } catch (err) {
+    return res.status(err.status || 500).json({
+      error: { message: err.message || 'No se pudo activar la aplicación' },
     });
   }
 });
@@ -873,9 +979,10 @@ if (fs.existsSync(indexHtml)) {
   app.get(/^(?!\/(?:api|sites)(?:\/|$)).*/, async (req, res) => {
     try {
       const meta = await metaFor(req.path);
-      if (!meta) return res.sendFile(indexHtml);
+      const englishMeta = meta ? null : englishMetaFor(req.path);
+      if (!meta && !englishMeta) return res.sendFile(indexHtml);
       const html = fs.readFileSync(indexHtml, 'utf8');
-      res.type('html').send(injectHtml(html, meta));
+      res.type('html').send(meta ? injectHtml(html, meta) : injectEnglishHtml(html, englishMeta));
     } catch {
       res.sendFile(indexHtml);
     }
@@ -883,6 +990,9 @@ if (fs.existsSync(indexHtml)) {
 }
 
 const host = process.env.HOST || '127.0.0.1';
+ensureAppsSchema().catch((err) => {
+  console.warn('[apps] schema', err?.message || err);
+});
 ensureEmailSchema().catch((err) => {
   console.warn('[email] schema', err?.message || err);
 });
@@ -894,6 +1004,9 @@ ensureLiveSupportSchema().catch((err) => {
 });
 ensureMatuTradeSchema().catch((err) => {
   console.warn('[matutrade] schema', err?.message || err);
+});
+ensureEnglishSchema().catch((err) => {
+  console.warn('[matuenglish] schema', err?.message || err);
 });
 
 const server = app.listen(config.port, host, () => {

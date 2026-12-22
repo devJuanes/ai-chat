@@ -14,8 +14,8 @@ export function magrookFlowPath(id) {
   return `${MAGROOK_FLUJO}/${id}`;
 }
 
-export const MAGROOK_LOGIN = `/login?from=${MAGROOK_TABLERO}`;
-export const MAGROOK_REGISTER = `/register?from=${MAGROOK_TABLERO}`;
+export const MAGROOK_LOGIN = '/magrook/login';
+export const MAGROOK_REGISTER = '/magrook/registro';
 
 export function isMagrookPath(path) {
   const value = String(path || '');
@@ -43,6 +43,8 @@ export function magrookAfterAuth(from) {
   const value = String(from || '');
   if (value.startsWith('/grok')) return magrookFromGrok(value);
   if (value === MAGROOK_LANDING || value === `${MAGROOK_LANDING}/`) return MAGROOK_TABLERO;
+  if (value === MAGROOK_LOGIN || value.startsWith(`${MAGROOK_LOGIN}?`)) return MAGROOK_TABLERO;
+  if (value === MAGROOK_REGISTER || value.startsWith(`${MAGROOK_REGISTER}?`)) return MAGROOK_TABLERO;
   if (value.startsWith(`${MAGROOK_LANDING}/`)) return value;
   return MAGROOK_TABLERO;
 }

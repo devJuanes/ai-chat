@@ -15,6 +15,7 @@ import {
   MAGROOK_REGISTER,
   MAGROOK_TABLERO,
 } from '../lib/magrookPaths';
+import { hasApp } from '../lib/apps';
 
 const KEYWORDS =
   'MaGrook, pronósticos deportivos, fútbol, NBA, picks, probabilidad, Matubyte, Colombia';
@@ -274,13 +275,14 @@ function BoardPreview() {
 export default function MagrookLanding() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const startTo = auth.user ? MAGROOK_TABLERO : MAGROOK_REGISTER;
+  const magrookIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, 'magrook')));
+  const startTo = magrookIn ? MAGROOK_TABLERO : MAGROOK_REGISTER;
   const startState = auth.user ? undefined : { from: MAGROOK_TABLERO };
   const [openFaq, setOpenFaq] = useState(0);
 
   const goStart = (event) => {
     event.preventDefault();
-    if (auth.user) {
+    if (magrookIn) {
       navigate(MAGROOK_TABLERO);
       return;
     }
@@ -345,7 +347,7 @@ export default function MagrookLanding() {
               state={startState}
               className="mg-cta cta-label inline-flex h-12 items-center justify-center rounded-full bg-[#ff5a1f] px-5 text-[15px] !text-white no-underline"
             >
-              {auth.user ? 'Abrir tablero' : 'Empezar a leer'}
+              {magrookIn ? 'Abrir tablero' : 'Empezar a leer'}
               <span aria-hidden="true" className="ml-1.5">
                 →
               </span>
@@ -522,7 +524,7 @@ export default function MagrookLanding() {
         </p>
         <form className="mg-askbar" onSubmit={goStart}>
           <input readOnly value="Tablero de hoy · fútbol, NBA, hockey" aria-label="Abrir tablero" />
-          <button type="submit">{auth.user ? 'Abrir' : 'Empezar'}</button>
+          <button type="submit">{magrookIn ? 'Abrir' : 'Empezar'}</button>
         </form>
         <Link
           to={startTo}

@@ -10,6 +10,7 @@ import SeoHead, {
 } from '../components/seo/SeoHead';
 import { SITE, absoluteUrl } from '../lib/site';
 import { MATUTRADE_RADAR, MATUTRADE_REGISTER } from '../lib/matutradePaths';
+import { hasApp } from '../lib/apps';
 
 const KEYWORDS = [
   'MatuTrade',
@@ -207,13 +208,14 @@ function HeroVideo() {
 export default function MatuTradeLanding() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const startTo = auth.user ? MATUTRADE_RADAR : MATUTRADE_REGISTER;
+  const tradeIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, 'matutrade')));
+  const startTo = tradeIn ? MATUTRADE_RADAR : MATUTRADE_REGISTER;
   const startState = auth.user ? undefined : { from: MATUTRADE_RADAR };
   const [openFaq, setOpenFaq] = useState(0);
 
   const goStart = (event) => {
     event.preventDefault();
-    if (auth.user) {
+    if (tradeIn) {
       navigate(MATUTRADE_RADAR);
       return;
     }
@@ -299,7 +301,7 @@ export default function MatuTradeLanding() {
               state={startState}
               className="mt-cta cta-label inline-flex h-12 items-center justify-center rounded-full bg-[#1f7a4d] px-5 text-[15px] !text-white no-underline"
             >
-              {auth.user ? 'Abrir radar' : 'Crear cuenta gratis'}
+              {tradeIn ? 'Abrir radar' : 'Crear cuenta gratis'}
               <span aria-hidden="true" className="ml-1.5">
                 →
               </span>
@@ -580,7 +582,7 @@ export default function MatuTradeLanding() {
         </p>
         <form className="mt-askbar" onSubmit={goStart}>
           <input readOnly value="Radar · gráfico · plan · alertas · diario" aria-label="Abrir MatuTrade" />
-          <button type="submit">{auth.user ? 'Abrir' : 'Empezar'}</button>
+          <button type="submit">{tradeIn ? 'Abrir' : 'Empezar'}</button>
         </form>
         <Link
           to={startTo}

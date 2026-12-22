@@ -33,7 +33,6 @@ import BrandLogo from '../../components/BrandLogo';
 import { applyPageTitle, matutradeSectionTitle } from '../../lib/pageTitle';
 import { WorkspaceProvider, useWorkspace } from '../../lib/workspace';
 import { api } from '../../lib/api';
-import { hasApp } from '../../lib/apps';
 import {
   MATUTRADE_ACERCA,
   MATUTRADE_ALERTS,
@@ -42,6 +41,7 @@ import {
   MATUTRADE_JOURNAL,
   MATUTRADE_LIBRO,
   MATUTRADE_LOGIN,
+  MATUTRADE_REGISTER,
   MATUTRADE_MESA,
   MATUTRADE_PLAN,
   MATUTRADE_RADAR,
@@ -208,26 +208,7 @@ function MatuTradeShell() {
     return undefined;
   }, []);
 
-  useEffect(() => {
-    const token = auth.getToken();
-    if (!auth.user?.id || !token || hasApp(auth.profile, 'matutrade')) return undefined;
-    let stop = false;
-    api('/api/me/apps', {
-      token,
-      method: 'POST',
-      body: { app: 'matutrade' },
-    })
-      .then((json) => {
-        if (stop || !json?.apps) return;
-        auth.setProfile((prev) => (prev ? { ...prev, apps: json.apps } : prev));
-      })
-      .catch(() => {});
-    return () => {
-      stop = true;
-    };
-  }, [auth]);
-
-  if (auth.loading) {
+  if (auth.loading || (auth.user?.id && !auth.profile)) {
     return (
       <div className="mt-app" style={{ display: 'grid', gridTemplateColumns: '1fr', placeItems: 'center' }}>
         <LoadingRing />
