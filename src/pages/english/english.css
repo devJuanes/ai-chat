@@ -1,0 +1,182 @@
+/* Landing y login de MatuEnglish. La app (src/pages/english) usa Tailwind. */
+.en-card {
+  border-radius: 18px;
+  padding: 22px;
+}
+.en-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.en-btn:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
+
+.landing.en-landing {
+  --en-accent: #e85d04;
+  --en-card: #fffdf8;
+  background: #102033;
+  color: #f7f1e6;
+}
+.landing.en-landing .en-card {
+  background: #fffdf8;
+  color: #142033;
+}
+.landing.en-landing .en-btn { color: #142033; background: #fff; }
+.landing.en-landing .en-btn.is-primary { background: #c74a00; color: #fff; }
+.landing.en-landing .en-btn.is-primary:hover { background: #a63d00; }
+.landing.en-landing .en-hero .en-btn:not(.is-primary) { background: transparent; color: #f7f1e6; border-color: rgba(247, 241, 230, 0.45); }
+.landing.en-landing .en-hero .en-btn:not(.is-primary):hover { border-color: #f7f1e6; }
+.landing.en-landing .edu-nav-link { color: #f7f1e6; text-decoration: none; font-weight: 700; }
+.landing.en-landing .edu-nav-link:hover { color: #ffb703; }
+.landing.en-landing .edu-start {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #e85d04; color: #fff; border: 2px solid #000;
+  border-radius: 999px; padding: 8px 14px; font-weight: 800; text-decoration: none;
+}
+.en-hero {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  overflow: hidden;
+}
+@media (min-width: 980px) {
+  .en-hero {
+    grid-template-columns: minmax(280px, 0.92fr) minmax(340px, 1.08fr);
+    align-items: center;
+    min-height: calc(100dvh - 96px);
+    gap: clamp(12px, 2.4vw, 28px);
+  }
+  .en-hero::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(58%, 720px);
+    pointer-events: none;
+    background: linear-gradient(90deg, #102033 0%, #102033 62%, rgba(16, 32, 51, 0.78) 82%, transparent 100%);
+  }
+}
+.en-hero-copy { position: relative; z-index: 3; max-width: 560px; }
+.en-stage {
+  position: relative;
+  z-index: 0;
+  width: calc(100% + 20px);
+  margin-right: -20px;
+  align-self: stretch;
+  display: flex;
+  align-items: stretch;
+}
+.en-hero-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: min(560px, calc(100dvh - 140px));
+  object-fit: cover;
+  object-position: 62% center;
+  background: #102033;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 18%, #000 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 18%, #000 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 86%, transparent 100%);
+  mask-composite: intersect;
+}
+@media (max-width: 979px) {
+  .en-stage {
+    width: calc(100% + 40px);
+    margin-left: -20px;
+    margin-right: -20px;
+  }
+  .en-hero-video {
+    height: auto;
+    min-height: 220px;
+    aspect-ratio: 16 / 9;
+    object-position: center;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    -webkit-mask-composite: source-over;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-composite: add;
+  }
+}
+@media (min-width: 768px) and (max-width: 979px) {
+  .en-stage {
+    width: calc(100% + 80px);
+    margin-left: -40px;
+    margin-right: -40px;
+  }
+}
+@media (min-width: 980px) {
+  .en-stage {
+    width: calc(100% + 40px);
+    margin-right: -40px;
+    min-height: calc(100dvh - 140px);
+  }
+}
+@media (min-width: 1024px) {
+  .en-stage {
+    width: calc(100% + 56px);
+    margin-right: -56px;
+  }
+}
+.en-learn { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.en-learn li { display: grid; gap: 2px; }
+.en-learn strong { font-size: 15px; }
+.en-learn span { font-size: 14px; font-weight: 600; opacity: 0.86; }
+.en-faq-wrap { background: #f4efe4; color: #142033; }
+.en-faq-item {
+  background: #fffdf8;
+  border: 2.5px solid #000;
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 #000;
+  padding: 4px 16px;
+}
+.en-faq-item button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 12px 0;
+}
+.en-faq-item p { margin: 0 0 14px; font-weight: 600; line-height: 1.45; }
+.landing.en-auth {
+  background: #102033;
+  color: #f7f1e6;
+}
+.landing.en-auth .link-underline { color: #f7f1e6; }
+.landing.en-auth .link-underline:hover { color: #ffb703; }
+.landing.en-auth .btn-pill { background: #e85d04; color: #fff; }
+.landing.en-auth .btn-pill:hover { background: #c44c03; color: #fff; }
+.landing.en-auth .fp-input:focus { border-color: #e85d04; box-shadow: 3px 3px 0 #e85d04; }
+.landing.en-auth .en-auth-mark {
+  width: fit-content;
+  border: 2.5px solid #000;
+  background: #e85d04;
+  color: #fff;
+  padding: 10px 14px;
+  font-family: 'Archivo Black', 'Arial Black', Impact, sans-serif;
+  font-size: 22px;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  box-shadow: 5px 5px 0 #000;
+  transform: rotate(-4deg);
+}
+

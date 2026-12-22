@@ -27,6 +27,29 @@
 
   --spacing-sidebar: 280px;
   --spacing-content: 768px;
+
+  /* MatuEnglish: los colores de su landing (azul noche, naranja, amarillo, crema) */
+  --color-en-bg: #102033;
+  --color-en-deep: #0b1828;
+  --color-en-surface: #183049;
+  --color-en-raised: #22415f;
+  --color-en-line: #2d4c6b;
+  --color-en-text: #f7f1e6;
+  --color-en-soft: #b4c1cf;
+  --color-en-ink: #102033;
+  --color-en-brand: #ff7a1f;
+  --color-en-brand-edge: #b54c00;
+  --color-en-sun: #ffb703;
+  --color-en-sun-edge: #b87d00;
+  --color-en-sky: #6cc6ff;
+  --color-en-sky-edge: #2f7fb4;
+  --color-en-ok: #45dba0;
+  --color-en-ok-edge: #1c8f63;
+  --color-en-ok-tint: #143f42;
+  --color-en-bad: #ff8b8b;
+  --color-en-bad-edge: #b84a4a;
+  --color-en-bad-tint: #472a37;
+  --font-en: 'DM Sans', Inter, system-ui, sans-serif;
 }
 
 @layer base {
@@ -598,4 +621,46 @@
   opacity: 0.95;
   animation: imagine-wave-drift 2.6s linear infinite reverse;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath fill='%236ec4d2' d='M0 14 Q15 4 30 14 T60 14 T90 14 T120 14 V22 H0Z'/%3E%3C/svg%3E");
+}
+
+/* MatuEnglish */
+@keyframes en-shake {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.en-shake { animation: en-shake 140ms ease 2; }
+@keyframes en-sheet { from { transform: translateY(24px); opacity: 0; } }
+.en-sheet[open] { animation: en-sheet 180ms ease-out; }
+@keyframes en-slide { from { transform: translateX(-100%); } }
+@keyframes en-fade { from { opacity: 0; } }
+.en-drawer[open] { animation: en-slide 300ms cubic-bezier(0.22, 1, 0.36, 1); transition: transform 240ms cubic-bezier(0.5, 0, 0.75, 0); }
+.en-drawer::backdrop { background: rgba(6, 14, 24, 0.72); animation: en-fade 240ms ease-out; transition: opacity 240ms ease-in; }
+.en-drawer[data-closing] { transform: translateX(-100%); }
+.en-drawer[data-closing]::backdrop { opacity: 0; }
+@keyframes en-pop { 0% { transform: scale(0); } 65% { transform: scale(1.25); } }
+.en-pop { animation: en-pop 420ms ease-out backwards; }
+@keyframes en-rise { from { transform: translateY(16px); opacity: 0; } }
+.en-rise { animation: en-rise 320ms ease-out backwards; }
+@keyframes en-fall { from { transform: translateY(-12vh) rotate(0); } to { transform: translateY(110vh) rotate(var(--en-spin, 540deg)); } }
+.en-confetti { animation: en-fall linear forwards; }
+@keyframes en-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.en-draw { stroke-dasharray: 1; animation: en-draw 260ms ease-out; }
+@keyframes en-page { from { transform: perspective(1600px) rotateY(var(--en-turn, 70deg)); opacity: 0.35; } }
+.en-page { animation: en-page 380ms ease-out; }
+/* Lori, la mascota */
+.lori-wing, .lori-eyes, .lori-jaw { transform-box: fill-box; }
+@keyframes lori-bob { 50% { transform: translateY(-3px); } }
+@keyframes lori-hop { 30% { transform: translateY(-12px); } 60% { transform: translateY(0); } }
+@keyframes lori-flap { 50% { rotate: var(--flap); } }
+@keyframes lori-talk { 50% { transform: translateY(5px); } }
+@keyframes lori-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.lori-still * { animation: none !important; }
+.lori-all { animation: lori-bob 3s ease-in-out infinite; }
+.lori-cheer .lori-all { animation: lori-hop 900ms ease-in-out infinite; }
+.lori-cheer .lori-wing, .lori-wave .lori-wing-r { animation: lori-flap 450ms ease-in-out infinite; }
+.lori-talk .lori-jaw { animation: lori-talk 260ms ease-in-out infinite; }
+.lori-eyes { transform-origin: center; animation: lori-blink 4.5s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .en-shake, .en-sheet[open], .en-drawer[open], .en-pop, .en-rise, .en-draw, .en-page, .lori * { animation: none !important; }
+  .en-confetti { display: none; }
 }

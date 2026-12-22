@@ -19,6 +19,7 @@ dist-ssr
 # Imágenes generadas en chat (MiniMax)
 storage/generated-images/
 storage/magrook/
+storage/english-voice/
 
 # Editor directories and files
 .vscode/*

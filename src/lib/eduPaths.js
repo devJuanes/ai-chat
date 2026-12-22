@@ -5,11 +5,11 @@ export const EDU_HOME = '/edu';
 export const EDU_CREATE = '/edu/crear';
 export const EDU_PUBLIC_HOST = 'educreator.matubyte.com';
 
-export const EDU_LOGIN = `/login?from=${encodeURIComponent(EDU_HOME)}`;
+export const EDU_LOGIN = '/educreator/login';
 /** Tras registro/login: siempre el inicio del aula, no Crear. */
-export const EDU_REGISTER = `/register?from=${encodeURIComponent(EDU_HOME)}`;
+export const EDU_REGISTER = '/educreator/registro';
 /** Solo cuando el CTA pide crear curso después de autenticarse. */
-export const EDU_REGISTER_CREATE = `/register?from=${encodeURIComponent(EDU_CREATE)}`;
+export const EDU_REGISTER_CREATE = `/educreator/registro?from=${encodeURIComponent(EDU_CREATE)}`;
 
 export function isEduPath(path) {
   const value = String(path || '');
@@ -24,6 +24,8 @@ export function isEduPath(path) {
 export function eduAfterAuth(from) {
   const value = String(from || '');
   if (value === EDU_LANDING || value === `${EDU_LANDING}/`) return EDU_HOME;
+  if (value === EDU_LOGIN || value.startsWith(`${EDU_LOGIN}?`)) return EDU_HOME;
+  if (value === EDU_REGISTER || value.startsWith(`${EDU_REGISTER}?`)) return EDU_HOME;
   if (value === EDU_CREATE || value.startsWith(`${EDU_CREATE}/`)) return EDU_CREATE;
   if (value.startsWith('/edu')) return value;
   return EDU_HOME;

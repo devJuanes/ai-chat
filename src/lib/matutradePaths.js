@@ -16,8 +16,8 @@ export function matutradeChatPath(id = 'new') {
   return `${MATUTRADE_CHAT}/${id}`;
 }
 
-export const MATUTRADE_LOGIN = `/login?from=${MATUTRADE_RADAR}`;
-export const MATUTRADE_REGISTER = `/register?from=${MATUTRADE_RADAR}`;
+export const MATUTRADE_LOGIN = '/matutrade/login';
+export const MATUTRADE_REGISTER = '/matutrade/registro';
 
 export function isMatuTradePath(path) {
   const value = String(path || '');
@@ -33,6 +33,8 @@ export function isMatuTradeAppPath(path) {
 export function matutradeAfterAuth(from) {
   const value = String(from || '');
   if (value === MATUTRADE_LANDING || value === `${MATUTRADE_LANDING}/`) return MATUTRADE_RADAR;
+  if (value === MATUTRADE_LOGIN || value.startsWith(`${MATUTRADE_LOGIN}?`)) return MATUTRADE_RADAR;
+  if (value === MATUTRADE_REGISTER || value.startsWith(`${MATUTRADE_REGISTER}?`)) return MATUTRADE_RADAR;
   if (value.startsWith(`${MATUTRADE_LANDING}/`)) return value;
   return MATUTRADE_RADAR;
 }

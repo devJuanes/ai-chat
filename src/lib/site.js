@@ -264,6 +264,24 @@ export const MODELS_PUBLIC = [
     cta: 'matutrade',
   },
   {
+    id: 'matuenglish',
+    name: 'MatuEnglish',
+    tag: 'Inglés',
+    niche: 'A1 · A2 · B1 · B2',
+    body: 'Prueba de nivel, lecciones cortas, voz y tutor. En español.',
+    search: ['MatuEnglish', 'aprender inglés', 'inglés A1', 'práctica oral'],
+    color: '#e85d04',
+    ink: '#f9f5f2',
+    summary:
+      'App de Matubyte para aprender inglés. Prueba de nivel, lecciones de A1 a B2, repaso, práctica oral y tutor.',
+    points: [
+      'Prueba de nivel y ruta de lecciones cortas.',
+      'Repaso de vocabulario y práctica con micrófono.',
+      'Tutor que corrige en español. Sin certificado oficial.',
+    ],
+    cta: 'matuenglish',
+  },
+  {
     id: 'matu-bot-3-5',
     name: 'MatuBot 3.5',
     tag: 'Agentes',
@@ -395,7 +413,7 @@ export const FAQ = [
   },
   {
     q: '¿En qué se diferencia de un chat genérico?',
-    a: 'El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro, EduCreator, MaGrook, MatuTrade y MatuBot 3.5 para agentes de WhatsApp, Instagram y Messenger.',
+    a: 'El catálogo es Matu, VO0, VO5, Matu Forge, Matu Dev 3.5, Matu Space Ultra, Matu Commerce, Matu Marketing, MatuSports Pro, EduCreator, MaGrook, MatuTrade, MatuEnglish y MatuBot 3.5 para agentes de WhatsApp, Instagram y Messenger.',
   },
   {
     q: '¿Hay plan gratis?',
@@ -417,6 +435,9 @@ export const PUBLIC_PATHS = [
   { path: '/educreator', priority: '0.9', changefreq: 'weekly' },
   { path: '/magrook', priority: '0.9', changefreq: 'weekly' },
   { path: '/matutrade', priority: '0.9', changefreq: 'weekly' },
+  { path: '/matuenglish', priority: '0.9', changefreq: 'weekly' },
+  { path: '/matuenglish/login', priority: '0.4', changefreq: 'monthly' },
+  { path: '/matuenglish/registro', priority: '0.5', changefreq: 'monthly' },
   { path: '/contacto', priority: '0.7', changefreq: 'monthly' },
   { path: '/precios', priority: '0.9', changefreq: 'weekly' },
   { path: '/modelos', priority: '0.9', changefreq: 'weekly' },

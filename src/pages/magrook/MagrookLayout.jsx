@@ -6,14 +6,13 @@ import LoadingRing from '../../components/LoadingRing';
 import BrandLogo from '../../components/BrandLogo';
 import { applyPageTitle, magrookSectionTitle } from '../../lib/pageTitle';
 import { WorkspaceProvider, useWorkspace } from '../../lib/workspace';
-import { api } from '../../lib/api';
-import { hasApp } from '../../lib/apps';
 import {
   MAGROOK_ACERCA,
   MAGROOK_CHAT,
   MAGROOK_EXPLORAR,
   MAGROOK_FLUJO,
   MAGROOK_LOGIN,
+  MAGROOK_REGISTER,
   MAGROOK_SOPORTE,
   MAGROOK_TABLERO,
   magrookChatPath,
@@ -107,26 +106,7 @@ function MagrookShell() {
     if (ws.modelId !== 'magrook') ws.setModelId('magrook');
   }, [ws.modelId, ws.setModelId]);
 
-  useEffect(() => {
-    const token = auth.getToken();
-    if (!auth.user?.id || !token || hasApp(auth.profile, 'magrook')) return undefined;
-    let stop = false;
-    api('/api/me/apps', {
-      token,
-      method: 'POST',
-      body: { app: 'magrook' },
-    })
-      .then((json) => {
-        if (stop || !json?.apps) return;
-        auth.setProfile((prev) => (prev ? { ...prev, apps: json.apps } : prev));
-      })
-      .catch(() => {});
-    return () => {
-      stop = true;
-    };
-  }, [auth]);
-
-  if (auth.loading) {
+  if (auth.loading || (auth.user?.id && !auth.profile)) {
     return (
       <div className="mg-app" style={{ display: 'grid', placeItems: 'center' }}>
         <LoadingRing />

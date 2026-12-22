@@ -1,16 +1,47 @@
-import { defineConfig, loadEnv } from 'vite'
+import { readFileSync } from 'node:fs'
+import { parse } from 'dotenv'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const FRAME_ANCESTORS =
   "frame-ancestors 'self' https://sizor.online https://*.sizor.online http://localhost:5173 http://127.0.0.1:5173 http://localhost:3000 http://127.0.0.1:3000"
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
-  const apiPort = env.PORT || '8787'
+/**
+ * Vite publica en el navegador toda variable VITE_*. Una clave de servidor con ese
+ * prefijo queda a la vista de cualquiera. Ninguna clave de MatuDB va al navegador
+ * (la "pública" también ejecuta SQL): el frontend solo habla con nuestro API.
+ */
+const SERVER_ONLY = /MATUDB|SERVICE|SECRET|PRIVATE|PASSWORD|PASS$|TOKEN/i
+
+function dropServerSecrets() {
+  return {
+    name: 'drop-server-secrets',
+    enforce: 'pre',
+    configResolved(config) {
+      for (const key of Object.keys(config.env)) {
+        if (SERVER_ONLY.test(key)) delete config.env[key]
+      }
+    },
+  }
+}
+
+/**
+ * Puerto del API, leído del .env igual que en server/config.js. No se usa process.env.PORT:
+ * quien arranca Vite puede poner ahí el puerto de la web, y el proxy se llamaría a sí mismo.
+ */
+function apiPort() {
+  try {
+    return parse(readFileSync(new URL('./.env', import.meta.url))).PORT || '8787'
+  } catch {
+    return '8787'
+  }
+}
+
+export default defineConfig(() => {
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [dropServerSecrets(), react(), tailwindcss()],
     preview: {
       headers: {
         'Content-Security-Policy': FRAME_ANCESTORS,
@@ -23,7 +54,7 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         '/api': {
-          target: `http://localhost:${apiPort}`,
+          target: `http://127.0.0.1:${apiPort()}`,
           changeOrigin: true,
         },
       },

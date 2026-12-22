@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { COMPANY_NAME, COMPANY_URL, db } from './matudb';
 import { api } from './api';
 import { apiUrl, readJsonResponse } from './apiBase';
 
 const SESSION_KEY = 'matu_ai_session';
+const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || 'Matu AI SaaS';
+const COMPANY_URL = import.meta.env.VITE_COMPANY_URL || 'https://matubyte.com';
 
 function normalizeUser(user) {
   if (!user) return null;
@@ -21,15 +22,27 @@ function normalizeUser(user) {
   };
 }
 
+/** Vencimiento real del JWT (segundos). null si el token no lo trae. */
+function tokenExpiry(token) {
+  try {
+    const part = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return Number(JSON.parse(atob(part)).exp) || null;
+  } catch {
+    return null;
+  }
+}
+
 function sessionFromMatu(session, userOverride) {
   if (!session?.access_token) return null;
+  const exp = tokenExpiry(session.access_token);
+  if (exp && exp <= Date.now() / 1000) return null;
   const user = normalizeUser(userOverride || session.user);
   if (!user) return null;
   return {
     access_token: session.access_token,
     token_type: session.token_type || 'bearer',
     expires_at:
-      session.expires_at || Math.floor(Date.now() / 1000) + 86400,
+      exp || session.expires_at || Math.floor(Date.now() / 1000) + 86400,
     user,
   };
 }
@@ -57,47 +70,56 @@ function writeLocalSession(session) {
   }
 }
 
-/** Tras login MatuDB, asegura perfil/org en nuestro schema (si el API está). */
-async function bootstrapWorkspace(token) {
-  if (!token) return null;
+async function openAppSession({ path, email, password, app, setSession, setProfile }) {
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
+  const cleanPassword = String(password || '');
+  if (!cleanEmail || !cleanPassword) {
+    throw new Error('Escribe tu correo y contraseña');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('El correo no es válido');
+  }
+
+  const json = await api(path, {
+    method: 'POST',
+    body: { email: cleanEmail, password: cleanPassword, app },
+  });
+  const next = sessionFromMatu(
+    { access_token: json?.token },
+    json?.user
+  );
+  if (!next) {
+    throw new Error('Correo o contraseña incorrectos');
+  }
+  writeLocalSession(next);
+  setSession(next);
+  const boot = await bootstrapWorkspace(next.access_token);
+  if (boot) setProfile(boot);
+  return {
+    user: next.user,
+    session: next,
+    apps: boot?.apps || json?.apps || [],
+  };
+}
+
+/** Perfil/org en nuestro schema. status 0 = sin conexión. */
+async function fetchWorkspace(token) {
   try {
     const res = await fetch(apiUrl('/api/me'), {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) return null;
-    return await readJsonResponse(res).catch(() => null);
+    const profile = res.ok ? await readJsonResponse(res).catch(() => null) : null;
+    return { status: res.status, profile };
   } catch {
-    return null;
+    return { status: 0, profile: null };
   }
 }
 
-function friendlyAuthError(message, mode) {
-  const raw = String(message || '').toLowerCase();
-  if (
-    raw.includes('invalid') ||
-    raw.includes('incorrect') ||
-    raw.includes('credential') ||
-    raw.includes('password') ||
-    raw.includes('unauthorized') ||
-    raw.includes('not found') ||
-    raw.includes('no encontrado')
-  ) {
-    return mode === 'register'
-      ? 'No se pudo crear la cuenta. Ese correo quizás ya está registrado.'
-      : 'Correo o contraseña incorrectos';
-  }
-  if (raw.includes('already') || raw.includes('exists') || raw.includes('existe')) {
-    return 'Ese correo ya tiene una cuenta. Inicia sesión.';
-  }
-  if (raw.includes('network') || raw.includes('fetch')) {
-    return 'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.';
-  }
-  return (
-    message ||
-    (mode === 'register'
-      ? 'No se pudo registrar'
-      : 'Correo o contraseña incorrectos')
-  );
+async function bootstrapWorkspace(token) {
+  if (!token) return null;
+  return (await fetchWorkspace(token)).profile;
 }
 
 const AuthContext = createContext(null);
@@ -107,71 +129,34 @@ export function AuthProvider({ children }) {
     typeof window !== 'undefined' ? readLocalSession() : null
   );
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
 
   const user = session?.user ?? null;
 
-  // Hidrata sesión desde MatuDB (fuente de verdad)
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data } = await db.auth.getSession();
-        const next = sessionFromMatu(data?.session);
-        if (cancelled) return;
-        if (next) {
-          writeLocalSession(next);
-          setSession(next);
-        } else {
-          const local = readLocalSession();
-          if (local) {
-            setSession(local);
-          } else {
-            writeLocalSession(null);
-            setSession(null);
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          const local = readLocalSession();
-          setSession(local);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Escucha cambios de MatuDB auth
-  useEffect(() => {
-    const { data } = db.auth.onAuthStateChange((event, matuSession) => {
-      if (event === 'SIGNED_OUT') {
-        writeLocalSession(null);
-        setSession(null);
-        setProfile(null);
-        return;
-      }
-      const next = sessionFromMatu(matuSession);
-      if (next) {
-        writeLocalSession(next);
-        setSession(next);
-      }
-    });
-    return () => data?.subscription?.unsubscribe?.();
-  }, []);
-
-  useEffect(() => {
-    if (!session?.access_token) {
+    const token = session?.access_token;
+    if (!token) {
       setProfile(null);
       return undefined;
     }
     let cancelled = false;
-    (async () => {
-      const json = await bootstrapWorkspace(session.access_token);
-      if (cancelled || !json) return;
+    let timer = 0;
+    let rejected = 0;
+    let tries = 0;
+    const load = async () => {
+      const { status, profile: json } = await fetchWorkspace(token);
+      if (cancelled) return;
+      if (!json) {
+        // Solo un 401 repetido cierra la sesión; una caída del API se reintenta.
+        rejected = status === 401 ? rejected + 1 : 0;
+        if (rejected >= 2) {
+          writeLocalSession(null);
+          setSession(null);
+          return;
+        }
+        tries += 1;
+        timer = window.setTimeout(load, Math.min(1500 * tries, 15000));
+        return;
+      }
       setProfile(json);
       if (json.user?.name || json.user?.email) {
         setSession((prev) => {
@@ -188,9 +173,11 @@ export function AuthProvider({ children }) {
           return merged;
         });
       }
-    })();
+    };
+    load();
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [session?.access_token]);
 
@@ -199,7 +186,8 @@ export function AuthProvider({ children }) {
       session,
       user,
       profile,
-      loading,
+      // La sesión se lee de forma síncrona de localStorage: nunca queda cargando.
+      loading: false,
       companyName: COMPANY_NAME,
       companyUrl: COMPANY_URL,
       setProfile,
@@ -211,41 +199,25 @@ export function AuthProvider({ children }) {
           return merged;
         });
       },
-      async signIn(email, password) {
-        const cleanEmail = String(email || '')
-          .trim()
-          .toLowerCase();
-        const cleanPassword = String(password || '');
-        if (!cleanEmail || !cleanPassword) {
-          throw new Error('Escribe tu correo y contraseña');
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-          throw new Error('El correo no es válido');
-        }
-
-        const { data, error } = await db.auth.signInWithPassword({
-          email: cleanEmail,
-          password: cleanPassword,
+      async signIn(email, password, app = 'matu') {
+        return openAppSession({
+          path: '/api/auth/login',
+          email,
+          password,
+          app,
+          setSession,
+          setProfile,
         });
-
-        if (error) {
-          throw new Error(friendlyAuthError(error.message, 'login'));
-        }
-
-        const next = sessionFromMatu(data?.session, data?.user);
-        if (!next) {
-          throw new Error('Correo o contraseña incorrectos');
-        }
-
-        writeLocalSession(next);
-        setSession(next);
-        const boot = await bootstrapWorkspace(next.access_token);
-        if (boot) setProfile(boot);
-        return {
-          user: next.user,
-          session: next,
-          apps: boot?.apps || [],
-        };
+      },
+      async activateApp(email, password, app) {
+        return openAppSession({
+          path: '/api/auth/activate',
+          email,
+          password,
+          app,
+          setSession,
+          setProfile,
+        });
       },
       async requestSignupCode(email, password, name, app) {
         const cleanEmail = String(email || '')
@@ -281,7 +253,7 @@ export function AuthProvider({ children }) {
           },
         });
       },
-      async confirmSignup(email, code, password) {
+      async confirmSignup(email, code) {
         const cleanEmail = String(email || '')
           .trim()
           .toLowerCase();
@@ -291,14 +263,7 @@ export function AuthProvider({ children }) {
         });
 
         let next = null;
-        if (password) {
-          const { data, error } = await db.auth.signInWithPassword({
-            email: cleanEmail,
-            password: String(password),
-          });
-          if (!error) next = sessionFromMatu(data?.session, data?.user);
-        }
-        if (!next && json?.token && json?.user?.id) {
+        if (json?.token && json?.user?.id) {
           next = {
             access_token: json.token,
             token_type: 'bearer',
@@ -322,11 +287,7 @@ export function AuthProvider({ children }) {
           apps: json?.apps || boot?.apps || [],
         };
       },
-      /**
-       * Pide a MatuDB el correo de recuperación.
-       * `db.auth.resetPasswordForEmail` hace POST /auth/recover; el servidor envía el enlace.
-       * Si la cuenta no existe, devolvemos el mismo ok para no revelarlo.
-       */
+      /** Correo de recuperación, a través de nuestro API. No revela si la cuenta existe. */
       async requestPasswordReset(email) {
         const cleanEmail = String(email || '')
           .trim()
@@ -338,43 +299,10 @@ export function AuthProvider({ children }) {
           throw new Error('El correo no es válido');
         }
 
-        const { error } = await db.auth.resetPasswordForEmail(cleanEmail);
-        if (error) {
-          const raw = String(error.message || '').toLowerCase();
-          const missingAccount =
-            raw.includes('not found') ||
-            raw.includes('no encontr') ||
-            raw.includes('does not exist') ||
-            raw.includes('no existe') ||
-            raw.includes('unknown user') ||
-            raw.includes('no user') ||
-            raw.includes('user not');
-          if (missingAccount) return { ok: true };
-
-          if (
-            raw.includes('network') ||
-            raw.includes('fetch') ||
-            raw.includes('failed to fetch')
-          ) {
-            throw new Error(
-              'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.'
-            );
-          }
-          if (!error.message || raw === 'error requesting recovery') {
-            throw new Error(
-              'No pudimos enviar el enlace. Inténtalo de nuevo.'
-            );
-          }
-          throw new Error(error.message);
-        }
+        await api('/api/auth/recover', { method: 'POST', body: { email: cleanEmail } });
         return { ok: true };
       },
       async signOut({ redirectTo = '/' } = {}) {
-        try {
-          await db.auth.signOut();
-        } catch {
-          /* noop */
-        }
         writeLocalSession(null);
         setSession(null);
         setProfile(null);
@@ -383,21 +311,17 @@ export function AuthProvider({ children }) {
         }
       },
       getToken() {
-        const fromClient = db.auth.getAccessToken?.();
-        if (fromClient) return fromClient;
         if (session?.access_token) return session.access_token;
         return readLocalSession()?.access_token || null;
       },
       isAuthenticated() {
         const token =
-          db.auth.getAccessToken?.() ||
-          session?.access_token ||
-          readLocalSession()?.access_token;
+          session?.access_token || readLocalSession()?.access_token;
         const uid = session?.user?.id || readLocalSession()?.user?.id;
         return Boolean(token && uid);
       },
     }),
-    [session, user, profile, loading]
+    [session, user, profile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

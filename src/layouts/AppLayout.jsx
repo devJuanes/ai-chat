@@ -34,6 +34,7 @@ import { isSizorEmbed } from '../lib/sizorEmbed';
 import { SITE } from '../lib/site';
 import { applyPageTitle, appSectionTitle } from '../lib/pageTitle';
 import { EDU_LANDING, eduAbsoluteUrl } from '../lib/eduPaths';
+import { hasApp, readApps } from '../lib/apps';
 
 const PROJECTS_PREVIEW = 6;
 
@@ -937,7 +938,7 @@ export default function AppLayout() {
   const auth = useAuth();
   const location = useLocation();
 
-  if (auth.loading) {
+  if (auth.loading || (auth.user?.id && !auth.profile)) {
     return (
       <div className="fp-app grid h-dvh place-items-center bg-[#f9f5f2]">
         <LoadingRing />
@@ -953,6 +954,10 @@ export default function AppLayout() {
         state={{ from: `${location.pathname}${location.search}` }}
       />
     );
+  }
+
+  if (Array.isArray(readApps(auth.profile)) && !hasApp(auth.profile, 'matu')) {
+    return <Navigate to="/register" replace />;
   }
 
   return (

@@ -5,6 +5,7 @@ import MatuTradeLanding from './pages/MatuTradeLanding';
 import GoogleAnalytics from './components/seo/GoogleAnalytics';
 import ScrollToTop from './components/ScrollToTop';
 import { magrookFromGrok } from './lib/magrookPaths';
+import { isEnglishPath } from './lib/englishPaths';
 import { EDU_LANDING, isEduCreatorHost } from './lib/eduPaths';
 
 const AppLayout = lazy(() => import('./layouts/AppLayout'));
@@ -25,6 +26,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const ModelsPage = lazy(() => import('./pages/ModelsPage'));
 const ModelDetailPage = lazy(() => import('./pages/ModelDetailPage'));
@@ -95,6 +97,28 @@ const StrategiesPage = lazy(() => import('./pages/matutrade/DeskPages').then((mo
 const WelcomePage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.WelcomePage })));
 const PublicGlossaryPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PublicGlossaryPage })));
 const PublicBlogPage = lazy(() => import('./pages/matutrade/DeskPages').then((mod) => ({ default: mod.PublicBlogPage })));
+// Trae el curso completo: aparte, para que no lo descarguen las demás apps.
+const MatuEnglishLanding = lazy(() => import('./pages/MatuEnglishLanding'));
+const EnglishLayout = lazy(() => import('./pages/english/EnglishLayout'));
+const EnglishHome = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishHome })));
+const EnglishPath = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishPath })));
+const EnglishPlacement = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishPlacement })));
+const EnglishLesson = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishLesson })));
+const EnglishReview = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishReview })));
+const EnglishSpeak = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishSpeak })));
+const EnglishTutor = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishTutor })));
+const EnglishProgress = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishProgress })));
+const EnglishSettings = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishSettings })));
+const EnglishHelp = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishHelp })));
+const EnglishStories = lazy(() => import('./pages/english/EnglishStories').then((mod) => ({ default: mod.EnglishStories })));
+const EnglishStory = lazy(() => import('./pages/english/EnglishStories').then((mod) => ({ default: mod.EnglishStory })));
+const EnglishKids = lazy(() => import('./pages/english/EnglishKids').then((mod) => ({ default: mod.EnglishKids })));
+const EnglishKidsTopic = lazy(() => import('./pages/english/EnglishKids').then((mod) => ({ default: mod.EnglishKidsTopic })));
+const EnglishCall = lazy(() => import('./pages/english/EnglishCall').then((mod) => ({ default: mod.EnglishCall })));
+const EnglishChat = lazy(() => import('./pages/english/EnglishChat').then((mod) => ({ default: mod.EnglishChat })));
+const EnglishProfile = lazy(() => import('./pages/english/EnglishProfile').then((mod) => ({ default: mod.EnglishProfile })));
+const EnglishCourses = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishCourses })));
+const EnglishAbout = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishAbout })));
 
 function BotsIndexRedirect() {
   const { search } = useLocation();
@@ -124,15 +148,22 @@ function RootEntry() {
   return <LandingPage />;
 }
 
+/** Mientras carga una pantalla de MatuEnglish se ve su fondo, no un destello blanco. */
+function RouteFallback() {
+  const { pathname } = useLocation();
+  return isEnglishPath(pathname) ? <div className="h-dvh bg-en-bg" /> : null;
+}
+
 export default function App() {
   return (
     <>
       <GoogleAnalytics />
       <ScrollToTop />
-      <Suspense fallback={null}>
+      <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<RootEntry />} />
         <Route path="/acerca" element={<AboutPage />} />
+        <Route path="/productos" element={<ProductsPage />} />
         <Route path="/contacto" element={<ContactPage />} />
         <Route path="/modelos" element={<ModelsPage />} />
         <Route path="/modelos/:modelId" element={<ModelDetailPage />} />
@@ -141,12 +172,42 @@ export default function App() {
         <Route path="/terminos" element={<TermsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/matuenglish/login" element={<LoginPage app="matuenglish" />} />
+        <Route path="/matuenglish/registro" element={<RegisterPage app="matuenglish" />} />
+        <Route path="/matutrade/login" element={<LoginPage app="matutrade" />} />
+        <Route path="/matutrade/registro" element={<RegisterPage app="matutrade" />} />
+        <Route path="/magrook/login" element={<LoginPage app="magrook" />} />
+        <Route path="/magrook/registro" element={<RegisterPage app="magrook" />} />
+        <Route path="/educreator/login" element={<LoginPage app="edu" />} />
+        <Route path="/educreator/registro" element={<RegisterPage app="edu" />} />
         <Route path="/conectar-sizor" element={<ConnectSizorPage />} />
         <Route path="/s/:token" element={<SharePage />} />
 
         <Route path="/educreator" element={<EduCreatorHero />} />
         <Route path="/magrook" element={<MagrookLanding />} />
         <Route path="/matutrade" element={<MatuTradeLanding />} />
+        <Route path="/matuenglish" element={<MatuEnglishLanding />} />
+        <Route element={<EnglishLayout />}>
+          <Route path="/matuenglish/hoy" element={<EnglishHome />} />
+          <Route path="/matuenglish/ruta" element={<EnglishPath />} />
+          <Route path="/matuenglish/nivel" element={<EnglishPlacement />} />
+          <Route path="/matuenglish/leccion/:lessonId" element={<EnglishLesson />} />
+          <Route path="/matuenglish/repaso" element={<EnglishReview />} />
+          <Route path="/matuenglish/historias" element={<EnglishStories />} />
+          <Route path="/matuenglish/historias/:storyId" element={<EnglishStory />} />
+          <Route path="/matuenglish/ninos" element={<EnglishKids />} />
+          <Route path="/matuenglish/ninos/:topicId" element={<EnglishKidsTopic />} />
+          <Route path="/matuenglish/llamada" element={<EnglishCall />} />
+          <Route path="/matuenglish/chat" element={<EnglishChat />} />
+          <Route path="/matuenglish/perfil" element={<EnglishProfile />} />
+          <Route path="/matuenglish/cursos" element={<EnglishCourses />} />
+          <Route path="/matuenglish/hablar" element={<EnglishSpeak />} />
+          <Route path="/matuenglish/tutor" element={<EnglishTutor />} />
+          <Route path="/matuenglish/progreso" element={<EnglishProgress />} />
+          <Route path="/matuenglish/ajustes" element={<EnglishSettings />} />
+          <Route path="/matuenglish/ayuda" element={<EnglishHelp />} />
+          <Route path="/matuenglish/acerca" element={<EnglishAbout />} />
+        </Route>
         <Route path="/matutrade/mercados/:symbol" element={<PublicMarketPage />} />
         <Route path="/matutrade/glosario" element={<PublicGlossaryPage />} />
         <Route path="/matutrade/blog" element={<PublicBlogPage />} />
