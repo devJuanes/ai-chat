@@ -13,8 +13,6 @@ export default function TermsPage() {
   return (
     <MarketingShell>
       <SeoHead
-        title="Términos y condiciones"
-        description={`Términos de uso de Matu AI SaaS, servicio de ${SITE.companyName} (Matubyte). Cuenta, planes, uso aceptable y responsabilidad.`}
         path="/terminos"
         jsonLd={graphLd(
           buildOrganizationLd(),

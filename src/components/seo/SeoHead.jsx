@@ -1,75 +1,25 @@
 import { useEffect } from 'react';
 import { SITE, absoluteUrl, defaultDescription } from '../../lib/site';
+import { seoFor, seoMetas } from '../../core/seo';
 
 /**
- * Actualiza title, description, canonical y Open Graph por ruta.
- * Ideal para SPA + SEO básico / sharing.
+ * Pone en la página el SEO de su ruta al navegar dentro de la app. Los textos de cada
+ * aplicación están en core/seo.js; aquí solo se pasan los que dependen de datos.
  */
-const DEFAULT_KEYWORDS =
-  'Matu AI, Matubyte, MatByte, Matu AI SaaS, IA para negocios, IA marketing, IA e-commerce, IA diseño web, chat IA Colombia, asistente IA startups';
-
-export default function SeoHead({
-  title,
-  description,
-  path = '/',
-  image,
-  imageAlt,
-  type = 'website',
-  noindex = false,
-  jsonLd,
-  keywords = DEFAULT_KEYWORDS,
-  brand,
-}) {
-  const product = brand || SITE.productName;
-  const fullTitle = title
-    ? `${title} · ${product}`
-    : `${product} — copiloto de negocio by ${SITE.companyShort}`;
-  const desc = description || defaultDescription();
-  const url = absoluteUrl(path);
-  const ogImage = image || absoluteUrl('/og-cover.svg');
-  const ogAlt = imageAlt || `${SITE.productName} — chat de ${SITE.companyShort}`;
-
+export default function SeoHead({ path = '/', title, description, keywords, image, imageAlt, type, noindex, jsonLd }) {
   useEffect(() => {
-    document.title = fullTitle;
+    const seo = seoFor(path, { title, description, keywords, image, imageAlt, type, noindex });
+    document.title = seo.title;
 
-    const setMeta = (selector, attr, value) => {
-      let el = document.querySelector(selector);
+    for (const [attr, name, content] of seoMetas(seo)) {
+      let el = document.head.querySelector(`meta[${attr}="${name}"]`);
       if (!el) {
         el = document.createElement('meta');
-        if (selector.startsWith('meta[name=')) {
-          el.setAttribute('name', selector.match(/name="([^"]+)"/)[1]);
-        } else if (selector.startsWith('meta[property=')) {
-          el.setAttribute('property', selector.match(/property="([^"]+)"/)[1]);
-        }
+        el.setAttribute(attr, name);
         document.head.appendChild(el);
       }
-      el.setAttribute(attr, value);
-    };
-
-    setMeta('meta[name="description"]', 'content', desc);
-    setMeta('meta[name="keywords"]', 'content', keywords);
-    setMeta('meta[name="robots"]', 'content', noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large');
-    setMeta('meta[name="author"]', 'content', `${SITE.companyName} · ${SITE.domain}`);
-    setMeta('meta[name="application-name"]', 'content', product);
-    setMeta('meta[name="theme-color"]', 'content', SITE.themeColor);
-
-    setMeta('meta[property="og:title"]', 'content', fullTitle);
-    setMeta('meta[property="og:description"]', 'content', desc);
-    setMeta('meta[property="og:url"]', 'content', url);
-    setMeta('meta[property="og:type"]', 'content', type);
-    setMeta('meta[property="og:site_name"]', 'content', SITE.productLegal);
-    setMeta('meta[property="og:locale"]', 'content', SITE.locale);
-    setMeta('meta[property="og:image"]', 'content', ogImage);
-    setMeta(
-      'meta[property="og:image:alt"]',
-      'content',
-      ogAlt
-    );
-
-    setMeta('meta[name="twitter:card"]', 'content', 'summary_large_image');
-    setMeta('meta[name="twitter:title"]', 'content', fullTitle);
-    setMeta('meta[name="twitter:description"]', 'content', desc);
-    setMeta('meta[name="twitter:image"]', 'content', ogImage);
+      el.setAttribute('content', content);
+    }
 
     let link = document.querySelector('link[rel="canonical"]');
     if (!link) {
@@ -77,7 +27,7 @@ export default function SeoHead({
       link.setAttribute('rel', 'canonical');
       document.head.appendChild(link);
     }
-    link.setAttribute('href', url);
+    link.setAttribute('href', seo.url);
 
     const scriptId = 'matu-jsonld';
     let script = document.getElementById(scriptId);
@@ -92,11 +42,7 @@ export default function SeoHead({
     } else if (script) {
       script.remove();
     }
-
-    return () => {
-      /* leave meta for next route; SeoHead will overwrite */
-    };
-  }, [fullTitle, desc, url, ogImage, ogAlt, type, noindex, jsonLd, keywords, product]);
+  }, [path, title, description, keywords, image, imageAlt, type, noindex, jsonLd]);
 
   return null;
 }
@@ -107,7 +53,7 @@ export function buildOrganizationLd() {
     '@id': absoluteUrl('/#organization'),
     name: SITE.companyName,
     alternateName: [SITE.companyShort, 'Matubyte', 'MatByte', SITE.productLegal],
-    url: absoluteUrl('/'),
+    url: SITE.url,
     logo: absoluteUrl('/favicon.png'),
     email: SITE.email,
     address: {

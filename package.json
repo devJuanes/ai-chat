@@ -7,8 +7,9 @@
     "dev": "concurrently -n api,web -c gray,white \"npm run server\" \"vite\"",
     "server": "node --watch server/index.js",
     "build": "vite build",
+    "og": "node scripts/og-images.mjs",
     "lint": "eslint .",
-    "test": "node --test tests/magrook-engine.test.js tests/matutrade-core.test.js tests/matuenglish-core.test.js",
+    "test": "node --test tests/magrook-engine.test.js tests/matutrade-core.test.js tests/matuenglish-core.test.js tests/seo.test.js",
     "test:e2e": "playwright test tests/matutrade-public.spec.js",
     "mt5:setup": "py -3.14 -m venv .venv-mt5 && .venv-mt5\\Scripts\\python.exe -m pip install MetaTrader5",
     "preview": "vite preview"

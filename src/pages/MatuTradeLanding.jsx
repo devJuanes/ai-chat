@@ -1,3 +1,4 @@
+import { SEO_APPS } from '../core/seo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -12,28 +13,7 @@ import { SITE, absoluteUrl } from '../lib/site';
 import { MATUTRADE_RADAR, MATUTRADE_REGISTER } from '../lib/matutradePaths';
 import { hasApp } from '../lib/apps';
 
-const KEYWORDS = [
-  'MatuTrade',
-  'semáforo de trading',
-  'calcular lote forex',
-  'stop loss',
-  'take profit',
-  'gestión de riesgo',
-  'EURUSD',
-  'XAUUSD',
-  'oro',
-  'bitcoin',
-  'MetaTrader 5',
-  'alertas de trading',
-  'diario de trading',
-  'academia de trading',
-  'trading Colombia',
-  'Matubyte',
-].join(', ');
-
-const SEO_TITLE = 'Semáforo, lote y riesgo en forex, oro y cripto';
-const SEO_DESCRIPTION =
-  'MatuTrade es el software de Matubyte para leer forex, oro, índices, cripto y acciones. Semáforo con reglas públicas, planificador de lote y stop, alertas y diario. No es broker.';
+const SEO_DESCRIPTION = SEO_APPS.matutrade.description;
 
 const FAQ = [
   {
@@ -277,12 +257,7 @@ export default function MatuTradeLanding() {
   return (
     <MarketingShell variant="matutrade">
       <SeoHead
-        title={SEO_TITLE}
-        brand="MatuTrade"
-        description={SEO_DESCRIPTION}
         path="/matutrade"
-        keywords={KEYWORDS}
-        imageAlt="MatuTrade: semáforo, lote y riesgo para leer el mercado"
         jsonLd={jsonLd}
       />
 

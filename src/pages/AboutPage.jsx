@@ -11,8 +11,6 @@ export default function AboutPage() {
   return (
     <MarketingShell>
       <SeoHead
-        title={`Acerca de ${SITE.companyName} · creadores de Matu AI`}
-        description={`${SITE.companyName} (${SITE.companyShort}) desarrolla Matu AI: chat con modelos propios para negocio, diseño, comercio y agentes. Colombia · ${SITE.domain}`}
         path="/acerca"
         jsonLd={graphLd(
           buildOrganizationLd(),

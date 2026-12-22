@@ -17,9 +17,6 @@ import {
 } from '../lib/magrookPaths';
 import { hasApp } from '../lib/apps';
 
-const KEYWORDS =
-  'MaGrook, pronósticos deportivos, fútbol, NBA, picks, probabilidad, Matubyte, Colombia';
-
 const FAQ = [
   {
     q: '¿Qué es MaGrook?',
@@ -310,12 +307,7 @@ export default function MagrookLanding() {
   return (
     <MarketingShell variant="magrook">
       <SeoHead
-        title="Lee el partido"
-        brand="MaGrook"
-        description="MaGrook es el software de pronósticos deportivos de Matubyte: tablero del día, pick y porcentaje. Sin vender certeza."
         path="/magrook"
-        keywords={KEYWORDS}
-        imageAlt="MaGrook: pronósticos deportivos"
         jsonLd={jsonLd}
       />
 

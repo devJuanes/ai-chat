@@ -8,6 +8,9 @@ Allow: /privacidad
 Allow: /terminos
 Allow: /login
 Allow: /register
+Allow: /educreator
+Allow: /magrook
+Allow: /matuenglish
 Allow: /matutrade
 Allow: /matutrade/glosario
 Allow: /matutrade/blog
@@ -27,5 +30,4 @@ Disallow: /s/
 Disallow: /conectar-sizor
 Disallow: /api/
 
-Sitemap: https://matubyte.com/sitemap.xml
-Sitemap: https://matubyte.com/api/matutrade/sitemap.xml
+Sitemap: https://ai.matubyte.com/sitemap.xml

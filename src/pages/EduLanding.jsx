@@ -23,9 +23,6 @@
   import SeoHead, { buildBreadcrumbLd, buildFaqLd, graphLd } from '../components/seo/SeoHead';
   import { SITE, absoluteUrl } from '../lib/site';
 
-  const KEYWORDS =
-    'EduCreator, Aprende con horario, crear cursos con IA, cursos con inteligencia artificial, calendario de estudio, aviso 15 minutos, certificado online, comunidad de aprendizaje, Edu Coins, Matubyte, cursos online Colombia';
-
   const PREVIEW = [
     { name: 'Desarrollo Web', meta: 'Módulo 1 · 2h 30min', pct: 76, tone: '#e7d3b0' },
     { name: 'Marketing Digital', meta: 'Módulo 2 · 1h 45min', pct: 60, tone: '#d5d7ee' },
@@ -540,11 +537,7 @@
     return (
       <MarketingShell variant="edu">
         <SeoHead
-          title="Aprende con horario: crea cursos con IA y certifícate"
-          description={description}
           path="/educreator"
-          keywords={KEYWORDS}
-          imageAlt="EduCreator de Matubyte: Aprende con horario"
           jsonLd={jsonLd}
         />
 
