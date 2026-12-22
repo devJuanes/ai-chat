@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Clock, Lock, Play, RotateCcw, Trophy, Type } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Check, Clock, Lock, Play, Star, Swords, Repeat2, RotateCcw, Trophy, Type } from 'lucide-react';
 import { lessonById } from '../../core/englishCurriculum';
 import { todayGoal } from '../../core/englishDashboard';
-import { buildRoute, lessonBefore } from '../../core/englishRoute';
+import { buildRoute, starsOf } from '../../core/englishRoute';
 import { ENGLISH_NIVEL, englishLessonPath } from '../../lib/englishPaths';
+import { Stars } from './Celebration';
 import { useEnglishProgress } from './useEnglishProgress';
 import { Bar, Button, Modal, Panel, SpeakButton, Spinner } from './ui';
 
 // Curva del camino: desplazamiento horizontal de cada parada, en px.
 const SWAY = [0, 58, 84, 58, 0, -58, -84, -58];
-const ROW = 146;
+const ROW = 158;
 const WIDTH = 340;
 const ACCENTS = [
   { banner: 'bg-en-brand', fill: 'var(--color-en-brand)', edge: 'var(--color-en-brand-edge)' },
@@ -34,10 +35,10 @@ function trail(from, count) {
 }
 
 /** Parada con forma de globo de diálogo: aquí se viene a hablar. */
-function Stop({ title, state, isCurrent, accent, index, onOpen, nodeRef, icon }) {
+function Stop({ title, state, stars = 0, isCurrent, accent, index, onOpen, nodeRef, icon }) {
   const Icon = icon || (state === 'done' ? Check : state === 'locked' ? Lock : Play);
   const { fill, edge } = isCurrent ? CURRENT : state === 'locked' ? LOCKED : accent;
-  const label = { done: 'cerrada', locked: 'bloqueada', open: isCurrent ? 'sigue esta' : 'disponible' }[state];
+  const label = { done: 'cerrada', locked: 'bloqueada', open: isCurrent ? 'sigue esta' : 'disponible' }[state] + (stars ? `, ${stars} de 3 estrellas` : '');
   return (
     <li className="absolute w-[168px] -translate-x-1/2 text-center" style={{ top: index.row * ROW, left: `calc(50% + ${swayOf(index.sway)}px)` }}>
       <button
@@ -57,21 +58,21 @@ function Stop({ title, state, isCurrent, accent, index, onOpen, nodeRef, icon })
           <Icon size={30} strokeWidth={2.75} aria-hidden="true" className={Icon === Play ? 'fill-en-ink' : ''} />
         </span>
       </button>
-      <span aria-hidden="true" className={`mt-4 inline-block rounded-lg bg-en-bg px-2 text-[15px] font-bold leading-tight ${state === 'locked' ? 'text-en-soft' : ''}`}>{title}</span>
+      {state === 'done' && stars ? <span aria-hidden="true" className="mt-3.5 flex justify-center"><Stars value={stars} size={24} className="rounded-full bg-en-bg px-1.5" /></span> : null}
+      <span aria-hidden="true" className={`${state === 'done' && stars ? 'mt-0.5' : 'mt-4'} inline-block rounded-lg bg-en-bg px-2 text-[15px] font-bold leading-tight ${state === 'locked' ? 'text-en-soft' : ''}`}>{title}</span>
     </li>
   );
 }
 
-function LessonModal({ lesson, state, onClose }) {
-  const words = lesson.vocab.length;
+function LessonModal({ lesson, state, stars, current, onClose }) {
+  const words = (lesson.words || lesson.vocab).length;
   if (state === 'locked') {
-    const before = lessonBefore(lesson.id);
     return (
       <Modal title={lesson.title} onClose={onClose}>
         <p className="text-en-soft">{lesson.goal}</p>
         <div className="mt-5 flex items-center gap-3 rounded-2xl bg-en-raised p-4">
           <Lock size={22} className="shrink-0 text-en-soft" aria-hidden="true" />
-          <span>{before.level === lesson.level ? <>Se abre cuando cierres <b>{before.title}</b>.</> : <>Se abre cuando cierres todo <b>{before.level}</b>.</>}</span>
+          <span>{current.level === lesson.level ? <>Vas en <b>{current.title}</b>. Sigue en orden y se abrirá.</> : <>Se abre cuando cierres todo <b>{current.level}</b>.</>}</span>
         </div>
         <Button size="lg" className="mt-6 w-full" onClick={onClose}>Entendido</Button>
       </Modal>
@@ -80,13 +81,14 @@ function LessonModal({ lesson, state, onClose }) {
   return (
     <Modal title={lesson.title} onClose={onClose}>
       <p className="text-en-soft">{lesson.goal}</p>
+      {state === 'done' ? <div className="mt-4 flex items-center gap-3"><Stars value={stars} size={32} /><span className="text-en-soft">{stars === 3 ? 'Sin errores' : 'Repítela sin errores para ganar las 3'}</span></div> : null}
       <div className="mt-5 flex items-center gap-4 rounded-2xl bg-en-bg p-4">
         <SpeakButton text={lesson.listen} />
         <span lang="en" className="text-lg font-medium leading-snug">{lesson.listen}</span>
       </div>
       <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-en-soft">
         <span className="inline-flex items-center gap-2"><Clock size={18} aria-hidden="true" />{lesson.minutes} minutos</span>
-        <span className="inline-flex items-center gap-2"><Type size={18} aria-hidden="true" />{words} palabras</span>
+        <span className="inline-flex items-center gap-2"><Type size={18} aria-hidden="true" />{words} palabras{lesson.kind === 'review' ? ' de repaso' : ''}</span>
       </div>
       <Button to={englishLessonPath(lesson.id)} variant="primary" size="lg" icon={state === 'done' ? RotateCcw : undefined} iconEnd={state === 'done' ? undefined : ArrowRight} className="mt-6 w-full">
         {state === 'done' ? 'Repasar lección' : 'Empezar lección'}
@@ -137,9 +139,26 @@ function Route({ data }) {
   const lesson = route.current;
   const offsets = level.units.map((_, i) => level.units.slice(0, i).reduce((sum, unit) => sum + unit.lessons.length, 0));
 
+  const stars = level.units.flatMap((unit) => unit.lessons).reduce((sum, id) => sum + starsOf(data, id), 0);
+  const [view, setView] = useState({ top: true, current: 'here' });
+  const goTo = (node) => node?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
   // Abre el camino donde vas, no desde el principio.
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: 'center' });
+  }, [selected]);
+
+  // Botones flotantes: volver al inicio y volver a donde vas.
+  useEffect(() => {
+    const main = document.querySelector('main');
+    const check = () => {
+      const box = currentRef.current?.getBoundingClientRect();
+      const area = main.getBoundingClientRect();
+      setView({ top: main.scrollTop < 500, current: !box || (box.bottom > area.top && box.top < area.bottom) ? 'here' : box.top < area.top ? 'up' : 'down' });
+    };
+    check();
+    main.addEventListener('scroll', check, { passive: true });
+    return () => main.removeEventListener('scroll', check);
   }, [selected]);
 
   return (
@@ -148,6 +167,7 @@ function Route({ data }) {
         <h1 className="sr-only">Ruta de estudio</h1>
         <div className="sticky top-0 z-10 -mx-4 bg-en-bg px-4 pb-3 pt-1 sm:mx-0 sm:px-0">
           <LevelTabs levels={route.levels} selected={selected} onSelect={setSelected} />
+          {level.state === 'locked' ? null : <p className="mt-2 flex items-center justify-end gap-1.5 text-[15px] text-en-soft"><Star size={17} className="fill-en-sun text-en-sun" aria-hidden="true" /><span className="tabular-nums">{stars} de {level.total * 3} estrellas en {level.id}</span></p>}
         </div>
         {level.state === 'locked' ? (
           <div className="mt-4 flex items-center gap-3 rounded-2xl bg-en-surface p-4">
@@ -182,6 +202,8 @@ function Route({ data }) {
                       key={id}
                       title={lessonById(id).title}
                       state={route.status[id]}
+                      stars={starsOf(data, id)}
+                      icon={route.status[id] === 'done' || lessonById(id).kind !== 'review' ? undefined : id.includes('-c-') ? Swords : Repeat2}
                       isCurrent={isCurrent}
                       accent={accent}
                       index={{ row: i, sway: offsets[unitIndex] + i }}
@@ -234,7 +256,12 @@ function Route({ data }) {
           <Bar value={level.percent} label={`Avance ${level.id}`} className="mt-5" />
           <Button size="lg" className="mt-6 w-full" onClick={() => setOpened(null)}>Seguir</Button>
         </Modal>
-      ) : opened ? <LessonModal lesson={lessonById(opened)} state={route.status[opened]} onClose={() => setOpened(null)} /> : null}
+      ) : opened ? <LessonModal lesson={lessonById(opened)} state={route.status[opened]} stars={starsOf(data, opened)} current={lesson} onClose={() => setOpened(null)} /> : null}
+
+      <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] right-4 z-10 flex items-center gap-2.5 lg:bottom-6 lg:right-6">
+        {view.current !== 'here' ? <Button variant="primary" icon={view.current === 'up' ? ArrowUp : ArrowDown} className="en-rise" onClick={() => goTo(currentRef.current)}>Ir a donde voy</Button> : null}
+        {view.top ? null : <Button className="en-rise !size-13 !rounded-full !px-0" aria-label="Subir al inicio" title="Subir al inicio" onClick={() => document.querySelector('main').scrollTo({ top: 0, behavior: 'smooth' })}><ArrowUp size={24} strokeWidth={2.75} aria-hidden="true" /></Button>}
+      </div>
     </div>
   );
 }

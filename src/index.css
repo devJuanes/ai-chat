@@ -631,6 +631,36 @@
 .en-shake { animation: en-shake 140ms ease 2; }
 @keyframes en-sheet { from { transform: translateY(24px); opacity: 0; } }
 .en-sheet[open] { animation: en-sheet 180ms ease-out; }
+@keyframes en-slide { from { transform: translateX(-100%); } }
+@keyframes en-fade { from { opacity: 0; } }
+.en-drawer[open] { animation: en-slide 300ms cubic-bezier(0.22, 1, 0.36, 1); transition: transform 240ms cubic-bezier(0.5, 0, 0.75, 0); }
+.en-drawer::backdrop { background: rgba(6, 14, 24, 0.72); animation: en-fade 240ms ease-out; transition: opacity 240ms ease-in; }
+.en-drawer[data-closing] { transform: translateX(-100%); }
+.en-drawer[data-closing]::backdrop { opacity: 0; }
+@keyframes en-pop { 0% { transform: scale(0); } 65% { transform: scale(1.25); } }
+.en-pop { animation: en-pop 420ms ease-out backwards; }
+@keyframes en-rise { from { transform: translateY(16px); opacity: 0; } }
+.en-rise { animation: en-rise 320ms ease-out backwards; }
+@keyframes en-fall { from { transform: translateY(-12vh) rotate(0); } to { transform: translateY(110vh) rotate(var(--en-spin, 540deg)); } }
+.en-confetti { animation: en-fall linear forwards; }
+@keyframes en-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.en-draw { stroke-dasharray: 1; animation: en-draw 260ms ease-out; }
+@keyframes en-page { from { transform: perspective(1600px) rotateY(var(--en-turn, 70deg)); opacity: 0.35; } }
+.en-page { animation: en-page 380ms ease-out; }
+/* Lori, la mascota */
+.lori-wing, .lori-eyes, .lori-jaw { transform-box: fill-box; }
+@keyframes lori-bob { 50% { transform: translateY(-3px); } }
+@keyframes lori-hop { 30% { transform: translateY(-12px); } 60% { transform: translateY(0); } }
+@keyframes lori-flap { 50% { rotate: var(--flap); } }
+@keyframes lori-talk { 50% { transform: translateY(5px); } }
+@keyframes lori-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+.lori-still * { animation: none !important; }
+.lori-all { animation: lori-bob 3s ease-in-out infinite; }
+.lori-cheer .lori-all { animation: lori-hop 900ms ease-in-out infinite; }
+.lori-cheer .lori-wing, .lori-wave .lori-wing-r { animation: lori-flap 450ms ease-in-out infinite; }
+.lori-talk .lori-jaw { animation: lori-talk 260ms ease-in-out infinite; }
+.lori-eyes { transform-origin: center; animation: lori-blink 4.5s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .en-shake, .en-sheet[open] { animation: none; }
+  .en-shake, .en-sheet[open], .en-drawer[open], .en-pop, .en-rise, .en-draw, .en-page, .lori * { animation: none !important; }
+  .en-confetti { display: none; }
 }

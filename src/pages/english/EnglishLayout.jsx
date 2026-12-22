@@ -1,17 +1,18 @@
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
-import {
-  AudioLines, BookOpen, CircleHelp, ClipboardCheck, Compass, Flame, Headphones,
-  Info, LayoutDashboard, LogOut, MessagesSquare, Settings,
-} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AudioLines, Compass, Flame, Headphones, LayoutDashboard, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import BrandLogo from '../../components/BrandLogo';
 import { applyPageTitle } from '../../lib/pageTitle';
 import { streakInfo, todayGoal } from '../../core/englishDashboard';
+import { STUDY_BRAND } from '../../core/courses';
 import {
-  ENGLISH_ACERCA, ENGLISH_AJUSTES, ENGLISH_AYUDA, ENGLISH_HABLAR,
-  ENGLISH_HOY, ENGLISH_LOGIN, ENGLISH_NIVEL, ENGLISH_REPASO, ENGLISH_RUTA, ENGLISH_TUTOR,
+  ENGLISH_ACERCA, ENGLISH_AJUSTES, ENGLISH_AYUDA, ENGLISH_CHAT, ENGLISH_CURSOS, ENGLISH_HABLAR, ENGLISH_HISTORIAS, ENGLISH_NINOS,
+  ENGLISH_HOY, ENGLISH_LLAMADA, ENGLISH_LOGIN, ENGLISH_NIVEL, ENGLISH_PERFIL, ENGLISH_REPASO, ENGLISH_RUTA, ENGLISH_TUTOR, isFocusPath,
 } from '../../lib/englishPaths';
+import { Drawer } from './Drawer';
+import { Avatar } from './Friends';
+import { setSpeechToken } from './speech';
 import { useEnglishProgress } from './useEnglishProgress';
 import { Bar, Button, Modal, Notice, Spinner, WeekDots } from './ui';
 
@@ -20,25 +21,21 @@ const NAV = [
   { to: ENGLISH_RUTA, label: 'Estudiar', icon: Compass },
   { to: ENGLISH_REPASO, label: 'Practicar', icon: Headphones },
   { to: ENGLISH_HABLAR, label: 'Hablar', icon: AudioLines },
-  { to: ENGLISH_TUTOR, label: 'Tutor', icon: MessagesSquare },
+  { to: ENGLISH_CHAT, label: 'Chat', icon: MessageCircle },
 ];
-const MENU = [
-  { to: ENGLISH_NIVEL, label: 'Prueba de nivel', icon: ClipboardCheck },
-  { to: ENGLISH_AJUSTES, label: 'Ajustes', icon: Settings },
-  { to: ENGLISH_AYUDA, label: 'Ayuda', icon: CircleHelp },
-  { to: ENGLISH_ACERCA, label: 'Acerca de', icon: Info },
-];
-const POPOVER = 'absolute right-0 top-13 z-30 rounded-2xl border border-en-line bg-en-surface shadow-[0_16px_40px_rgba(0,0,0,0.4)]';
-const MENU_ROW = 'flex h-11 w-full items-center gap-3 rounded-lg px-3 font-medium text-en-text no-underline outline-none transition-colors hover:bg-en-raised focus-visible:ring-3 focus-visible:ring-en-text';
+const TITLES = {
+  [ENGLISH_CURSOS]: 'Cursos', [ENGLISH_NIVEL]: 'Prueba de nivel', [ENGLISH_AJUSTES]: 'Ajustes', [ENGLISH_AYUDA]: 'Ayuda', [ENGLISH_ACERCA]: 'Acerca de',
+  [ENGLISH_PERFIL]: 'Mi perfil', [ENGLISH_TUTOR]: 'Tutor', [ENGLISH_LLAMADA]: 'Llamada con Lori',
+};
 
 function Guide({ onClose, onStart, initial }) {
   return (
-    <Modal title={initial ? 'Te damos la bienvenida' : 'Cómo funciona MatuEnglish'} onClose={onClose}>
+    <Modal title={initial ? 'Te damos la bienvenida' : `Cómo funciona ${STUDY_BRAND}`} onClose={onClose}>
       <ul className="mt-4 grid gap-4">
         {[
-          [Compass, 'Estudia en orden', 'Cada lección abre la siguiente. Cierras A1 y se abre A2.'],
-          [Headphones, 'Practica jugando', 'Desliza, arma parejas y escucha las palabras que ya viste.'],
-          [AudioLines, 'Habla', 'Escucha la frase, dila y mira qué se entendió.'],
+          [Compass, 'Estudia en orden', 'Cada lección abre la siguiente. Sin errores ganas tres estrellas.'],
+          [Headphones, 'Practica jugando', 'Juegos, mini historias y una sección para niños.'],
+          [AudioLines, 'Habla', 'Llama a Lori, conversa en inglés y mira tus correcciones.'],
         ].map(([Icon, title, text]) => (
           <li key={title} className="flex gap-3.5">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-en-raised text-en-sun"><Icon size={21} aria-hidden="true" /></span>
@@ -83,33 +80,16 @@ function Shell({ auth }) {
   const [streakOpen, setStreakOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideSeen, setGuideSeen] = useState(() => Boolean(sessionStorage.getItem(guideKey)));
-  // El menú abierto queda atado a la ruta: al navegar se cierra solo.
-  const [menu, setMenu] = useState({ name: '', path: '' });
-  const openMenu = menu.path === location.pathname ? menu.name : '';
-  const toggle = (name) => setMenu({ name: openMenu === name ? '' : name, path: location.pathname });
+  const [drawer, setDrawer] = useState(false);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   const mainRef = useRef(null);
-  const actionsRef = useRef(null);
 
   useEffect(() => {
-    const section = [...NAV, ...MENU].find((item) => item.to === location.pathname)?.label;
-    applyPageTitle(section || (location.pathname.includes('/leccion/') ? 'Lección' : ''), 'MatuEnglish');
-    mainRef.current?.scrollTo(0, 0);
+    const section = NAV.find((item) => item.to === location.pathname)?.label || TITLES[location.pathname];
+    applyPageTitle(section || (location.pathname.includes('/leccion/') ? 'Lección' : location.pathname.startsWith(ENGLISH_HISTORIAS) ? 'Mini historias' : location.pathname.startsWith(ENGLISH_NINOS) ? 'Para niños' : ''), STUDY_BRAND);
+    // La ruta se ubica sola en la lección actual.
+    if (location.pathname !== ENGLISH_RUTA) mainRef.current?.scrollTo(0, 0);
   }, [location.pathname]);
-
-  useEffect(() => {
-    if (!openMenu) return undefined;
-    const close = (event) => {
-      if (event.type === 'keydown' ? event.key === 'Escape' : !actionsRef.current?.contains(event.target)) {
-        setMenu({ name: '', path: '' });
-      }
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', close);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', close);
-    };
-  }, [openMenu]);
 
   const initial = Boolean(data) && !data.onboarding?.completed;
   const showGuide = guideOpen || (initial && !guideSeen && location.pathname !== ENGLISH_NIVEL && !location.pathname.includes('/leccion/'));
@@ -118,19 +98,20 @@ function Shell({ auth }) {
     setGuideSeen(true);
     setGuideOpen(false);
   };
-  const name = String(auth.user.name || auth.user.email?.split('@')[0] || 'Tú').split(/\s+/).slice(0, 2).join(' ');
+  const name = String(data?.profile?.name || auth.user.name || auth.user.email?.split('@')[0] || 'Tú').split(/\s+/).slice(0, 2).join(' ');
   const { days } = streakInfo(data || {});
   // Lecciones y rondas ocupan toda la pantalla, sin menús que distraigan.
-  const focus = location.pathname.includes('/leccion/') || new URLSearchParams(location.search).has('modo');
-  const letter = name.slice(0, 1).toUpperCase();
+  const focus = isFocusPath(location.pathname, location.search);
+  const wide = /\/(historias|ninos)\//.test(location.pathname);
 
   return (
     <div className="flex h-dvh flex-col bg-en-bg font-en text-base text-en-text">
       {focus ? null : <header className="relative z-20 shrink-0 bg-en-deep">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-4 sm:px-6">
+          <button type="button" onClick={() => setDrawer(true)} aria-haspopup="dialog" aria-expanded={drawer} aria-label="Abrir menú y perfil" className="rounded-full outline-none ring-2 ring-en-raised transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-en-text active:scale-95"><Avatar profile={data?.profile} size={44} /></button>
           <NavLink to={ENGLISH_HOY} className="flex items-center gap-2 text-en-text no-underline">
             <BrandLogo size={32} decorative />
-            <span className="text-lg font-bold tracking-[-0.02em]">MatuEnglish</span>
+            <span className="text-lg font-bold tracking-[-0.02em]">{STUDY_BRAND}</span>
           </NavLink>
           <nav aria-label="Navegación principal" className="mx-auto hidden h-full items-center gap-1 lg:flex">
             {NAV.map(({ to, label, icon: Icon }) => (
@@ -146,7 +127,7 @@ function Shell({ auth }) {
               </NavLink>
             ))}
           </nav>
-          <div ref={actionsRef} className="ml-auto flex items-center gap-2 lg:ml-0">
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
             <button
               type="button"
               disabled={!data}
@@ -158,38 +139,12 @@ function Shell({ auth }) {
               <Flame size={23} aria-hidden="true" className={days ? 'fill-en-sun text-en-brand' : 'text-en-soft'} />
               {data ? days : '–'}
             </button>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggle('user')}
-                aria-expanded={openMenu === 'user'}
-                aria-label="Menú de cuenta"
-                className="grid size-11 place-items-center rounded-xl bg-en-sun text-[17px] font-bold text-en-ink outline-none transition-colors hover:bg-[#ffc83d] focus-visible:ring-3 focus-visible:ring-en-text"
-              >{letter}</button>
-              {openMenu === 'user' ? (
-                <div className={`${POPOVER} w-[270px] p-2`}>
-                  <div className="mb-2 border-b border-en-line px-3 pb-3 pt-2">
-                    <b className="block truncate font-bold">{name}</b>
-                    <span className="block truncate text-sm text-en-soft">{auth.user.email}</span>
-                  </div>
-                  {MENU.map(({ to, label, icon: Icon }) => (
-                    <NavLink key={to} to={to} className={MENU_ROW}><Icon size={18} className="text-en-soft" aria-hidden="true" />{label}</NavLink>
-                  ))}
-                  <button type="button" className={MENU_ROW} onClick={() => { toggle('user'); setGuideOpen(true); }}>
-                    <BookOpen size={18} className="text-en-soft" aria-hidden="true" />Cómo funciona
-                  </button>
-                  <button type="button" className={`${MENU_ROW} mt-2 text-en-bad`} onClick={() => auth.signOut({ redirectTo: ENGLISH_LOGIN })}>
-                    <LogOut size={18} aria-hidden="true" />Cerrar sesión
-                  </button>
-                </div>
-              ) : null}
-            </div>
           </div>
         </div>
       </header>}
 
       <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className={focus ? 'mx-auto flex min-h-full max-w-2xl flex-col px-4 pt-4 sm:px-6 sm:pt-6' : 'mx-auto max-w-[1200px] px-4 pb-14 pt-6 sm:px-6 sm:pt-8'}>
+        <div className={focus ? `mx-auto flex min-h-full flex-col px-4 pt-4 sm:px-6 sm:pt-6 ${wide ? 'max-w-5xl' : 'max-w-2xl'}` : 'mx-auto max-w-[1200px] px-4 pb-14 pt-6 sm:px-6 sm:pt-8'}>
           {error && !data ? (
             <div className="mb-6">
               <Notice action={<Button size="sm" onClick={() => reload().catch(() => {})}>Reintentar</Button>}>{error}</Notice>
@@ -211,6 +166,7 @@ function Shell({ auth }) {
           </NavLink>
         ))}
       </nav>}
+      {drawer ? <Drawer profile={data?.profile} name={name} email={auth.user.email} level={data?.level || 'A1'} days={days} xp={data?.xp || 0} onClose={closeDrawer} onGuide={() => setGuideOpen(true)} onSignOut={() => auth.signOut({ redirectTo: ENGLISH_LOGIN })} /> : null}
       {streakOpen && data ? <StreakModal data={data} onClose={() => setStreakOpen(false)} /> : null}
       {showGuide ? <Guide onClose={closeGuide} onStart={() => { closeGuide(); navigate(ENGLISH_NIVEL); }} initial={initial} /> : null}
     </div>
@@ -224,5 +180,6 @@ export default function EnglishLayout() {
   if (!auth.user?.id || !auth.getToken()) {
     return <Navigate to={ENGLISH_LOGIN} replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
+  setSpeechToken(auth.getToken());
   return <Shell key={auth.user.id} auth={auth} />;
 }

@@ -15,13 +15,13 @@ const SEO_DESCRIPTION =
   'MatuEnglish es la app de Matubyte para aprender inglés. Prueba de nivel, lecciones de A1 a B2, repaso, práctica oral y tutor en español. Para hispanohablantes en Colombia.';
 
 const FAQ = [
-  { q: '¿Qué es MatuEnglish?', a: 'Es la app de Matubyte para aprender inglés. Haces una prueba de nivel, sigues lecciones cortas, repasas vocabulario, practicas voz y preguntas al tutor. Las explicaciones van en español.' },
+  { q: '¿Qué es MatuEnglish?', a: 'Es la app de Matubyte para aprender inglés. Haces una prueba de nivel, sigues lecciones cortas, practicas con juegos, lees mini historias y conversas en inglés. También hay una sección para niños. Las explicaciones van en español.' },
   { q: '¿Qué voy a aprender?', a: 'De A1 a B2. En A1: presentarte, familia, trabajo, rutina, hora, casa, ciudad, restaurante, compras, salud, clima y planes. En A2: contar el pasado, viajar, comparar, dar consejos, hacer planes y hablar de tu experiencia. En B1: opinar, entrevistas de trabajo, condiciones, reclamos y negociar. En B2: correos formales, debatir, presentar, liderar y contar historias. Cada lección trae vocabulario, una regla, audio y un quiz.' },
   { q: '¿Qué voy a hablar?', a: 'Frases de uso real: presentarte, pedir en un café, preguntar una ruta, decir cómo te sientes, dar una opinión, hablar de trabajo, escribir un correo y defender una idea con matices.' },
   { q: '¿Para quién es?', a: 'Para quien empieza de cero y para quien ya entiende algo pero no habla con soltura. El recorrido va de A1 a B2.' },
   { q: '¿Necesito otra cuenta?', a: 'La cuenta es la misma de Matubyte, pero MatuEnglish tiene su propio registro. Si ya tienes cuenta en otra app, activas MatuEnglish con ese correo y esa contraseña. No se crea una cuenta duplicada. Si solo tienes inglés, no entras a MatuTrade ni a las otras apps hasta registrarte ahí.' },
   { q: '¿Es un título oficial?', a: 'No. El avance y el cierre de nivel son internos de la app. No reemplazan un examen ni un certificado de una institución.' },
-  { q: '¿Cómo practico la pronunciación?', a: 'La app lee el modelo con la voz del navegador. En Chrome puedes hablar y comparar lo que se entendió. No es una calificación oficial.' },
+  { q: '¿Cómo practico la pronunciación?', a: 'Escuchas la frase, la dices y ves qué se entendió. En Chrome, Edge o Safari puedes hablar; en otros navegadores, escribes. No es una calificación oficial.' },
   { q: '¿Qué hace el tutor?', a: 'Corrige frases, explica el error en español y propone una práctica corta. No reemplaza a un profesor.' },
   { q: '¿Mis datos son míos?', a: 'Sí. En Ajustes puedes exportar o borrar tu progreso. El tratamiento sigue la Ley 1581 de 2012.' },
 ];
@@ -142,7 +142,7 @@ export default function MatuEnglishLanding() {
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
             ['01', 'Te ubicamos', 'Ocho preguntas. Quedas en A1, A2, B1 o B2. No hay ranking ni porcentaje inventado.'],
-            ['02', 'Estudias corto', 'Vocabulario, una regla, audio y un quiz. Si no llegas a 70%, repites.'],
+            ['02', 'Estudias corto', 'Vocabulario, una regla, audio y un quiz. Ganas hasta tres estrellas por lección.'],
             ['03', 'Hablas', 'Oyes el modelo, dices la frase y, si quieres, el tutor corrige lo que escribiste.'],
           ].map(([n, t, d]) => (
             <article key={n} className="en-card">
@@ -157,7 +157,7 @@ export default function MatuEnglishLanding() {
       <section id="aprender" className="bg-[#102033] px-5 py-16 md:px-10 lg:px-14">
         <p className="mono mb-3 tracking-[0.16em] text-[#ffb703]">Qué vas a aprender</p>
         <h2 className="display m-0 text-[clamp(32px,5vw,52px)] !leading-[0.9]">De A1 a B2, lección por lección.</h2>
-        <p className="mt-4 max-w-2xl font-semibold text-[rgba(247,241,230,0.85)]">Hoy hay {LESSONS.length} lecciones. Cada una dura unos 10 minutos: vocabulario, una regla, audio, quiz y una frase para decir en voz alta.</p>
+        <p className="mt-4 max-w-2xl font-semibold text-[rgba(247,241,230,0.85)]">Hoy hay {LESSONS.length} lecciones. Las nuevas traen vocabulario, una regla, audio, un quiz y una frase para decir en voz alta. Al cerrar cada unidad hay un repaso.</p>
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {LEVELS.map((level) => (
             <article key={level.id} className="en-card" style={{ background: '#173049', color: '#f7f1e6' }}>

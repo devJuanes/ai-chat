@@ -1,13 +1,18 @@
-import { completeUpstreamChat } from '../upstream.js';
 import {
   completeLesson,
   deleteProgress,
   exportProgress,
   getProgress,
+  saveCall,
+  saveExtra,
+  saveProfile,
   savePlacement,
   savePractice,
   saveStart,
 } from './progress.js';
+import { askEnglishAi, callTurn } from './call.js';
+import { clearChat, readChat, sendChat } from './chat.js';
+import { englishVoice } from './voice.js';
 
 function fail(res, err, fallback) {
   const status = err?.status || 500;
@@ -41,6 +46,32 @@ export function registerEnglishRoutes(app, { authMiddleware, ensureWorkspace }) 
   }));
   app.post('/api/matuenglish/practice', ...authed(async (req, res, profile) => {
     res.json(await savePractice(profile.id, req.body || {}));
+  }));
+  app.post('/api/matuenglish/extra', ...authed(async (req, res, profile) => {
+    res.json(await saveExtra(profile.id, req.body || {}));
+  }));
+  app.get('/api/matuenglish/voice', ...authed(async (req, res, profile) => {
+    const audio = await englishVoice(profile.id, req.query);
+    res.set({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=31536000, immutable' }).send(audio);
+  }));
+  app.post('/api/matuenglish/call', ...authed(async (req, res, profile) => {
+    const { level } = await getProgress(profile.id);
+    res.json(await callTurn({ level, name: String(req.user?.name || '').split(/\s+/)[0], body: req.body || {} }));
+  }));
+  app.post('/api/matuenglish/call/end', ...authed(async (req, res, profile) => {
+    res.json(await saveCall(profile.id, req.body || {}));
+  }));
+  app.get('/api/matuenglish/chat', ...authed(async (_req, res, profile) => {
+    res.json({ messages: await readChat(profile.id) });
+  }));
+  app.post('/api/matuenglish/chat', ...authed(async (req, res, profile) => {
+    res.json(await sendChat({ userId: profile.id, name: String(req.user?.name || '').split(/\s+/)[0], body: req.body || {} }));
+  }));
+  app.post('/api/matuenglish/chat/clear', ...authed(async (_req, res, profile) => {
+    res.json(await clearChat(profile.id));
+  }));
+  app.post('/api/matuenglish/profile', ...authed(async (req, res, profile) => {
+    res.json(await saveProfile(profile.id, req.body || {}));
   }));
   app.get('/api/matuenglish/export', ...authed(async (_req, res, profile) => {
     res.json(await exportProgress(profile.id));
@@ -77,7 +108,7 @@ export function registerEnglishRoutes(app, { authMiddleware, ensureWorkspace }) 
         .map((item) => ({ role: item.role, content: String(item.content).slice(0, 800) })),
       { role: 'user', content: message },
     ];
-    const text = await completeUpstreamChat({ system, messages, maxTokens: 400 });
+    const text = await askEnglishAi({ system, messages, maxTokens: 400 });
     res.json({ reply: String(text || '').trim() || 'No pude responder ahora. Intenta de nuevo.' });
   }));
 }

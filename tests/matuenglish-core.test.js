@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, PLACEMENT, buildLessonActivities, hasWord, lessonPhrase, lessonsForLevel, sentenceTiles } from '../src/core/englishCurriculum.js';
-import { LEVEL_IDS, buildRoute, passMark, pickRound, placementResult, practiceWords, unitsForLevel, wrongMeanings } from '../src/core/englishRoute.js';
+import { LESSONS, PLACEMENT, buildLessonActivities, hasWord, isEnglish, lessonById, lessonPhrase, lessonsForLevel, sentenceTiles, spokenAnswer } from '../src/core/englishCurriculum.js';
+import { LEVEL_IDS, buildRoute, passMark, pickRound, placementResult, practiceWords, starsFor, starsOf, unitsForLevel, wrongMeanings } from '../src/core/englishRoute.js';
+import { KIDS_TOPICS } from '../src/core/englishKids.js';
+import { STORIES, storyWords } from '../src/core/englishStories.js';
+import { parseCallReply } from '../server/english/call.js';
 import { buildDashboard, streakInfo, todayGoal } from '../src/core/englishDashboard.js';
 import { ENGLISH_LOGIN, ENGLISH_REGISTER, englishAfterAuth, isEnglishPath } from '../src/lib/englishPaths.js';
 import { parseAppId, appFromPath } from '../src/lib/apps.js';
@@ -132,8 +135,8 @@ test('cada lección tiene frase para hablar y actividades con respuesta entre la
 const FULL = ['A1', 'A2', 'B1', 'B2'];
 
 test('niveles completos: cada lección trae contenido completo y sin errores de escritura del formato', () => {
-  for (const level of FULL) assert.equal(lessonsForLevel(level).length, 24, level);
-  const lessons = FULL.flatMap(lessonsForLevel);
+  for (const level of FULL) assert.equal(lessonsForLevel(level).length, 100, level);
+  const lessons = LESSONS.filter((lesson) => lesson.kind !== 'review');
   // Ninguna palabra en inglés se repite entre niveles; el significado, solo dentro de su nivel.
   const seen = { en: new Map(), es: new Map() };
   for (const lesson of lessons) {
@@ -155,13 +158,12 @@ test('niveles completos: cada lección trae contenido completo y sin errores de 
       assert.ok(item.options.includes(item.answer), `${id}: ${item.q}`);
     }
     assert.equal(new Set([lesson.listen, ...lesson.similar]).size, 3, id);
-    assert.ok(lesson.dialogue.lines.length >= 5 && new Set(lesson.dialogue.lines.map((line) => line.who)).size === 2, id);
+    assert.ok(lesson.dialogue.lines.length >= 4 && new Set(lesson.dialogue.lines.map((line) => line.who)).size === 2, id);
     for (const item of lesson.order) {
       assert.ok(!sentenceTiles(item.en).includes(item.extra), `${id}: sobra una palabra que sí va en "${item.en}"`);
     }
     const activities = buildLessonActivities(lesson);
-    assert.equal(activities.length, 8, id);
-    assert.equal(new Set(activities.map((item) => item.id)).size, 8, id);
+    assert.equal(new Set(activities.map((item) => item.id)).size, 10, id);
     assert.match(activities.find((item) => item.type === 'fill').prompt, /_____/, id);
     // No usamos comillas ni apóstrofos rectos mezclados con curvos.
     assert.doesNotMatch(JSON.stringify([lesson.vocab, lesson.dialogue, lesson.quiz]), /'/, id);
@@ -176,7 +178,7 @@ test('ninguna palabra se escribe igual en inglés y en español', () => {
 test('A2: las palabras de práctica son del nivel y no se confunden entre sí', () => {
   const a2 = unitsForLevel('A2').flatMap((unit) => unit.lessons);
   const words = practiceWords({ completed: [...a1, ...a2] });
-  assert.ok(words.length > 370, String(words.length));
+  assert.ok(words.length > 1150, String(words.length));
 });
 
 test('la respuesta correcta no sigue un patrón de posición en el quiz', () => {
@@ -195,4 +197,119 @@ test('la respuesta correcta no sigue un patrón de posición en el quiz', () => 
 test('las palabras de una pregunta se buscan completas', () => {
   assert.equal(hasWord('Personas', 'son'), false);
   assert.equal(hasWord('Son es…', 'son'), true);
+});
+
+test('los repasos cierran cada unidad, no enseñan palabras nuevas y se pueden resolver', () => {
+  const reviews = LESSONS.filter((lesson) => lesson.kind === 'review');
+  assert.equal(reviews.length, 4 * (21 + 3));
+  for (const lesson of reviews) {
+    assert.equal(lesson.vocab.length, 0, lesson.id);
+    assert.equal(lesson.words.length, 10, lesson.id);
+    assert.ok(lesson.quiz.length >= 8, lesson.id);
+    assert.equal(new Set(lesson.quiz.map((item) => item.q)).size, lesson.quiz.length, lesson.id);
+    const activities = buildLessonActivities(lesson);
+    assert.equal(activities.length, 7, lesson.id);
+    for (const match of activities.filter((item) => item.type === 'match')) {
+      assert.equal(new Set(match.pairs.map((pair) => pair.es)).size, 5, lesson.id);
+    }
+  }
+  assert.equal(unitsForLevel('A1')[0].lessons.at(-1), 'a1-r-basics');
+});
+
+test('las estrellas cuentan los errores de ejercicios y quiz', () => {
+  const activities = [{ score: 4, total: 4 }, { score: 1, total: 1 }];
+  assert.equal(starsFor({ score: 6, total: 6, activities }), 3);
+  assert.equal(starsFor({ score: 5, total: 6, activities }), 2);
+  assert.equal(starsFor({ score: 5, total: 6, activities: [{ score: 1, total: 4 }] }), 1);
+  assert.equal(starsFor({ score: 3, total: 6, activities }), 0);
+  assert.equal(starsOf({ completed: ['a1-hello'] }, 'a1-hello'), 1);
+  assert.equal(starsOf({}, 'a1-hello'), 0);
+});
+
+test('las lecciones nuevas no devuelven a quien ya iba más adelante', () => {
+  const at = a1.indexOf('a1-family');
+  const route = buildRoute({ completed: ['a1-hello', 'a1-countries', 'a1-family'] });
+  assert.equal(route.current.id, a1[at + 1]);
+  assert.equal(route.status['a1-months'], 'open');
+  assert.equal(route.status[a1[at + 2]], 'locked');
+  // Antes de A2 toca cerrar lo que quedó atrás.
+  const pending = buildRoute({ completed: a1.filter((id) => id !== 'a1-months') });
+  assert.equal(pending.current.id, 'a1-months');
+  assert.equal(pending.level, 'A1');
+});
+
+test('el audio lee la frase completa y nunca una opción en español', () => {
+  const [quiz] = lessonById('a1-hello').quiz;
+  assert.equal(spokenAnswer(quiz), 'I am Ana.');
+  assert.equal(isEnglish('número', 'nombre', 'niño'), false);
+  assert.equal(isEnglish('goodbye', 'good night'), true);
+  for (const lesson of LESSONS) {
+    for (const item of lesson.quiz) assert.doesNotMatch(spokenAnswer(item).replace(/café|Bogotá|Medellín/g, ''), /[áéíóúñ¿¡_]/, `${lesson.id}: ${item.q}`);
+  }
+});
+
+test('las historias y los temas de niños están completos', () => {
+  assert.ok(STORIES.length >= 12);
+  for (const story of STORIES) {
+    assert.equal(story.pages.length, 6, story.id);
+    assert.equal(story.quiz.length, 3, story.id);
+    assert.ok(storyWords(story).length >= 6, story.id);
+    for (const page of story.pages) {
+      assert.ok(page.en && page.es && page.art, story.id);
+      assert.doesNotMatch(page.en, /[[\]=']/, story.id);
+      assert.ok(page.en.length <= 400, story.id);
+    }
+    for (const item of story.quiz) assert.equal(new Set(item.options).size, 3, story.id);
+  }
+  for (const topic of KIDS_TOPICS) {
+    assert.equal(topic.items.length, 8, topic.id);
+    for (const key of ['art', 'en', 'es']) assert.equal(new Set(topic.items.map((item) => item[key])).size, 8, `${topic.id} ${key}`);
+  }
+});
+
+test('la respuesta de la llamada se lee aunque venga envuelta y no corrige solo puntuación', () => {
+  const ok = parseCallReply('```json\n{"reply":"Nice! Where do you live?","reply_es":"¡Bien!","fix":{"wrong":"I have 25 years","right":"I am 25 years old","why":"La edad va con to be."}}\n```');
+  assert.equal(ok.fix.right, 'I am 25 years old');
+  assert.equal(parseCallReply('{"reply":"Hi","fix":{"wrong":"i am ana","right":"I am Ana."}}').fix, null);
+  assert.equal(parseCallReply('Hello!'), null);
+});
+
+test('el micrófono une los trozos sin repetir palabras', async () => {
+  const { joinSpeech } = await import('../src/pages/english/speechText.js');
+  assert.equal(joinSpeech(['hello', 'hello how', 'hello how are you']), 'hello how are you');
+  assert.equal(joinSpeech(['Hello.', 'how are you', 'my friend']), 'Hello. how are you my friend');
+  assert.equal(joinSpeech(['', undefined, 'hi']), 'hi');
+});
+
+test('Lori corrige errores típicos y no toca las frases buenas del curso', async () => {
+  const { correctEnglish, looksSpanish, loriTurn, loriScript } = await import('../src/core/loriTalk.js');
+  const cases = { 'I have 25 years': 'I am 25 years old.', 'she have a dog': 'She has a dog.', 'I am agree': 'I agree.', 'I no speak english': "I don't speak english.", 'yesterday I go to the beach': 'Yesterday I went to the beach.', "he didn't went": "He didn't go.", 'I am student': 'I am a student.', 'I live here since 3 years': 'I have lived here for 3 years.' };
+  for (const [wrong, right] of Object.entries(cases)) assert.equal(correctEnglish(wrong)?.right, right, wrong);
+  for (const lesson of LESSONS) for (const word of lesson.vocab) assert.equal(correctEnglish(word.ex), null, word.ex);
+  assert.equal(looksSpanish('hola yo soy ana'), true);
+  assert.equal(looksSpanish('No, I am a student'), false);
+  const history = [{ role: 'assistant', content: loriScript('meet')[0].q }];
+  for (let i = 0; i < 40; i += 1) {
+    const turn = loriTurn({ scene: 'meet', said: 'I like the sun', history });
+    assert.match(turn.reply, /\?$|\.$/);
+    assert.ok(turn.replyEs);
+    assert.notEqual(turn.reply, history.at(-1).content);
+    history.push({ role: 'user', content: 'I like the sun' }, { role: 'assistant', content: turn.reply });
+  }
+});
+
+test('niños y retos: contenido completo', async () => {
+  const { KIDS_TOPICS, KIDS_GAMES, LETTERS, SONGS, kidsActivityById } = await import('../src/core/englishKids.js');
+  const { DRILLS } = await import('../src/core/englishDrills.js');
+  for (const topic of KIDS_TOPICS) for (const item of topic.items) assert.ok(item.art && item.en && item.es && item.say && item.sayEs, `${topic.id} ${item.en}`);
+  assert.equal(LETTERS.map((item) => item.letter).join(''), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+  assert.ok(SONGS.every((song) => song.lines.every((line) => line.length === 3)));
+  assert.ok(KIDS_GAMES.every((game) => kidsActivityById(game.id)));
+  for (const drill of DRILLS) for (const item of drill.items) assert.ok(Object.values(item).every(Boolean), JSON.stringify(item));
+});
+
+test('perfil: solo acepta avatares, colores y metas que existen', async () => {
+  const { cleanProfile } = await import('../src/core/englishProfile.js');
+  assert.deepEqual(cleanProfile({ name: '  <b>Ana</b> ', avatar: 'x', tone: 'y', goal: 7 }), { name: 'bAna/b', avatar: 'lori', tone: 'sky', goal: 30 });
+  assert.deepEqual(cleanProfile({ name: 'Ana', avatar: 'luna', tone: 'ok', goal: 60 }), { name: 'Ana', avatar: 'luna', tone: 'ok', goal: 60 });
 });

@@ -1,5 +1,5 @@
 import { LESSONS, lessonById } from './englishCurriculum.js';
-import { DAILY_GOAL, buildRoute } from './englishRoute.js';
+import { DAILY_GOAL, buildRoute, starsOf } from './englishRoute.js';
 
 function asScoreMap(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -89,7 +89,8 @@ export function streakInfo(progress = {}, now = new Date()) {
 /** Puntos de hoy (día de Bogotá) contra la meta diaria. */
 export function todayGoal(progress, now = new Date()) {
   const xp = progress?.today?.day === bogotaDay(now) ? Number(progress.today.xp) || 0 : 0;
-  return { xp, goal: DAILY_GOAL, percent: Math.min(100, Math.round((xp / DAILY_GOAL) * 100)), done: xp >= DAILY_GOAL };
+  const goal = Number(progress?.profile?.goal) || DAILY_GOAL;
+  return { xp, goal, percent: Math.min(100, Math.round((xp / goal) * 100)), done: xp >= goal };
 }
 
 export function buildDashboard(progress = {}) {
@@ -133,10 +134,14 @@ export function buildDashboard(progress = {}) {
   const bestStreak = Math.max(progress.bestStreak || 0, progress.streak || 0);
   const a1 = route.levels[0];
   const half = Math.ceil(LESSONS.length / 2);
+  const stars = completed.reduce((sum, id) => sum + starsOf(progress, id), 0);
   const achievements = [
     { id: 'placed', label: 'Punto de partida', hint: 'Haz la prueba de nivel.', value: progress.placed ? 1 : 0, goal: 1 },
     { id: 'first', label: 'Primera lección', hint: 'Cierra una lección.', value: completed.length, goal: 1 },
     { id: 'streak', label: 'Racha de 3 días', hint: 'Practica 3 días seguidos.', value: bestStreak, goal: 3 },
+    { id: 'stars', label: '30 estrellas', hint: 'Gana 30 estrellas en tus lecciones.', value: stars, goal: 30 },
+    { id: 'stories', label: 'Lector', hint: 'Termina 3 mini historias.', value: Object.keys(progress.stories || {}).length, goal: 3 },
+    { id: 'week', label: 'Racha de 7 días', hint: 'Practica 7 días seguidos.', value: bestStreak, goal: 7 },
     { id: 'half', label: 'Mitad de la ruta', hint: `Cierra ${half} lecciones.`, value: completed.length, goal: half },
     { id: 'a1', label: 'A1 cerrado', hint: 'Cierra todas las lecciones de A1.', value: a1.done, goal: a1.total },
     { id: 'route', label: 'Ruta completa', hint: 'Cierra todas las lecciones.', value: completed.length, goal: LESSONS.length },

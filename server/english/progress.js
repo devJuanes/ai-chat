@@ -1,6 +1,10 @@
 import { getDb, newId } from '../db.js';
 import { lessonById } from '../../src/core/englishCurriculum.js';
-import { LEVEL_IDS, PASS_RATIO, buildRoute, isVocabWord, lessonBefore, placementResult } from '../../src/core/englishRoute.js';
+import { LEVEL_IDS, PASS_RATIO, buildRoute, isVocabWord, placementResult, starsFor } from '../../src/core/englishRoute.js';
+import { storyById } from '../../src/core/englishStories.js';
+import { kidsActivityById } from '../../src/core/englishKids.js';
+import { drillById } from '../../src/core/englishDrills.js';
+import { cleanProfile } from '../../src/core/englishProfile.js';
 import { bogotaDay, buildDashboard } from '../../src/core/englishDashboard.js';
 
 function fail(message, status = 400) {
@@ -10,7 +14,7 @@ function fail(message, status = 400) {
 }
 
 function asList(value) {
-  if (Array.isArray(value)) return value.map((item) => String(item)).filter(Boolean).slice(0, 200);
+  if (Array.isArray(value)) return value.map((item) => String(item)).filter(Boolean).slice(0, 2000);
   if (value && typeof value === 'object' && Array.isArray(value.__matu_list)) {
     return asList(value.__matu_list);
   }
@@ -63,9 +67,16 @@ function normalize(raw) {
       total,
       attempts: Math.max(0, Number(value.attempts) || 0),
       passed: Boolean(value.passed),
+      stars: Math.max(0, Math.min(3, Math.floor(Number(value.stars) || 0))),
     };
   }
+  const starMap = (raw, exists) => Object.fromEntries(Object.entries(raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {})
+    .filter(([id]) => exists(id)).map(([id, stars]) => [id, Math.max(0, Math.min(3, Math.floor(Number(stars) || 0)))]));
   return {
+    stories: starMap(src.stories, storyById),
+    kids: starMap(src.kids, kidsActivityById),
+    drills: starMap(src.drills, drillById),
+    profile: cleanProfile(src.profile),
     level: buildRoute({ completed, startLevel }).level,
     startLevel,
     testLevel,
@@ -113,9 +124,9 @@ async function readLessonScores(userId) {
   try {
     const { data, error } = await getDb()
       .from('matuenglish_lesson_scores')
-      .select('lesson_id, best_score, quiz_total, attempts, passed')
+      .select('lesson_id, best_score, quiz_total, attempts, passed, stars')
       .eq('user_id', userId)
-      .limit(80);
+      .limit(1000);
     if (error) return {};
     const rows = Array.isArray(data) ? data : data ? [data] : [];
     const scores = {};
@@ -126,6 +137,7 @@ async function readLessonScores(userId) {
         total: Number(row.quiz_total) || lessonById(row.lesson_id).quiz.length,
         attempts: Number(row.attempts) || 0,
         passed: Boolean(row.passed),
+        stars: Number(row.stars) || 0,
       };
     }
     return scores;
@@ -151,6 +163,7 @@ async function syncLessonScore(userId, lesson, scoreRow, lastScore) {
       attempts: scoreRow.attempts,
       passed: Boolean(scoreRow.passed),
       last_score: lastScore,
+      stars: scoreRow.stars || 0,
       updated_at: new Date().toISOString(),
     };
     if (existing?.id) {
@@ -305,7 +318,7 @@ async function closeLesson(userId, body) {
   if (!(score >= 0) || score > total) throw fail('El resultado de la lección no es válido.');
   const current = await getProgress(userId);
   if (buildRoute(current).status[lesson.id] === 'locked') {
-    throw fail(`Primero cierra "${lessonBefore(lesson.id)?.title}".`, 403);
+    throw fail(`Primero cierra "${buildRoute(current).current?.title}".`, 403);
   }
   const passed = score / total >= PASS_RATIO;
   const completed = passed && !current.completed.includes(lesson.id)
@@ -328,6 +341,7 @@ async function closeLesson(userId, body) {
   );
   const weak = [...new Set([...(passed ? current.weak.filter((item) => !missed.includes(item)) : current.weak), ...missed])].slice(0, 80);
   const prevScore = current.scores?.[lesson.id];
+  const stars = starsFor({ score, total, activities: completedActivities });
   const scores = {
     ...(current.scores || {}),
     [lesson.id]: {
@@ -335,6 +349,7 @@ async function closeLesson(userId, body) {
       total,
       attempts: (prevScore?.attempts || 0) + 1,
       passed: Boolean(prevScore?.passed) || passed,
+      stars: Math.max(prevScore?.stars || 0, stars),
     },
   };
   const next = {
@@ -351,7 +366,8 @@ async function closeLesson(userId, body) {
   };
   const saved = await saveProgress(userId, next);
   await syncLessonScore(userId, lesson, saved.scores?.[lesson.id], score);
-  return { ...saved, passed };
+  await logXp(userId, 'lesson', lesson.id, passed ? 15 : 5);
+  return { ...saved, passed, stars };
 }
 
 /** Ronda de práctica: [{ word, known }]. */
@@ -368,6 +384,7 @@ export function savePractice(userId, body) {
       else weak.add(word);
     }
     const score = results.filter((item) => item.known).length;
+    await logXp(userId, 'practice', String(body?.mode || '').slice(0, 20), 5 + score);
     return saveProgress(userId, {
       ...reward(current, 5 + score),
       weak: [...weak],
@@ -379,8 +396,82 @@ export function savePractice(userId, body) {
   });
 }
 
+/** Puntos por actividad y día: con esta tabla se arma después el ranking semanal. */
+async function logXp(userId, kind, refId, xp) {
+  try {
+    const { error } = await getDb().from('matuenglish_xp_log').insert({
+      id: newId(), user_id: userId, course_id: 'english', kind, ref_id: refId, xp, day: bogotaDay(), created_at: new Date().toISOString(),
+    });
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    console.warn('[matuenglish] xp', err?.message || err);
+  }
+}
+
+const EXTRAS = { kids: ['kids', kidsActivityById], story: ['stories', storyById], drill: ['drills', drillById] };
+
+/** Historia, juego de niños o reto de práctica: guarda la mejor marca de estrellas. */
+export function saveExtra(userId, body) {
+  return withLock(userId, async () => {
+    const kind = Object.hasOwn(EXTRAS, String(body?.kind)) ? body.kind : '';
+    const id = String(body?.id || '');
+    const stars = Math.floor(Number(body?.stars));
+    if (!kind || !EXTRAS[kind][1](id)) throw fail('Esa actividad no existe.');
+    if (!(stars >= 1 && stars <= 3)) throw fail('El resultado no es válido.');
+    const current = await getProgress(userId);
+    const [field] = EXTRAS[kind];
+    const xp = current[field][id] ? 5 : 10;
+    const saved = await saveProgress(userId, {
+      ...reward(current, xp),
+      [field]: { ...current[field], [id]: Math.max(current[field][id] || 0, stars) },
+      history: [{ at: new Date().toISOString(), kind, id, stars }, ...current.history],
+    });
+    await logXp(userId, kind, id, xp);
+    return { ...saved, earned: xp };
+  });
+}
+
+/** Llamada terminada: cuenta para la racha si el estudiante habló de verdad. */
+export function saveCall(userId, body) {
+  return withLock(userId, async () => {
+    const turns = Math.floor(Number(body?.turns));
+    if (!(turns >= 2)) throw fail('La llamada fue muy corta para sumar puntos.');
+    const xp = Math.min(20, 5 + turns);
+    const current = await getProgress(userId);
+    const saved = await saveProgress(userId, {
+      ...reward(current, xp),
+      history: [{ at: new Date().toISOString(), kind: 'call', scene: String(body?.scene || '').slice(0, 30), turns }, ...current.history],
+    });
+    await logXp(userId, 'call', String(body?.scene || '').slice(0, 30), xp);
+    return { ...saved, earned: xp };
+  });
+}
+
+export function saveProfile(userId, body) {
+  return withLock(userId, async () => {
+    const current = await getProgress(userId);
+    return saveProgress(userId, { ...current, profile: cleanProfile({ ...current.profile, ...body }) });
+  });
+}
+
+const CHAT_DAILY = 10;
+
+/** Cada mensaje del chat suma 2 puntos, hasta 10 mensajes por día. */
+export function rewardChat(userId) {
+  return withLock(userId, async () => {
+    const current = await getProgress(userId);
+    const { data, error } = await getDb().from('matuenglish_xp_log').select('id')
+      .eq('user_id', userId).eq('kind', 'chat').eq('day', bogotaDay()).limit(CHAT_DAILY);
+    if (error || (Array.isArray(data) && data.length >= CHAT_DAILY)) return current;
+    const saved = await saveProgress(userId, reward(current, 2));
+    await logXp(userId, 'chat', '', 2);
+    return saved;
+  });
+}
+
 export async function exportProgress(userId) {
-  return { product: 'MatuEnglish', exportedAt: new Date().toISOString(), progress: await getProgress(userId) };
+  const { readChat } = await import('./chat.js');
+  return { product: 'MatuEnglish', exportedAt: new Date().toISOString(), progress: await getProgress(userId), chat: await readChat(userId) };
 }
 
 export async function deleteProgress(userId) {
@@ -392,6 +483,8 @@ export async function deleteProgress(userId) {
   try {
     await getDb().from('matuenglish_lesson_scores').eq('user_id', userId).delete();
     await getDb().from('matuenglish_achievements').eq('user_id', userId).delete();
+    await getDb().from('matuenglish_xp_log').eq('user_id', userId).delete();
+    await getDb().from('matuenglish_chat_messages').eq('user_id', userId).delete();
   } catch (err) {
     console.warn('[matuenglish] delete extra', err?.message || err);
   }

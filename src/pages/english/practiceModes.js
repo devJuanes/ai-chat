@@ -1,7 +1,25 @@
-import { Ear, Hand, Puzzle } from 'lucide-react';
+import { AudioLines, Bug, Ear, Hand, History, Keyboard, LayoutGrid, Puzzle, TextCursorInput, Timer } from 'lucide-react';
+import { ENGLISH_CHAT, ENGLISH_HISTORIAS, ENGLISH_LLAMADA, ENGLISH_NINOS } from '../../lib/englishPaths';
 
 export const PRACTICE_MODES = [
   { id: 'desliza', title: 'Desliza', text: '¿Está bien traducida? Sí a la derecha, no a la izquierda.', icon: Hand, tone: 'bg-en-sun' },
-  { id: 'parejas', title: 'Parejas', text: 'Une cada palabra con su significado.', icon: Puzzle, tone: 'bg-en-sky' },
+  { id: 'parejas', title: 'Parejas', text: 'Traza una línea entre cada palabra y su significado.', icon: Puzzle, tone: 'bg-en-sky' },
   { id: 'escucha', title: 'Escucha', text: 'Oye la palabra y elige qué significa.', icon: Ear, tone: 'bg-en-ok' },
+  { id: 'memoria', title: 'Memoria', text: 'Voltea cartas y encuentra las parejas.', icon: LayoutGrid, tone: 'bg-en-brand' },
+  { id: 'dictado', title: 'Dictado', text: 'Oye la palabra y escríbela.', icon: Keyboard, tone: 'bg-en-sky' },
+  { id: 'completa', title: 'Completa', text: 'Pon la palabra que falta en la frase.', icon: TextCursorInput, tone: 'bg-en-ok' },
+  { id: 'contrarreloj', title: 'Contrarreloj', text: 'Responde todas las que puedas en 60 segundos.', icon: Timer, tone: 'bg-en-sun' },
+];
+
+export const DRILL_STYLE = {
+  ear: { icon: AudioLines, tone: 'bg-en-sky' },
+  verbs: { icon: History, tone: 'bg-en-sun' },
+  errors: { icon: Bug, tone: 'bg-en-bad' },
+};
+
+export const PRACTICE_TOOLS = [
+  { to: ENGLISH_LLAMADA, title: 'Llama a Lori', text: 'Habla en inglés y recibe correcciones.', art: '🦜', tone: 'bg-en-sun' },
+  { to: ENGLISH_CHAT, title: 'Chatea con Lori', text: 'Escribe o manda notas de voz.', art: '💬', tone: 'bg-en-brand' },
+  { to: ENGLISH_HISTORIAS, title: 'Mini historias', text: 'Lee y escucha libros cortos.', art: '📚', tone: 'bg-en-sky' },
+  { to: ENGLISH_NINOS, title: 'Para niños', text: 'Dibujos, sonidos y juegos sin leer.', art: '🐮', tone: 'bg-en-ok' },
 ];

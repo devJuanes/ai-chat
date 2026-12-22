@@ -1,4 +1,4 @@
-/** Contenido de B1: 24 lecciones en 8 unidades. El formato está explicado en englishA1.js. */
+/** Contenido de B1: las primeras 24 lecciones y el orden de las 21 unidades. Las demás están en englishB1Extra.js. */
 export const B1_LESSONS = [
   {
     id: 'b1-opinions', title: 'Dar una opinión', minutes: 11, goal: 'Decir lo que piensas y dar razones.',
@@ -1008,11 +1008,24 @@ export const B1_LESSONS = [
 
 export const B1_COURSE_UNITS = [
   { id: 'b1-views', title: 'Opinar y reaccionar', subtitle: 'Opiniones, acuerdos y emociones', lessons: ['b1-opinions', 'b1-agree', 'b1-feelings'] },
+  { id: 'b1-lives', title: 'Historias de vida', subtitle: 'Etapas, amores, ánimo y manías', lessons: ['b1-lifestages', 'b1-milestones', 'b1-moods', 'b1-quirks'] },
   { id: 'b1-career', title: 'Vida laboral', subtitle: 'Proyectos, entrevistas y trámites', lessons: ['b1-work', 'b1-interview', 'b1-requests'] },
+  { id: 'b1-worklife', title: 'El trabajo por dentro', subtitle: 'Trayecto, equipo, cambios y voluntariado', lessons: ['b1-commute', 'b1-teamwork', 'b1-jobchange', 'b1-volunteer'] },
   { id: 'b1-ifs', title: 'Condiciones y deseos', subtitle: 'Lo posible, lo imaginario y ojalá', lessons: ['b1-conditionals', 'b1-imagine', 'b1-wishes'] },
+  { id: 'b1-health', title: 'Salud completa', subtitle: 'Comida, mente, médico y emergencias', lessons: ['b1-nutrition', 'b1-mentalhealth', 'b1-medical', 'b1-firstaid'] },
+  { id: 'b1-creative', title: 'Arte y creación', subtitle: 'Museo, escenario, escritura y moda', lessons: ['b1-art', 'b1-performance', 'b1-writing', 'b1-fashion'] },
   { id: 'b1-stories', title: 'Contar mejor', subtitle: 'Antes, lo que dijeron y deducciones', lessons: ['b1-past-perfect', 'b1-reported', 'b1-mystery'] },
+  { id: 'b1-society', title: 'Vivir en sociedad', subtitle: 'Elecciones, delitos, derechos y noticias', lessons: ['b1-politics', 'b1-crime', 'b1-rights', 'b1-breakingnews'] },
   { id: 'b1-things', title: 'Cómo funcionan las cosas', subtitle: 'Describir, procesos y tecnología', lessons: ['b1-relative', 'b1-passive', 'b1-technology'] },
+  { id: 'b1-digital', title: 'Vida digital y ciencia', subtitle: 'Aparatos, seguridad, series e inventos', lessons: ['b1-gadgets', 'b1-onlinesafety', 'b1-streaming', 'b1-science'] },
+  { id: 'b1-housing', title: 'Casa propia', subtitle: 'Renovar, limpiar, cocinar y alquilar', lessons: ['b1-renovate', 'b1-householdchores', 'b1-recipes2', 'b1-realestate'] },
   { id: 'b1-consumer', title: 'Dinero y servicios', subtitle: 'Ahorrar, reclamar y contratar', lessons: ['b1-money', 'b1-complaints', 'b1-services'] },
+  { id: 'b1-business', title: 'Negocios y plata', subtitle: 'Publicidad, negocio, finanzas y clientes', lessons: ['b1-advertising', 'b1-smallbusiness', 'b1-personalfinance', 'b1-customerservice'] },
+  { id: 'b1-nature', title: 'La fuerza de la naturaleza', subtitle: 'Desastres, animales, energía y campo', lessons: ['b1-disasters', 'b1-wildlife', 'b1-energy', 'b1-farming'] },
   { id: 'b1-change', title: 'Cambios', subtitle: 'Acostumbrarse, el planeta y arrepentirse', lessons: ['b1-habits', 'b1-environment', 'b1-regrets'] },
+  { id: 'b1-travel', title: 'Viajar de verdad', subtitle: 'Aventura, costumbres e imprevistos', lessons: ['b1-adventure', 'b1-localculture', 'b1-transport2', 'b1-tripgonewrong'] },
+  { id: 'b1-people', title: 'Personas y vínculos', subtitle: 'Carácter, amor, crianza y conflictos', lessons: ['b1-character', 'b1-love', 'b1-parenting', 'b1-arguments'] },
+  { id: 'b1-mind', title: 'Aprender y organizarse', subtitle: 'Idiomas, colegio, memoria y tiempo', lessons: ['b1-learning', 'b1-school3', 'b1-memory', 'b1-productivity'] },
+  { id: 'b1-wonder', title: 'Para conversar horas', subtitle: 'Misterios, humor, deporte y futuro', lessons: ['b1-mysteries', 'b1-humor', 'b1-champions', 'b1-futureworld'] },
   { id: 'b1-fluent', title: 'Conversar a fondo', subtitle: 'Negociar, repasar y cierre de B1', lessons: ['b1-negotiate', 'b1-review', 'b1-conversation'] },
 ];

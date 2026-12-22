@@ -10,6 +10,18 @@ export const ENGLISH_AJUSTES = '/matuenglish/ajustes';
 export const ENGLISH_AYUDA = '/matuenglish/ayuda';
 export const ENGLISH_ACERCA = '/matuenglish/acerca';
 
+export const ENGLISH_HISTORIAS = '/matuenglish/historias';
+export const ENGLISH_NINOS = '/matuenglish/ninos';
+export const ENGLISH_LLAMADA = '/matuenglish/llamada';
+export const ENGLISH_CURSOS = '/matuenglish/cursos';
+export const ENGLISH_CHAT = '/matuenglish/chat';
+export const ENGLISH_PERFIL = '/matuenglish/perfil';
+
+/** Pantallas que ocupan todo el espacio, sin menús que distraigan. */
+export function isFocusPath(pathname, search = '') {
+  return /\/(leccion|historias|ninos)\/[^/]+/.test(pathname) || pathname === ENGLISH_LLAMADA || pathname === ENGLISH_CHAT || new URLSearchParams(search).has('modo');
+}
+
 export function englishLessonPath(id) {
   return `/matuenglish/leccion/${id}`;
 }

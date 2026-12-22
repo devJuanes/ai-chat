@@ -110,6 +110,14 @@ const EnglishTutor = lazy(() => import('./pages/english/EnglishPages').then((mod
 const EnglishProgress = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishProgress })));
 const EnglishSettings = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishSettings })));
 const EnglishHelp = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishHelp })));
+const EnglishStories = lazy(() => import('./pages/english/EnglishStories').then((mod) => ({ default: mod.EnglishStories })));
+const EnglishStory = lazy(() => import('./pages/english/EnglishStories').then((mod) => ({ default: mod.EnglishStory })));
+const EnglishKids = lazy(() => import('./pages/english/EnglishKids').then((mod) => ({ default: mod.EnglishKids })));
+const EnglishKidsTopic = lazy(() => import('./pages/english/EnglishKids').then((mod) => ({ default: mod.EnglishKidsTopic })));
+const EnglishCall = lazy(() => import('./pages/english/EnglishCall').then((mod) => ({ default: mod.EnglishCall })));
+const EnglishChat = lazy(() => import('./pages/english/EnglishChat').then((mod) => ({ default: mod.EnglishChat })));
+const EnglishProfile = lazy(() => import('./pages/english/EnglishProfile').then((mod) => ({ default: mod.EnglishProfile })));
+const EnglishCourses = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishCourses })));
 const EnglishAbout = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishAbout })));
 
 function BotsIndexRedirect() {
@@ -185,6 +193,14 @@ export default function App() {
           <Route path="/matuenglish/nivel" element={<EnglishPlacement />} />
           <Route path="/matuenglish/leccion/:lessonId" element={<EnglishLesson />} />
           <Route path="/matuenglish/repaso" element={<EnglishReview />} />
+          <Route path="/matuenglish/historias" element={<EnglishStories />} />
+          <Route path="/matuenglish/historias/:storyId" element={<EnglishStory />} />
+          <Route path="/matuenglish/ninos" element={<EnglishKids />} />
+          <Route path="/matuenglish/ninos/:topicId" element={<EnglishKidsTopic />} />
+          <Route path="/matuenglish/llamada" element={<EnglishCall />} />
+          <Route path="/matuenglish/chat" element={<EnglishChat />} />
+          <Route path="/matuenglish/perfil" element={<EnglishProfile />} />
+          <Route path="/matuenglish/cursos" element={<EnglishCourses />} />
           <Route path="/matuenglish/hablar" element={<EnglishSpeak />} />
           <Route path="/matuenglish/tutor" element={<EnglishTutor />} />
           <Route path="/matuenglish/progreso" element={<EnglishProgress />} />

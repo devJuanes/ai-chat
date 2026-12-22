@@ -1,5 +1,6 @@
 /**
- * Contenido de A1: 24 lecciones en 8 unidades.
+ * Contenido de A1: las primeras 24 lecciones y el orden de las 21 unidades.
+ * Las otras 52 lecciones están en englishA1Extra.js.
  *
  * Formato corto para escribir rápido y sin repetir (englishCurriculum.js lo expande):
  *   vocab:    [inglés, español, ejemplo, traducción del ejemplo]
@@ -1009,11 +1010,24 @@ export const A1_LESSONS = [
 
 export const A1_COURSE_UNITS = [
   { id: 'basics', title: 'Primeros pasos', subtitle: 'Saludos, origen y edad', lessons: ['a1-hello', 'a1-countries', 'a1-numbers'] },
+  { id: 'time', title: 'Fechas y números', subtitle: 'Días, meses y estaciones', lessons: ['a1-numbers2', 'a1-months', 'a1-weekdays', 'a1-seasons'] },
   { id: 'people', title: 'Personas y cosas', subtitle: 'Familia, profesiones y objetos', lessons: ['a1-family', 'a1-jobs', 'a1-colors'] },
+  { id: 'class', title: 'En clase', subtitle: 'Útiles, instrucciones y materias', lessons: ['a1-classroom', 'a1-instructions', 'a1-words', 'a1-subjects'] },
   { id: 'daily', title: 'Vida diaria', subtitle: 'Rutina, hora y hábitos', lessons: ['a1-routine', 'a1-time', 'a1-habits'] },
+  { id: 'looks', title: 'Cuerpo y emociones', subtitle: 'Cómo eres y cómo te sientes', lessons: ['a1-face', 'a1-bodyparts', 'a1-feelings', 'a1-describe'] },
   { id: 'places', title: 'Casa y ciudad', subtitle: 'Qué hay y cómo llegar', lessons: ['a1-home', 'a1-city', 'a1-directions'] },
+  { id: 'animals', title: 'Familia y animales', subtitle: 'Parientes, mascotas y zoológico', lessons: ['a1-relatives', 'a1-pets', 'a1-farm', 'a1-wild'] },
   { id: 'talk', title: 'Preguntar y contar', subtitle: 'Preguntas, gustos y habilidades', lessons: ['a1-questions', 'a1-likes', 'a1-abilities'] },
+  { id: 'home2', title: 'La casa por dentro', subtitle: 'Sala, mesa, baño y patio', lessons: ['a1-livingroom', 'a1-tableware', 'a1-bathroom2', 'a1-outside'] },
   { id: 'world', title: 'Comer y comprar', subtitle: 'Restaurante, mercado y tiendas', lessons: ['a1-food', 'a1-groceries', 'a1-shopping'] },
+  { id: 'food2', title: 'A la mesa', subtitle: 'Frutas, desayuno y sabores', lessons: ['a1-fruits', 'a1-breakfast', 'a1-vegetables2', 'a1-meals'] },
+  { id: 'routine2', title: 'De la mañana a la noche', subtitle: 'Jornada, trabajo y descanso', lessons: ['a1-morning2', 'a1-workday', 'a1-freetime', 'a1-nighttime'] },
+  { id: 'city2', title: 'Moverse por la ciudad', subtitle: 'Transporte, lugares y tiendas', lessons: ['a1-transport', 'a1-places2', 'a1-prepositions', 'a1-shops'] },
   { id: 'body', title: 'Cómo está todo', subtitle: 'Salud, clima y ropa', lessons: ['a1-health', 'a1-weather', 'a1-clothes'] },
+  { id: 'style', title: 'Ropa y descripciones', subtitle: 'Prendas, contrarios y colores', lessons: ['a1-clothes2', 'a1-accessories', 'a1-opposites', 'a1-colors2'] },
+  { id: 'now', title: 'Lo que pasa ahora', subtitle: 'Acciones, sentidos y favores', lessons: ['a1-rightnow', 'a1-talking', 'a1-actions', 'a1-senses'] },
+  { id: 'amounts', title: 'Cantidades y dueños', subtitle: 'Cuánto hay y de quién es', lessons: ['a1-quantity', 'a1-containers', 'a1-this', 'a1-whose'] },
+  { id: 'planet', title: 'El mundo', subtitle: 'Naturaleza, países y profesiones', lessons: ['a1-nature', 'a1-world', 'a1-weather2', 'a1-jobs2'] },
+  { id: 'media', title: 'Conexión y fiestas', subtitle: 'Tecnología, noticias y pasatiempos', lessons: ['a1-devices', 'a1-media', 'a1-celebrations', 'a1-hobbies'] },
   { id: 'plans', title: 'Planes y conversación', subtitle: 'Futuro cercano y cierre de A1', lessons: ['a1-weekend', 'a1-review', 'a1-conversation'] },
 ];

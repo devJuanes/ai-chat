@@ -1,4 +1,4 @@
-/** Contenido de B2: 24 lecciones en 8 unidades. El formato está explicado en englishA1.js. */
+/** Contenido de B2: las primeras 24 lecciones y el orden de las 21 unidades. Las demás están en englishB2Extra.js. */
 export const B2_LESSONS = [
   {
     id: 'b2-email', title: 'Correo formal', minutes: 12, goal: 'Escribir un correo claro y cortés.',
@@ -1015,11 +1015,24 @@ export const B2_LESSONS = [
 
 export const B2_COURSE_UNITS = [
   { id: 'b2-writing', title: 'Escribir con intención', subtitle: 'Correos, tono y conectores', lessons: ['b2-email', 'b2-register', 'b2-linking'] },
+  { id: 'b2-growth', title: 'Crecer como persona', subtitle: 'Reveses, decisiones, recuerdos e identidad', lessons: ['b2-resilience', 'b2-dilemma', 'b2-nostalgia', 'b2-identity'] },
   { id: 'b2-arguments', title: 'Debatir', subtitle: 'Matizar, convencer e informar', lessons: ['b2-debate', 'b2-persuade', 'b2-media'] },
+  { id: 'b2-office', title: 'Moverse en la empresa', subtitle: 'Contactos, evaluación, negociación y crisis', lessons: ['b2-networking', 'b2-appraisal', 'b2-negotiation', 'b2-workcrisis'] },
   { id: 'b2-hypothesis', title: 'Otro pasado posible', subtitle: 'Hipótesis y deducciones', lessons: ['b2-third', 'b2-mixed', 'b2-deduce'] },
+  { id: 'b2-justice', title: 'Justicia y mundo', subtitle: 'Juicios, igualdad, migración y paz', lessons: ['b2-trial', 'b2-fairness', 'b2-migration', 'b2-peace'] },
+  { id: 'b2-wellbeing', title: 'Cuerpo y mente', subtitle: 'Enfermedad, vejez, calma y sueño', lessons: ['b2-disease', 'b2-aging', 'b2-calmmind', 'b2-sleep'] },
   { id: 'b2-business', title: 'Trabajo y liderazgo', subtitle: 'Presentar, dirigir y proyectar', lessons: ['b2-presentation', 'b2-leadership', 'b2-startup'] },
+  { id: 'b2-economics', title: 'Economía y consumo', subtitle: 'Mercados, comercio, empresas y compras', lessons: ['b2-economy', 'b2-globaltrade', 'b2-ventures', 'b2-consumers'] },
   { id: 'b2-society', title: 'Temas de hoy', subtitle: 'Tecnología, ciudad y educación', lessons: ['b2-ai', 'b2-cities', 'b2-education'] },
+  { id: 'b2-online', title: 'La vida en línea', subtitle: 'Seguridad, atención, rumores y empleo', lessons: ['b2-cybersecurity', 'b2-attention', 'b2-misinformation', 'b2-futurejobs'] },
+  { id: 'b2-planet', title: 'Un planeta en juego', subtitle: 'Clima, comida, océanos y basura', lessons: ['b2-climate', 'b2-foodfuture', 'b2-oceans', 'b2-waste'] },
   { id: 'b2-people', title: 'Personas', subtitle: 'Carácter, relaciones y énfasis', lessons: ['b2-personality', 'b2-relationships', 'b2-emphasis'] },
+  { id: 'b2-bonds', title: 'Lazos que importan', subtitle: 'Amistad, familia, conversación y ayuda', lessons: ['b2-truefriends', 'b2-familyties', 'b2-conversationart', 'b2-changemakers'] },
+  { id: 'b2-science', title: 'Fronteras de la ciencia', subtitle: 'Espacio, genes, estudios y mente', lessons: ['b2-spacetravel', 'b2-genetics', 'b2-research', 'b2-psychology'] },
+  { id: 'b2-arts', title: 'Arte y palabras', subtitle: 'Cine, libros, museos e idioma', lessons: ['b2-cinema', 'b2-literature', 'b2-artvalue', 'b2-language'] },
   { id: 'b2-style', title: 'Estilo propio', subtitle: 'Drama, expresiones y verbos exactos', lessons: ['b2-inversion', 'b2-idioms', 'b2-reporting'] },
+  { id: 'b2-natural', title: 'Sonar natural', subtitle: 'Expresiones, verbos compuestos y combinaciones', lessons: ['b2-workidioms', 'b2-feelingidioms', 'b2-phrasals', 'b2-collocations'] },
+  { id: 'b2-journeys', title: 'Vivir otros lugares', subtitle: 'Turismo, culturas, expediciones y mudanzas', lessons: ['b2-tourism', 'b2-cultureshock', 'b2-expedition', 'b2-relocation'] },
+  { id: 'b2-questions', title: 'Las grandes preguntas', subtitle: 'Ética, felicidad, historia y futuro', lessons: ['b2-ethics', 'b2-happiness', 'b2-history', 'b2-bigdebate'] },
   { id: 'b2-closing', title: 'Cierre del curso', subtitle: 'Narrar, repasar y conversar', lessons: ['b2-storytelling', 'b2-review', 'b2-conversation'] },
 ];

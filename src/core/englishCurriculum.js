@@ -1,15 +1,21 @@
 /** Currículo de MatuEnglish. Lecciones cortas, en español, para hispanohablantes. */
 
 import { A1_COURSE_UNITS, A1_LESSONS } from './englishA1.js';
+import { A1_EXTRA_LESSONS } from './englishA1Extra.js';
 import { A2_COURSE_UNITS, A2_LESSONS } from './englishA2.js';
+import { A2_EXTRA_LESSONS } from './englishA2Extra.js';
 import { B1_COURSE_UNITS, B1_LESSONS } from './englishB1.js';
+import { B1_EXTRA_LESSONS } from './englishB1Extra.js';
 import { B2_COURSE_UNITS, B2_LESSONS } from './englishB2.js';
+import { B2_EXTRA_LESSONS } from './englishB2Extra.js';
 
-/** Unidades de los niveles que ya tienen curso completo. */
-export const COURSE_UNITS = { A1: A1_COURSE_UNITS, A2: A2_COURSE_UNITS, B1: B1_COURSE_UNITS, B2: B2_COURSE_UNITS };
+/** Unidades escritas a mano. COURSE_UNITS (abajo) les suma los repasos. */
+const WRITTEN_UNITS = { A1: A1_COURSE_UNITS, A2: A2_COURSE_UNITS, B1: B1_COURSE_UNITS, B2: B2_COURSE_UNITS };
+/** Después de estas unidades hay un reto que junta varias. */
+const CHECKPOINTS = { A1: ['places', 'food2', 'media'], A2: ['a2-streets', 'a2-plans', 'a2-ideas'], B1: ['b1-creative', 'b1-business', 'b1-wonder'], B2: ['b2-wellbeing', 'b2-bonds', 'b2-questions'] };
 
 export const LEVELS = [
-  { id: 'A1', name: 'A1 · Principiante', blurb: 'Saludos, presente y frases del día.' },
+  { id: 'A1', name: 'A1 · Principiante', blurb: 'Desde cero: saludos, presente y todo lo del día a día.' },
   { id: 'A2', name: 'A2 · Básico', blurb: 'Pasado, viajes y conversaciones cortas.' },
   { id: 'B1', name: 'B1 · Intermedio', blurb: 'Opiniones, trabajo y condiciones.' },
   { id: 'B2', name: 'B2 · Independiente', blurb: 'Matices, correo formal y debate.' },
@@ -55,15 +61,104 @@ function expand(level, raw) {
   };
 }
 
-export const LESSONS = [
-  ...A1_LESSONS.map((lesson) => expand('A1', lesson)),
-  ...A2_LESSONS.map((lesson) => expand('A2', lesson)),
-  ...B1_LESSONS.map((lesson) => expand('B1', lesson)),
-  ...B2_LESSONS.map((lesson) => expand('B2', lesson)),
+const WRITTEN = [
+  ...[...A1_LESSONS, ...A1_EXTRA_LESSONS].map((lesson) => expand('A1', lesson)),
+  ...[...A2_LESSONS, ...A2_EXTRA_LESSONS].map((lesson) => expand('A2', lesson)),
+  ...[...B1_LESSONS, ...B1_EXTRA_LESSONS].map((lesson) => expand('B1', lesson)),
+  ...[...B2_LESSONS, ...B2_EXTRA_LESSONS].map((lesson) => expand('B2', lesson)),
 ];
+const writtenById = new Map(WRITTEN.map((lesson) => [lesson.id, lesson]));
+
+/** Toma `count` elementos repartidos por toda la lista. */
+function spread(list, count) {
+  if (list.length <= count) return list;
+  return Array.from({ length: count }, (_, index) => list[Math.floor((index * list.length) / count)]);
+}
+
+/**
+ * Lección de repaso armada con lecciones ya escritas: mezcla sus palabras, frases y
+ * preguntas. `vocab` va vacío porque no enseña palabras nuevas; las repasadas van en `words`.
+ */
+function reviewLesson({ id, level, title, goal, lessons, questions }) {
+  const words = spread(lessons.flatMap((lesson) => lesson.vocab), 10);
+  const pool = lessons.flatMap((lesson) => [1, 3, 5, 0, 2, 4].map((index) => ({ ...lesson.quiz[index], rank: [1, 3, 5, 0, 2, 4].indexOf(index) })))
+    .sort((a, b) => a.rank - b.rank);
+  const seen = new Set();
+  const quiz = pool.filter((item) => !seen.has(item.q) && seen.add(item.q)).slice(0, questions)
+    .map(({ q, answer, options }) => ({ q, answer, options }));
+  const last = lessons[lessons.length - 1];
+  return { id, level, kind: 'review', title, goal, minutes: 6, vocab: [], words, sources: lessons, quiz, listen: last.listen, similar: last.similar, speak: last.speak };
+}
+
+function withReviews(level, units) {
+  const reviews = [];
+  let sinceCheckpoint = [];
+  let checkpoint = 0;
+  const next = units.map((unit) => {
+    const lessons = unit.lessons.map((id) => writtenById.get(id));
+    sinceCheckpoint.push(...lessons);
+    const prefix = level.toLowerCase();
+    const review = reviewLesson({ id: `${prefix}-r-${unit.id}`, level, title: `Repaso: ${unit.title}`, goal: 'Junta lo que viste en esta unidad antes de seguir.', lessons, questions: 8 });
+    reviews.push(review);
+    const ids = [...unit.lessons, review.id];
+    if (CHECKPOINTS[level]?.includes(unit.id)) {
+      checkpoint += 1;
+      const challenge = reviewLesson({ id: `${prefix}-c-${checkpoint}`, level, title: `Gran reto ${checkpoint}`, goal: 'Demuestra lo que recuerdas de las últimas unidades.', lessons: spread(sinceCheckpoint, 12), questions: 12 });
+      reviews.push(challenge);
+      ids.push(challenge.id);
+      sinceCheckpoint = [];
+    }
+    return { ...unit, lessons: ids };
+  });
+  return { units: next, reviews };
+}
+
+const BUILT = Object.fromEntries(Object.entries(WRITTEN_UNITS).map(([level, units]) => [level, withReviews(level, units)]));
+
+/** Unidades de cada nivel, con sus repasos, en el orden en que se estudian. */
+export const COURSE_UNITS = Object.fromEntries(Object.entries(BUILT).map(([level, item]) => [level, item.units]));
+
+export const LESSONS = [...WRITTEN, ...Object.values(BUILT).flatMap((item) => item.reviews)];
+const byId = new Map(LESSONS.map((lesson) => [lesson.id, lesson]));
 
 export function lessonById(id) {
-  return LESSONS.find((item) => item.id === id) || null;
+  return byId.get(id) || null;
+}
+
+const lettersOf = (text) => text.toLowerCase().replace(/[^\p{L}’\s]/gu, ' ').split(/\s+/).filter(Boolean);
+let vocabulary = null;
+
+/** ¿Este texto está en inglés? Compara sus palabras con las de todo el curso. */
+export function isEnglish(...texts) {
+  if (!vocabulary) {
+    const phrases = WRITTEN.flatMap((lesson) => [...lesson.vocab.flatMap((word) => [[word.en, word.es], [word.ex, word.exEs]]), ...lesson.dialogue.lines.map((line) => [line.en, line.es])]);
+    vocabulary = { en: new Set(phrases.flatMap(([en]) => lettersOf(en))), es: new Set(phrases.flatMap(([, es]) => lettersOf(es))) };
+  }
+  let score = 0;
+  for (const word of lettersOf(texts.join(' '))) {
+    if (vocabulary.en.has(word)) score += 1;
+    if (vocabulary.es.has(word) || /[áéíóúñ]/.test(word)) score -= 1;
+  }
+  return score > 0;
+}
+
+/** Lo que se oye al resolver una pregunta: la frase completa, la opción o la palabra preguntada. */
+export function spokenAnswer(question) {
+  const blankIn = /^(?:Completa: )?(.*___.*)$/.exec(question.q);
+  if (blankIn) {
+    const phrase = blankIn[1].replace(/_+/, question.answer === '—' ? '' : question.answer).replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    // Una consigna en español ("No estás seguro. He ___...") no se lee con voz inglesa.
+    const english = (phrase.match(/[^.?!:]+[.?!:]*/g) || []).filter((part) => isEnglish(part)).join(' ').replace(/\s+/g, ' ').trim();
+    if (english) return english;
+  }
+  if (isEnglish(...question.options)) return question.answer;
+  return askedWord(question.q);
+}
+
+/** Palabra en inglés dentro de “¿Qué significa “number”?”, para poder oírla antes de responder. */
+export function askedWord(q) {
+  const found = /^¿Qué significa “(.+)”\?$/.exec(q) || /^(\w[\w ]*) significa…$/.exec(q);
+  return found ? found[1] : '';
 }
 
 export function lessonsForLevel(level) {
@@ -85,7 +180,7 @@ export function hasWord(text, word) {
 /** Palabras de la lección que toca una pregunta del quiz (para el repaso). */
 export function wordsInQuestion(lesson, quiz) {
   const text = `${quiz?.q || ''} ${quiz?.answer || ''}`.toLowerCase();
-  return (lesson?.vocab || [])
+  return (lesson?.words || lesson?.vocab || [])
     .filter((word) => hasWord(text, word.en) || quiz?.answer === word.es)
     .map((word) => word.en.toLowerCase());
 }
@@ -110,6 +205,23 @@ function fullActivities(lesson) {
     { id: `${id}-dialogue`, type: 'dialogue', scene: dialogue.scene, lines: dialogue.lines, prompt: dialogue.q, answer: dialogue.answer, options: dialogue.options },
     { id: `${id}-order-2`, type: 'order', ...order[1] },
     { id: `${id}-recall`, type: 'choice', prompt: `¿Cómo se dice “${recall.es}”?`, answer: recall.en, options: rotate([recall.en, vocab[2].en, vocab[5].en], `${id}-recall`) },
+    { id: `${id}-dictation`, type: 'dictation', answer: vocab[6].en, hint: vocab[6].es },
+    { id: `${id}-say`, type: 'say', phrase: lessonPhrase(lesson), ungraded: true },
+  ];
+}
+
+/** Ejercicios de un repaso: palabras, frases y oído de varias lecciones a la vez. */
+function reviewActivities(lesson) {
+  const { id, words, sources } = lesson;
+  const [first, second = first, third = second] = spread(sources, 3);
+  return [
+    { id: `${id}-match-1`, type: 'match', pairs: words.slice(0, 5) },
+    { id: `${id}-listen`, type: 'listen', prompt: second.listen, answer: second.listen, options: rotate([second.listen, ...second.similar], `${id}-listen`) },
+    { id: `${id}-order-1`, type: 'order', ...first.order[1] },
+    { id: `${id}-dictation`, type: 'dictation', answer: third.vocab[1].en, hint: third.vocab[1].es },
+    { id: `${id}-match-2`, type: 'match', pairs: words.slice(5, 10) },
+    { id: `${id}-order-2`, type: 'order', ...third.order[0] },
+    { id: `${id}-say`, type: 'say', phrase: lessonPhrase(first), ungraded: true },
   ];
 }
 
@@ -119,47 +231,5 @@ function blank(word) {
 
 export function buildLessonActivities(lesson) {
   if (!lesson) return [];
-  if (lesson.dialogue) return fullActivities(lesson);
-  const words = lesson.vocab.slice(0, 3);
-  const distractors = [...lesson.vocab.slice(3), ...LESSONS.flatMap((item) => item.vocab)]
-    .filter((word, index, all) => !words.some((item) => item.es === word.es)
-      && all.findIndex((item) => item.es === word.es) === index)
-    .slice(0, 2);
-  const others = [...lessonsForLevel(lesson.level), ...LESSONS].filter((item, index, all) => item.id !== lesson.id
-    && item.listen !== lesson.listen && all.indexOf(item) === index)
-    .slice(0, 2).map((item) => item.listen);
-  const first = words[0];
-  if (!first) return [];
-  return [
-    {
-      id: `${lesson.id}-choice`,
-      type: 'choice',
-      title: 'Reto rápido',
-      prompt: `¿Qué significa “${first.en}”?`,
-      answer: first.es,
-      options: rotate([first.es, ...distractors.map((word) => word.es)], `${lesson.id}-choice`),
-    },
-    {
-      id: `${lesson.id}-fill`,
-      type: 'fill',
-      title: 'Completa la frase',
-      prompt: blank(first),
-      answer: first.en,
-      hint: `Pista: ${first.es}`,
-    },
-    {
-      id: `${lesson.id}-match`,
-      type: 'match',
-      title: 'Juego de asociación',
-      pairs: words,
-    },
-    {
-      id: `${lesson.id}-listen`,
-      type: 'listen',
-      title: 'Escucha y comprende',
-      prompt: lesson.listen,
-      answer: lesson.listen,
-      options: rotate([lesson.listen, ...others], `${lesson.id}-listen`),
-    },
-  ];
+  return lesson.kind === 'review' ? reviewActivities(lesson) : fullActivities(lesson);
 }

@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Award, Check, ChevronRight, Flag, Flame, Lock, Sprout, Target, Trophy } from 'lucide-react';
+import { ArrowRight, Award, Check, ChevronRight, BookOpen, Flag, Flame, Lock, Sprout, Star, Target, Trophy, Zap } from 'lucide-react';
 import { buildDashboard, streakInfo, todayGoal } from '../../core/englishDashboard';
-import { buildRoute, practiceWords } from '../../core/englishRoute';
+import { buildRoute, practiceWords, wordOfDay } from '../../core/englishRoute';
 import { ENGLISH_NIVEL, ENGLISH_REPASO, ENGLISH_RUTA, englishLessonPath } from '../../lib/englishPaths';
-import { PRACTICE_MODES } from './practiceModes';
+import { Lori } from './Lori';
+import { PRACTICE_MODES, PRACTICE_TOOLS } from './practiceModes';
 import { Bar, Button, Modal, Notice, Panel, SpeakButton, WeekDots } from './ui';
 
-const ACHIEVEMENT_ICON = { placed: Target, first: Sprout, streak: Flame, half: Flag, a1: Award, route: Trophy };
+const ACHIEVEMENT_ICON = { placed: Target, first: Sprout, streak: Flame, half: Flag, a1: Award, route: Trophy, stars: Star, stories: BookOpen, week: Zap };
 
 function Next({ lesson, name }) {
   const hello = name ? `Hola, ${name}. ` : '';
@@ -23,6 +24,7 @@ function Next({ lesson, name }) {
       <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-8">
         <Button to={lesson ? englishLessonPath(lesson.id) : ENGLISH_REPASO} variant="dark" size="lg" iconEnd={ArrowRight}>{lesson ? 'Empezar lección' : 'Practicar'}</Button>
         {lesson ? <span className="font-medium">{lesson.level}, {lesson.minutes} minutos</span> : null}
+        <Lori mood="wave" size={104} className="-mb-3 ml-auto max-sm:hidden" />
       </div>
     </section>
   );
@@ -49,6 +51,7 @@ export default function EnglishDashboard({ data, error, reload, name }) {
   const board = useMemo(() => buildDashboard(data), [data]);
   const { current } = useMemo(() => buildRoute(data), [data]);
   const words = useMemo(() => practiceWords(data), [data]);
+  const today = useMemo(() => wordOfDay(data), [data]);
   const [achievement, setAchievement] = useState(null);
   const goal = todayGoal(data);
   const { week } = streakInfo(data);
@@ -76,14 +79,26 @@ export default function EnglishDashboard({ data, error, reload, name }) {
           <h2 className="text-lg font-bold">Practica jugando</h2>
           <span className="text-en-soft">{weak ? `${weak} ${weak === 1 ? 'palabra' : 'palabras'} por reforzar` : `${words.length} palabras listas`}</span>
         </div>
+        <div className="mb-3 grid grid-cols-2 gap-3 sm:mb-4 sm:gap-4 lg:grid-cols-4">
+          {PRACTICE_TOOLS.map(({ to, title, art, tone }) => (
+            <Link key={to} to={to} className={`flex flex-col items-center justify-center gap-2 rounded-3xl p-4 text-center font-bold leading-tight text-en-ink no-underline outline-none transition-transform focus-visible:ring-4 focus-visible:ring-en-text active:scale-[0.97] sm:flex-row sm:gap-4 sm:text-lg ${tone}`}>
+              <span aria-hidden="true" className="text-[40px] leading-none">{art}</span>{title}
+            </Link>
+          ))}
+        </div>
         <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-          {PRACTICE_MODES.map(({ id, title, text, icon: Icon, tone }) => (
+          {PRACTICE_MODES.slice(0, 3).map(({ id, title, text, icon: Icon, tone }) => (
             <Link key={id} to={`${ENGLISH_REPASO}?modo=${id}`} className="flex items-center gap-4 rounded-3xl bg-en-surface p-4 text-en-text no-underline outline-none transition-colors hover:bg-en-raised focus-visible:ring-3 focus-visible:ring-en-text sm:p-5">
               <span className={`grid size-13 shrink-0 place-items-center rounded-2xl text-en-ink ${tone}`}><Icon size={26} aria-hidden="true" /></span>
               <span><b className="block text-[17px] font-bold">{title}</b><span className="block text-[15px] leading-snug text-en-soft">{text}</span></span>
             </Link>
           ))}
         </div>
+      </section>
+
+      <section className="flex items-center gap-4 rounded-3xl bg-en-surface p-5 sm:p-6">
+        <SpeakButton text={`${today.en}. ${today.ex}`} tone="bg-en-sky text-en-ink hover:bg-[#8fd3ff]" />
+        <div className="min-w-0"><h2 className="text-[15px] font-bold text-en-sky">Palabra del día</h2><p className="text-xl"><b lang="en">{today.en}</b> <span className="text-en-soft">{today.es}</span></p><p lang="en" className="mt-1">{today.ex}</p><p className="text-[15px] text-en-soft">{today.exEs}</p></div>
       </section>
 
       <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-2">

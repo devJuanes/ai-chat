@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
-  ArrowRight, ChevronDown, ClipboardCheck, Download, Mic, SendHorizontal, Shuffle, Trash2, Volume2,
+  ArrowRight, ChevronDown, ClipboardCheck, Download, MessageCircle, Phone, SendHorizontal, Shuffle, Trash2, Volume2,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { LESSONS, lessonById, lessonPhrase } from '../../core/englishCurriculum';
 import { buildRoute } from '../../core/englishRoute';
-import { ENGLISH_NIVEL } from '../../lib/englishPaths';
-import { englishApi, listenEnglish, similarSpeech, speakEnglish } from './englishApi';
+import { COURSES, STUDY_BRAND } from '../../core/courses';
+import { ENGLISH_CHAT, ENGLISH_LLAMADA, ENGLISH_NIVEL } from '../../lib/englishPaths';
+import { englishApi, similarSpeech } from './englishApi';
+import { Lori } from './Lori';
+import { playOk, setSounds, soundsOn } from './sounds';
+import { hasEnglishVoice, speakEnglish } from './speech';
 import EnglishDashboard from './EnglishDashboard';
 import { useEnglishProgress } from './useEnglishProgress';
-import { Button, Modal, Notice, PageHead, Panel, Spinner } from './ui';
+import { useMic } from './useMic';
+import { Beta, Button, MicButton, Modal, Notice, PageHead, Panel, Spinner } from './ui';
 
 export { EnglishLesson } from './EnglishLesson';
 export { EnglishPath } from './EnglishPath';
@@ -49,7 +54,8 @@ export function EnglishSpeak() {
 function SpeakCard({ data }) {
   const [lessonId, setLessonId] = useState(() => (buildRoute(data).current || LESSONS[0]).id);
   const [heard, setHeard] = useState('');
-  const [listening, setListening] = useState(false);
+  const mic = useMic();
+  const { listening } = mic;
   const [error, setError] = useState('');
   const lesson = lessonById(lessonId);
   const target = lessonPhrase(lesson);
@@ -57,18 +63,15 @@ function SpeakCard({ data }) {
   const good = heard && similarSpeech(heard, target);
 
   const run = async () => {
-    window.speechSynthesis?.cancel();
     setHeard('');
     setError('');
-    setListening(true);
     try {
-      const text = await listenEnglish();
-      if (text) setHeard(text);
-      else setError('No alcancé a oír nada. Intenta otra vez.');
+      const text = await mic.listen();
+      if (text === null) return;
+      setHeard(text);
+      if (!text) setError('No alcancé a oír nada. Intenta otra vez.');
     } catch (err) {
       setError(err.message);
-    } finally {
-      setListening(false);
     }
   };
   const another = () => {
@@ -82,9 +85,22 @@ function SpeakCard({ data }) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHead title="Hablar" action={<Button icon={Shuffle} disabled={listening} onClick={another}>Otra frase</Button>}>
-        Escucha la frase, dila y mira qué palabras se entendieron.
-      </PageHead>
+      <PageHead title="Hablar" />
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
+        <section className="flex flex-col rounded-3xl bg-en-sun p-5 text-en-ink sm:p-6">
+          <div className="flex items-start justify-between"><Lori mood="wave" size={92} /><Beta /></div>
+          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Llama a Lori</h2>
+          <p className="mb-5 mt-1 font-medium">Hablas, ella espera a que termines y te responde con su voz.</p>
+          <Button to={ENGLISH_LLAMADA} variant="dark" size="lg" icon={Phone} className="mt-auto w-full">Elegir llamada</Button>
+        </section>
+        <section className="flex flex-col rounded-3xl bg-en-sky p-5 text-en-ink sm:p-6">
+          <div className="flex items-start justify-between"><span aria-hidden="true" className="grid size-[92px] place-items-center rounded-[28px] rounded-bl-md bg-en-ink text-en-sky"><MessageCircle size={46} /></span><Beta /></div>
+          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Chatea con Lori</h2>
+          <p className="mb-5 mt-1 font-medium">Escribe o manda notas de voz en inglés. Te corrige en cada mensaje.</p>
+          <Button to={ENGLISH_CHAT} variant="dark" size="lg" icon={MessageCircle} className="mt-auto w-full">Abrir el chat</Button>
+        </section>
+      </div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Repite una frase</h2><Button icon={Shuffle} disabled={listening} onClick={another}>Otra frase</Button></div>
       <Panel className="p-6 sm:p-10">
         <p className="text-en-soft">{lesson.title}, {lesson.level}</p>
         <p lang="en" className="mt-3 text-[30px] font-bold leading-[1.2] tracking-[-0.02em] sm:text-[42px]">
@@ -93,16 +109,10 @@ function SpeakCard({ data }) {
           ))}
         </p>
         <div className="mt-10 flex flex-wrap items-center gap-5">
-          <button
-            type="button"
-            onClick={run}
-            disabled={listening}
-            aria-label={listening ? 'Escuchando' : 'Hablar ahora'}
-            className={`grid size-20 shrink-0 place-items-center rounded-full text-en-ink outline-none focus-visible:ring-4 focus-visible:ring-en-text ${listening ? 'animate-pulse bg-en-bad' : 'bg-en-sun shadow-[0_6px_0_var(--color-en-sun-edge)] active:translate-y-1.5 active:shadow-none'}`}
-          ><Mic size={32} aria-hidden="true" /></button>
+          <MicButton mic={mic} onStart={run} icon={32} />
           <div className="min-w-0 flex-1 basis-52" role="status">
             <b className="block text-lg font-bold">{listening ? 'Te escucho…' : heard ? (good ? 'Se entiende bien' : 'Casi. Dila más despacio') : 'Toca y habla'}</b>
-            <span className="text-en-soft">{heard ? <>Entendí: <span lang="en">{heard}</span></> : 'Usamos el reconocimiento de voz del navegador.'}</span>
+            <span className="text-en-soft">{listening ? <span lang="en">{mic.live || '…'}</span> : heard ? <>Entendí: <span lang="en">{heard}</span></> : 'Habla con calma: espero a que termines.'}</span>
           </div>
           <Button size="lg" icon={Volume2} disabled={listening} onClick={() => speakEnglish(target)}>Oír la frase</Button>
         </div>
@@ -212,6 +222,7 @@ export function EnglishSettings() {
   const [notice, setNotice] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sounds, setSoundsOn] = useState(soundsOn);
 
   const run = async (job, message) => {
     setBusy(true);
@@ -278,6 +289,17 @@ export function EnglishSettings() {
           </div>
         </Panel>
         <Panel className="p-5 sm:p-6">
+          <h2 className="text-lg font-bold">Sonido y voz</h2>
+          <label className="mt-4 flex cursor-pointer items-center justify-between gap-4">
+            <span>Efectos y música al acertar y terminar</span>
+            <input type="checkbox" checked={sounds} onChange={(event) => { setSounds(event.target.checked); setSoundsOn(event.target.checked); if (event.target.checked) playOk(); }} className="size-6 shrink-0 accent-en-sun" />
+          </label>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-en-line pt-4">
+            <span className="max-w-md text-en-soft">{hasEnglishVoice() ? 'Si la voz de tu equipo suena robótica, Edge y Chrome traen voces en inglés más naturales.' : 'Tu equipo no tiene voz en inglés. Instálala en los ajustes de idioma, o usa Edge o Chrome.'}</span>
+            <Button icon={Volume2} onClick={() => speakEnglish('Hi! I’m Lori. Let’s learn English together.')}>Probar la voz</Button>
+          </div>
+        </Panel>
+        <Panel className="p-5 sm:p-6">
           <h2 className="text-lg font-bold">Tus datos</h2>
           <p className="mt-1 text-en-soft">Tu progreso es tuyo. Puedes descargarlo o borrarlo cuando quieras (Ley 1581 de 2012).</p>
           <div className="mt-5 flex flex-wrap gap-3">
@@ -302,8 +324,11 @@ export function EnglishSettings() {
 const HELP = [
   ['¿Por dónde empiezo?', 'Entra a Estudiar y abre la primera lección. Si ya sabes algo de inglés, haz la prueba de nivel.'],
   ['¿Cómo se abren los niveles?', 'En orden: cierras A1 y se abre A2. Si la prueba te dio un nivel más alto, puedes empezar ahí desde Ajustes y dejar los anteriores como opcionales.'],
-  ['¿Cómo funciona la racha?', 'Sumas un día cuando cierras una lección, terminas una ronda de práctica o haces la prueba de nivel. Si pasa un día completo sin practicar, vuelve a empezar.'],
+  ['¿Cómo gano las tres estrellas?', 'Termina la lección sin errores en los ejercicios ni en el quiz. Con pocos errores ganas dos y al cerrarla, una. Puedes repetirla y siempre se guarda tu mejor resultado. Hablar no resta.'],
+  ['¿Cómo funciona la racha?', 'Sumas un día con cualquier actividad: una lección, una ronda, una historia, un juego de niños, una llamada o un mensaje en el chat. Si pasa un día completo sin practicar, vuelve a empezar.'],
   ['El micrófono no funciona', 'Usa Chrome y permite el micrófono. Si el navegador no reconoce voz, igual puedes oír la frase y repetirla.'],
+  ['¿Qué significa Beta en la llamada y el chat?', 'Que todavía los estamos mejorando. Cuando la inteligencia artificial no está disponible, Lori sigue una conversación guiada y corrige los errores más comunes.'],
+  ['¿Cómo cambio mi avatar, mi nombre o mi meta?', 'Toca tu avatar arriba a la izquierda y entra a Ver mi perfil.'],
   ['¿El tutor reemplaza a un profesor?', 'No. Corrige frases y explica reglas. Para un certificado oficial necesitas una institución.'],
 ];
 
@@ -328,12 +353,28 @@ export function EnglishHelp() {
 export function EnglishAbout() {
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHead title="Acerca de MatuEnglish" />
+      <PageHead title={`Acerca de ${STUDY_BRAND}`} />
       <Panel className="grid gap-4 p-5 text-lg leading-relaxed sm:p-8">
-        <p>MatuEnglish es la app de Matubyte para aprender inglés, hecha para quienes hablan español.</p>
+        <p>{STUDY_BRAND} es la app de Matubyte para aprender inglés, hecha para quienes hablan español.</p>
         <p>Usa la misma cuenta de Matu AI, MaGrook y MatuTrade. El tratamiento de datos sigue la Ley 1581 de 2012.</p>
-        <p>No promete fluidez en 30 días: el avance depende de practicar. El audio usa la voz de tu navegador.</p>
+        <p>No promete fluidez en 30 días: el avance depende de practicar.</p>
       </Panel>
+    </div>
+  );
+}
+
+export function EnglishCourses() {
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHead title="Cursos">Una sola cuenta para todo lo que quieras aprender.</PageHead>
+      <ul className="grid gap-4">
+        {COURSES.map((course) => (
+          <li key={course.id} className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 ${course.status === 'active' ? 'bg-en-sun text-en-ink' : 'bg-en-surface'}`}>
+            <span className="min-w-0 flex-1 basis-60"><b className="block text-2xl font-bold">{course.title}</b><span className={course.status === 'active' ? 'font-medium' : 'text-en-soft'}>{course.text}</span></span>
+            {course.status === 'active' ? <Button to={course.path} variant="dark" size="lg" iconEnd={ArrowRight}>Seguir</Button> : <span className="font-bold text-en-soft">En preparación</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

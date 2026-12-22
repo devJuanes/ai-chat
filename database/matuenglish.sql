@@ -51,3 +51,33 @@ CREATE TABLE IF NOT EXISTS matuenglish_achievements (
 
 CREATE INDEX IF NOT EXISTS matuenglish_achievements_user_idx
   ON matuenglish_achievements (user_id);
+
+-- Estrellas de cada lección (1 a 3)
+ALTER TABLE matuenglish_lesson_scores ADD COLUMN IF NOT EXISTS stars INTEGER NOT NULL DEFAULT 0;
+
+-- Puntos por actividad y día: base del ranking semanal. course_id separa los cursos futuros.
+CREATE TABLE IF NOT EXISTS matuenglish_xp_log (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  course_id TEXT NOT NULL DEFAULT 'english',
+  kind TEXT NOT NULL,
+  ref_id TEXT NOT NULL DEFAULT '',
+  xp INTEGER NOT NULL DEFAULT 0,
+  day TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS matuenglish_xp_log_week_idx ON matuenglish_xp_log (course_id, day, user_id);
+
+
+-- Chat con Lori. fix guarda la corrección en JSON: {wrong, right, why}
+CREATE TABLE IF NOT EXISTS matuenglish_chat_messages (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  content TEXT NOT NULL,
+  content_es TEXT NOT NULL DEFAULT '',
+  fix TEXT NOT NULL DEFAULT '',
+  voice BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS matuenglish_chat_user_idx ON matuenglish_chat_messages (user_id, created_at);

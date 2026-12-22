@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, LoaderCircle, Volume2, X } from 'lucide-react';
-import { speakEnglish } from './englishApi';
+import { Check, LoaderCircle, Mic, SendHorizontal, Volume2, X } from 'lucide-react';
+import { speakEnglish } from './speech';
 
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-en-text';
 // Relieve de los botones: el borde inferior se hunde al presionar.
@@ -41,6 +41,27 @@ export function SpeakButton({ text, tone = 'bg-en-raised text-en-sun hover:bg-[#
       <Volume2 size={22} aria-hidden="true" />
     </button>
   );
+}
+
+/** Micrófono: un toque para hablar y otro para enviar sin esperar el silencio. */
+export function MicButton({ mic, onStart, disabled, size = 'size-20', icon = 34 }) {
+  const Icon = mic.listening ? SendHorizontal : Mic;
+  return (
+    <span className={`relative grid shrink-0 place-items-center ${size}`}>
+      {mic.listening ? <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-en-bad/40" /> : null}
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={mic.listening ? mic.finish : onStart}
+        aria-label={mic.listening ? 'Ya terminé de hablar' : 'Hablar'}
+        className={`relative grid size-full place-items-center rounded-full text-en-ink outline-none focus-visible:ring-4 focus-visible:ring-en-text disabled:opacity-50 ${mic.listening ? 'bg-en-bad' : 'bg-en-sun shadow-[0_6px_0_var(--color-en-sun-edge)] active:translate-y-1.5 active:shadow-none'}`}
+      ><Icon size={icon} aria-hidden="true" /></button>
+    </span>
+  );
+}
+
+export function Beta({ className = '' }) {
+  return <span className={`rounded-lg bg-en-ink px-2 py-0.5 text-[13px] font-bold text-en-sun ${className}`}>Beta</span>;
 }
 
 export function Panel({ as: Tag = 'section', className = '', children, ...props }) {
@@ -104,7 +125,7 @@ export function Modal({ title, onClose, children }) {
 }
 
 /** Opción de respuesta. state: idle | picked | ok | bad */
-export function Option({ state = 'idle', className = '', children, ...props }) {
+export function Option({ state = 'idle', icon = true, className = '', children, onClick, ...props }) {
   const tone = {
     idle: 'border-en-line bg-en-surface enabled:hover:bg-en-raised',
     picked: 'border-en-sun bg-en-raised',
@@ -116,11 +137,12 @@ export function Option({ state = 'idle', className = '', children, ...props }) {
       type="button"
       aria-pressed={state !== 'idle'}
       className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-medium transition-colors disabled:cursor-default ${FOCUS} ${tone} ${className}`}
+      onClick={onClick}
       {...props}
     >
       <span className="min-w-0 hyphens-auto break-words">{children}</span>
-      {state === 'ok' ? <Check size={20} className="shrink-0" aria-hidden="true" /> : null}
-      {state === 'bad' ? <X size={20} className="shrink-0" aria-hidden="true" /> : null}
+      {icon && state === 'ok' ? <Check size={20} className="shrink-0" aria-hidden="true" /> : null}
+      {icon && state === 'bad' ? <X size={20} className="shrink-0" aria-hidden="true" /> : null}
     </button>
   );
 }

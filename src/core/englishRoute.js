@@ -27,6 +27,8 @@ export function unitsForLevel(levelId) {
  * Única fuente de verdad de la ruta: qué está cerrado, qué sigue y qué está bloqueado.
  * - Se estudia en orden desde startLevel (A1 si el estudiante no eligió otro).
  * - Un nivel se abre cuando se cierra el anterior.
+ * - Si agregamos lecciones antes de donde ya va el estudiante, quedan abiertas pero no lo
+ *   devuelven: sigue desde su última lección cerrada y las completa antes de cambiar de nivel.
  * - Los niveles anteriores a startLevel quedan abiertos y son opcionales.
  */
 export function buildRoute(progress) {
@@ -40,11 +42,12 @@ export function buildRoute(progress) {
     const ids = units.flatMap((unit) => unit.lessons);
     const done = ids.filter((id) => completed.has(id)).length;
     const skipped = index < start;
-    const pending = ids.find((id) => !completed.has(id));
+    const last = ids.findLastIndex((id) => completed.has(id));
+    const pending = ids.find((id, at) => at > last && !completed.has(id)) || ids.find((id) => !completed.has(id));
     if (!skipped && !current && pending) current = pending;
-    for (const id of ids) {
-      status[id] = completed.has(id) ? 'done' : skipped || id === current ? 'open' : 'locked';
-    }
+    ids.forEach((id, at) => {
+      status[id] = completed.has(id) ? 'done' : skipped || id === current || at < last ? 'open' : 'locked';
+    });
     let state = 'locked';
     if (done === ids.length) state = 'done';
     else if (skipped) state = 'optional';
@@ -53,14 +56,27 @@ export function buildRoute(progress) {
   });
 
   const lesson = current ? lessonById(current) : null;
-  const last = levels[levels.length - 1];
-  return { levels, status, current: lesson, level: lesson?.level || last.id };
+  return { levels, status, current: lesson, level: lesson?.level || levels[levels.length - 1].id };
 }
 
-/** Lección que hay que cerrar para abrir otra bloqueada. */
-export function lessonBefore(lessonId) {
-  const order = LEVEL_IDS.flatMap((id) => unitsForLevel(id).flatMap((unit) => unit.lessons));
-  return lessonById(order[order.indexOf(lessonId) - 1]);
+/**
+ * Estrellas de una lección: 3 sin errores, 2 con pocos y 1 si la cerraste con varios.
+ * Cuentan los ejercicios y el quiz; hablar no resta porque depende del micrófono.
+ */
+export function starsFor({ score, total, activities = [] }) {
+  if (!total || score / total < PASS_RATIO) return 0;
+  const right = activities.reduce((sum, item) => sum + Math.min(item.score, item.total), score);
+  const all = activities.reduce((sum, item) => sum + item.total, total);
+  if (right >= all) return 3;
+  return right / all >= 0.85 ? 2 : 1;
+}
+
+/** Estrellas guardadas. Las lecciones cerradas antes de que existieran usan su mejor quiz. */
+export function starsOf(progress, lessonId) {
+  const row = progress?.scores?.[lessonId];
+  if (row?.stars) return row.stars;
+  if (!(progress?.completed || []).includes(lessonId)) return 0;
+  return row?.attempts ? Math.max(1, starsFor({ score: row.best, total: row.total })) : 1;
 }
 
 /**
@@ -94,6 +110,13 @@ export function practiceWords(progress) {
     }
   }
   return words;
+}
+
+/** Una palabra distinta cada día, del nivel del estudiante. */
+export function wordOfDay(progress, now = new Date()) {
+  const words = unitsForLevel(progress?.level || 'A1').flatMap((unit) => unit.lessons).flatMap((id) => (/-[rc]-/.test(id) ? [] : lessonById(id)?.vocab || []));
+  const day = Math.floor((now.getTime() - 5 * 3600000) / 86400000);
+  return words[(day * 37) % words.length];
 }
 
 export function shuffle(list, random = Math.random) {

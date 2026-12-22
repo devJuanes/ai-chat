@@ -1,4 +1,4 @@
-/** Contenido de A2: 24 lecciones en 8 unidades. El formato está explicado en englishA1.js. */
+/** Contenido de A2: las primeras 24 lecciones y el orden de las 21 unidades. Las demás están en englishA2Extra.js. */
 export const A2_LESSONS = [
   {
     id: 'a2-was', title: 'Dónde estabas', minutes: 10, goal: 'Decir dónde estabas y cómo estuvo algo.',
@@ -1003,11 +1003,24 @@ export const A2_LESSONS = [
 
 export const A2_COURSE_UNITS = [
   { id: 'a2-past-unit', title: 'Contar el pasado', subtitle: 'Dónde estabas y qué hiciste', lessons: ['a2-was', 'a2-past', 'a2-irregular'] },
+  { id: 'a2-pastday', title: 'Un día que pasó', subtitle: 'Preguntas, excusas y lo que sabías hacer', lessons: ['a2-didyou', 'a2-didnt', 'a2-irregular2', 'a2-could'] },
   { id: 'a2-memories', title: 'Personas y recuerdos', subtitle: 'Descripciones, infancia y anécdotas', lessons: ['a2-describe', 'a2-childhood', 'a2-while'] },
+  { id: 'a2-character', title: 'Personas por dentro y por fuera', subtitle: 'Carácter, rasgos y maneras', lessons: ['a2-personality', 'a2-looks2', 'a2-reflexive', 'a2-manner'] },
+  { id: 'a2-newhouse', title: 'Un nuevo hogar', subtitle: 'Barrio, objetos, daños y decoración', lessons: ['a2-newhome', 'a2-housethings', 'a2-homefix', 'a2-decorate'] },
   { id: 'a2-trips', title: 'De viaje', subtitle: 'Aeropuerto, hotel y transporte', lessons: ['a2-travel', 'a2-hotel', 'a2-transport'] },
+  { id: 'a2-streets', title: 'La ciudad a fondo', subtitle: 'Letreros, carretera, lugares y tiendas', lessons: ['a2-signs', 'a2-road', 'a2-sights', 'a2-stores'] },
   { id: 'a2-choices', title: 'Comparar y elegir', subtitle: 'Mejor, peor y la talla correcta', lessons: ['a2-compare', 'a2-superlative', 'a2-shopping'] },
+  { id: 'a2-buying', title: 'Dinero y compras', subtitle: 'Banco, internet, telas y tallas', lessons: ['a2-money', 'a2-online', 'a2-materials', 'a2-clothes3'] },
+  { id: 'a2-wildlife', title: 'Naturaleza salvaje', subtitle: 'Paisajes, animales y campamento', lessons: ['a2-landscape', 'a2-animals3', 'a2-insects', 'a2-camping'] },
   { id: 'a2-wellbeing', title: 'Cuidarse y cuidar la casa', subtitle: 'Consejos, tareas y recetas', lessons: ['a2-health', 'a2-chores', 'a2-recipes'] },
+  { id: 'a2-kitchen', title: 'Comer mejor', subtitle: 'Restaurante, cocina y dieta', lessons: ['a2-eatingout', 'a2-cooking2', 'a2-ingredients', 'a2-diet'] },
+  { id: 'a2-active', title: 'Cuerpo en movimiento', subtitle: 'Partes del cuerpo, golpes y deporte', lessons: ['a2-body2', 'a2-injuries', 'a2-sports2', 'a2-fitness'] },
   { id: 'a2-plans', title: 'Lo que viene', subtitle: 'Promesas, citas e invitaciones', lessons: ['a2-future', 'a2-arrange', 'a2-invite'] },
+  { id: 'a2-abroad', title: 'Lejos de casa', subtitle: 'Vacaciones, vuelo, hotel e imprevistos', lessons: ['a2-vacation', 'a2-plane2', 'a2-hotel2', 'a2-travelproblems'] },
+  { id: 'a2-careers', title: 'Estudio y trabajo', subtitle: 'Universidad, oficina, oficios y turnos', lessons: ['a2-university', 'a2-office2', 'a2-jobs3', 'a2-workday2'] },
   { id: 'a2-life', title: 'Tu experiencia', subtitle: 'Lo que has hecho y desde cuándo', lessons: ['a2-experience', 'a2-since', 'a2-news'] },
+  { id: 'a2-culture', title: 'Cultura y redes', subtitle: 'Cine, música, libros y redes', lessons: ['a2-movies', 'a2-music2', 'a2-books', 'a2-social'] },
+  { id: 'a2-circle', title: 'Tu gente', subtitle: 'Familia, amigos, fiestas y visitas', lessons: ['a2-family2', 'a2-friends', 'a2-festivals', 'a2-host'] },
+  { id: 'a2-ideas', title: 'Ideas y medidas', subtitle: 'Opiniones, espacio, números y tiempo', lessons: ['a2-opinions', 'a2-space', 'a2-measures', 'a2-timewords'] },
   { id: 'a2-talk', title: 'Conversar con soltura', subtitle: 'Teléfono, historias y cierre de A2', lessons: ['a2-phone', 'a2-review', 'a2-conversation'] },
 ];
