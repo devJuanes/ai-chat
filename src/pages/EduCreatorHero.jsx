@@ -355,9 +355,6 @@ function Decorations() {
    RESTO DE LA LANDING
    ========================================================= */
 
-const KEYWORDS =
-  "EduCreator, crear cursos con IA, cursos con inteligencia artificial, aula de estudio, quiz, certificado online, comunidad de aprendizaje, Edu Coins, Matubyte, cursos online Colombia";
-
 const NEEDS = [
   {
     icon: Sparkles,
@@ -1011,11 +1008,7 @@ export default function EduCreatorHero() {
   return (
     <>
       <SeoHead
-        title="Crea tu curso con IA y certifícate"
-        description={description}
         path="/educreator"
-        keywords={KEYWORDS}
-        imageAlt="EduCreator de Matubyte: crea tu curso con IA"
         jsonLd={jsonLd}
       />
     <section

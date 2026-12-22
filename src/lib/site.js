@@ -429,31 +429,11 @@ export const FAQ = [
   },
 ];
 
-export const PUBLIC_PATHS = [
-  { path: '/', priority: '1.0', changefreq: 'weekly' },
-  { path: '/acerca', priority: '0.8', changefreq: 'monthly' },
-  { path: '/educreator', priority: '0.9', changefreq: 'weekly' },
-  { path: '/magrook', priority: '0.9', changefreq: 'weekly' },
-  { path: '/matutrade', priority: '0.9', changefreq: 'weekly' },
-  { path: '/matuenglish', priority: '0.9', changefreq: 'weekly' },
-  { path: '/matuenglish/login', priority: '0.4', changefreq: 'monthly' },
-  { path: '/matuenglish/registro', priority: '0.5', changefreq: 'monthly' },
-  { path: '/contacto', priority: '0.7', changefreq: 'monthly' },
-  { path: '/precios', priority: '0.9', changefreq: 'weekly' },
-  { path: '/modelos', priority: '0.9', changefreq: 'weekly' },
-  ...MODELS_PUBLIC.map((m) => ({
-    path: `/modelos/${m.id}`,
-    priority: '0.7',
-    changefreq: 'monthly',
-  })),
-  { path: '/privacidad', priority: '0.4', changefreq: 'yearly' },
-  { path: '/terminos', priority: '0.4', changefreq: 'yearly' },
-  { path: '/login', priority: '0.5', changefreq: 'monthly' },
-  { path: '/register', priority: '0.8', changefreq: 'monthly' },
-];
+/** Dominio donde viven las aplicaciones. matubyte.com es la página de la empresa, otro sitio. */
+export const APP_ORIGIN = 'https://ai.matubyte.com';
 
 export function absoluteUrl(path = '/') {
-  const base = SITE.url.replace(/\/$/, '');
+  const base = APP_ORIGIN;
   if (!path || path === '/') return `${base}/`;
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 }

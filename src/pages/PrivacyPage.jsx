@@ -12,8 +12,6 @@ export default function PrivacyPage() {
   return (
     <MarketingShell>
       <SeoHead
-        title="Política de privacidad"
-        description={`Política de privacidad de Matu AI SaaS, producto de ${SITE.companyName}. Cómo tratamos datos de cuenta, chats y uso.`}
         path="/privacidad"
         jsonLd={graphLd(
           buildOrganizationLd(),

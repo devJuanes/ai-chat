@@ -20,10 +20,9 @@ import { registerEduRoutes } from './edu/routes.js';
 import { registerMagrookFlowRoutes } from './magrook/flows.js';
 import { registerMatuTradeRoutes, startMatuTradeWorkers } from './matutrade/routes.js';
 import { ensureMatuTradeSchema } from './matutrade/schema.js';
-import { injectHtml, metaFor } from './matutrade/seo.js';
+import { pageHtml, sitemapXml } from './seo.js';
 import { registerEnglishRoutes } from './english/routes.js';
 import { ensureEnglishSchema } from './english/schema.js';
-import { englishMetaFor, injectEnglishHtml } from './english/seo.js';
 import { buildTradeChatContext } from './matutrade/context.js';
 import { ensureEduSchema } from './edu/schema.js';
 import { startEduPulse } from './edu/hub.js';
@@ -965,6 +964,9 @@ if (fs.existsSync(indexHtml)) {
     };
     next();
   });
+  app.get('/sitemap.xml', async (_req, res) => {
+    res.type('application/xml').send(await sitemapXml());
+  });
   app.use(
     express.static(distDir, {
       index: false,
@@ -978,11 +980,7 @@ if (fs.existsSync(indexHtml)) {
   );
   app.get(/^(?!\/(?:api|sites)(?:\/|$)).*/, async (req, res) => {
     try {
-      const meta = await metaFor(req.path);
-      const englishMeta = meta ? null : englishMetaFor(req.path);
-      if (!meta && !englishMeta) return res.sendFile(indexHtml);
-      const html = fs.readFileSync(indexHtml, 'utf8');
-      res.type('html').send(meta ? injectHtml(html, meta) : injectEnglishHtml(html, englishMeta));
+      res.type('html').send(await pageHtml(fs.readFileSync(indexHtml, 'utf8'), req.path, req.hostname));
     } catch {
       res.sendFile(indexHtml);
     }

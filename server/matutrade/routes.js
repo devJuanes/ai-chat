@@ -7,7 +7,8 @@ import { loadDrawings, saveDrawings } from './drawings.js';
 import * as notify from './notify.js';
 import * as billing from './billing.js';
 import * as admin from './admin.js';
-import { metaFor, sitemapXml } from './seo.js';
+import { seoFor } from '../../src/core/seo.js';
+import { metaFor } from './seo.js';
 import * as signals from './signals.js';
 import { startTelegramBot } from './telegram.js';
 
@@ -381,15 +382,10 @@ export function registerMatuTradeRoutes(app, { authMiddleware, ensureWorkspace }
       fail(res, err, 'No se pudo confirmar el pago');
     }
   });
-  app.get('/api/matutrade/sitemap.xml', async (_req, res) => {
-    try {
-      res.type('application/xml').send(await sitemapXml());
-    } catch (err) {
-      fail(res, err, 'No se pudo armar el mapa');
-    }
-  });
+  app.get('/api/matutrade/sitemap.xml', (_req, res) => res.redirect(301, '/sitemap.xml'));
   app.get('/api/matutrade/public/meta', async (req, res) => {
-    res.json({ meta: await metaFor(String(req.query.path || '/matutrade')) });
+    const path = String(req.query.path || '/matutrade');
+    res.json({ meta: seoFor(path, (await metaFor(path).catch(() => null)) || {}) });
   });
 
 }

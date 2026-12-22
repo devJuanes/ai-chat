@@ -71,8 +71,6 @@ export default function ProductsPage() {
   return (
     <div className="landing products-page min-h-dvh">
       <SeoHead
-        title="Productos Matubyte"
-        description="Activa Matu AI, EduCreator, MaGrook, MatuTrade o MatuEnglish con la misma cuenta. Sin registro extra."
         path="/productos"
       />
       <header className="relative z-20 flex items-center justify-between px-5 py-[17px] md:px-10">

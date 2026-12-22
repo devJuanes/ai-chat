@@ -1,3 +1,4 @@
+import { SEO_APPS } from '../core/seo';
 import { Link, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -10,9 +11,7 @@ import { hasApp } from '../lib/apps';
 import { COURSE_UNITS, LEVELS, LESSONS } from '../core/englishCurriculum';
 import './english/english.css';
 
-const SEO_TITLE = 'Aprende inglés con ruta, voz y tutor';
-const SEO_DESCRIPTION =
-  'MatuEnglish es la app de Matubyte para aprender inglés. Prueba de nivel, lecciones de A1 a B2, repaso, práctica oral y tutor en español. Para hispanohablantes en Colombia.';
+const SEO_DESCRIPTION = SEO_APPS.matuenglish.description;
 
 const FAQ = [
   { q: '¿Qué es MatuEnglish?', a: 'Es la app de Matubyte para aprender inglés. Haces una prueba de nivel, sigues lecciones cortas, practicas con juegos, lees mini historias y conversas en inglés. También hay una sección para niños. Las explicaciones van en español.' },
@@ -104,11 +103,7 @@ export default function MatuEnglishLanding() {
   return (
     <MarketingShell variant="matuenglish">
       <SeoHead
-        title={SEO_TITLE}
-        brand="MatuEnglish"
-        description={SEO_DESCRIPTION}
         path="/matuenglish"
-        keywords="MatuEnglish, aprender inglés, inglés A1, práctica oral, tutor de inglés, Matubyte, Colombia"
         jsonLd={jsonLd}
       />
 

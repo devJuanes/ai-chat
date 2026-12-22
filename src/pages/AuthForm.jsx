@@ -4,7 +4,6 @@ import { useAuth } from '../lib/auth';
 import { ConfettiBit } from '../components/BrandMascot';
 import BrandLogo from '../components/BrandLogo';
 import SeoHead from '../components/seo/SeoHead';
-import { SITE } from '../lib/site';
 import { getApp, hasApp, parseAppId, readApps } from '../lib/apps';
 import './english/english.css';
 import {
@@ -277,32 +276,7 @@ export default function AuthForm({ mode = 'login', app = 'matu' }) {
     <div
       className={`landing fp auth-page flex min-h-dvh flex-col${trade ? ' mt-auth' : ''}${magrook ? ' mg-auth' : ''}${english ? ' en-auth' : ''}${edu ? ' edu-auth' : ''}`}
     >
-      <SeoHead
-        title={isRegister ? 'Crear cuenta' : 'Iniciar sesión'}
-        brand={trade ? 'MatuTrade' : magrook ? 'MaGrook' : english ? 'MatuEnglish' : edu ? 'EduCreator' : undefined}
-        description={
-          trade
-            ? isRegister
-              ? `Crea tu cuenta de ${SITE.companyShort} y entra a MatuTrade, el software de lectura de mercados.`
-              : `Entra a MatuTrade con tu cuenta de ${SITE.companyShort}. Mesa, sesgo y porcentaje.`
-            : magrook
-            ? isRegister
-              ? `Crea tu cuenta de ${SITE.companyShort} y entra a MaGrook, el software de pronósticos deportivos.`
-              : `Entra a MaGrook con tu cuenta de ${SITE.companyShort}. Tablero, pick y porcentaje.`
-            : english
-            ? isRegister
-              ? `Crea tu cuenta de ${SITE.companyShort} y entra a MatuEnglish para aprender inglés.`
-              : `Entra a MatuEnglish con tu cuenta de ${SITE.companyShort}. Nivel, lecciones y práctica oral.`
-            : edu
-              ? isRegister
-                ? `Crea tu cuenta de ${SITE.companyShort} y entra a EduCreator: cursos con IA, aula y certificado.`
-                : `Entra a EduCreator con tu cuenta de ${SITE.companyShort}. Crea cursos, estudia y certifícate.`
-              : isRegister
-                ? `Crea tu cuenta gratis en Matu AI, el chat de ${SITE.companyShort} con modelos propios.`
-                : `Entra a Matu AI, el chat de ${SITE.companyShort} con modelos propios para negocio, diseño y agentes.`
-        }
-        path={isRegister ? (authApp === 'matu' ? '/register' : `/${authApp === 'edu' ? 'educreator' : authApp === 'matuenglish' ? 'matuenglish' : authApp}/registro`) : (authApp === 'matu' ? '/login' : `/${authApp === 'edu' ? 'educreator' : authApp}/login`)}
-      />
+      <SeoHead path={isRegister ? (authApp === 'matu' ? '/register' : `/${authApp === 'edu' ? 'educreator' : authApp}/registro`) : (authApp === 'matu' ? '/login' : `/${authApp === 'edu' ? 'educreator' : authApp}/login`)} />
       <header className="relative z-20 flex shrink-0 items-center justify-between px-5 py-[17px] md:px-10">
         <Link to={homeTo} className="link-underline">
           {trade ? '← MatuTrade' : magrook ? '← MaGrook' : english ? '← MatuEnglish' : edu ? '← EduCreator' : '← Inicio'}

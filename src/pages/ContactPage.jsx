@@ -14,8 +14,6 @@ export default function ContactPage() {
   return (
     <MarketingShell onContact={() => setOpen(true)}>
       <SeoHead
-        title="Contacto"
-        description={`Contacta a ${SITE.companyName} (${SITE.companyShort}), quienes desarrollan Matu AI. ${SITE.contactEmail} · WhatsApp ${SITE.whatsappDisplay}.`}
         path="/contacto"
         jsonLd={graphLd(
           buildOrganizationLd(),

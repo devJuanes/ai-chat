@@ -72,8 +72,6 @@ export default function ModelDetailPage() {
   return (
     <MarketingShell>
       <SeoHead
-        title={`${model.name} — ${model.niche}`}
-        description={`${model.name} by Matubyte: ${model.summary}`}
         path={`/modelos/${model.id}`}
         jsonLd={graphLd(
           buildOrganizationLd(),

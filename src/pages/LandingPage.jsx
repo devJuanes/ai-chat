@@ -24,6 +24,7 @@ import {
   PLANS_PUBLIC,
   SITE,
   TESTIMONIALS,
+  absoluteUrl,
 } from '../lib/site';
 
 const STEPS = [
@@ -82,14 +83,14 @@ export default function LandingPage() {
     buildBreadcrumbLd([{ name: 'Inicio', path: '/' }]),
     {
       '@type': 'ItemList',
-      '@id': `${SITE.url.replace(/\/$/, '')}/#modelos`,
+      '@id': absoluteUrl('/#modelos'),
       name: 'Modelos de Matu AI',
       itemListElement: MODELS_PUBLIC.map((m, i) => ({
         '@type': 'ListItem',
         position: i + 1,
         name: m.name,
         description: m.body,
-        url: `${SITE.url.replace(/\/$/, '')}/modelos/${m.id}`,
+        url: absoluteUrl(`/modelos/${m.id}`),
       })),
     }
   );
@@ -97,8 +98,6 @@ export default function LandingPage() {
   return (
     <MarketingShell onContact={openContact}>
       <SeoHead
-        title="Chat con modelos propios para negocio, diseño y agentes"
-        description={`Matu AI SaaS by ${SITE.companyShort}: chat con modelos propios para negocio, growth, e-commerce, diseño web, ingeniería, deportes y agentes MatuBot. Plan gratis.`}
         path="/"
         jsonLd={jsonLd}
       />

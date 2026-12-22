@@ -630,9 +630,8 @@ export function PublicMarketPage() {
   return (
     <div className="mt-app td-page" data-theme="oscuro" style={{ minHeight: '100dvh', display: 'block', padding: '28px 20px 48px' }}>
       <SeoHead
-        title={`${symbol} · lectura pública`}
-        brand="MatuTrade"
-        description={`Precio y semáforo de ${spec?.name || symbol}. Esto no es una orden. Operar puede hacer perder el capital.`}
+        title={`${symbol}: precio y semáforo`}
+        description={`Lectura pública de ${spec?.name || symbol} (${symbol}): precio y semáforo. Esto no es una orden. Operar puede hacer perder el capital.`}
         path={`/matutrade/mercados/${symbol}`}
         jsonLd={graphLd(buildBreadcrumbLd([{ name: 'MatuTrade', path: '/matutrade' }, { name: symbol, path: `/matutrade/mercados/${symbol}` }]))}
       />
@@ -652,7 +651,7 @@ export function PublicGlossaryPage() {
   }, []);
   return (
     <div className="mt-app td-page" data-theme="oscuro" style={{ minHeight: '100dvh', display: 'block', padding: '28px 20px 48px' }}>
-      <SeoHead title="Glosario" brand="MatuTrade" description="Términos de MatuTrade: lote, stop, semáforo y riesgo, en español." path="/matutrade/glosario" />
+      <SeoHead path="/matutrade/glosario" />
       <h1>Glosario</h1>
       {!terms ? <Preloader /> : (
         <dl>
@@ -685,9 +684,8 @@ export function PublicBlogPage() {
   return (
     <div className="mt-app td-page" data-theme="oscuro" style={{ minHeight: '100dvh', display: 'block', padding: '28px 20px 48px' }}>
       <SeoHead
-        title={current?.seo_title || current?.title || 'Blog'}
-        brand="MatuTrade"
-        description={current?.seo_description || 'Notas de MatuTrade sobre riesgo, semáforo y lectura del mercado.'}
+        title={current?.seo_title || current?.title}
+        description={current?.seo_description || current?.excerpt}
         path={slug ? `/matutrade/blog/${slug}` : '/matutrade/blog'}
         type={current ? 'article' : 'website'}
       />

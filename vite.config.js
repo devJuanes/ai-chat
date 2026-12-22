@@ -3,6 +3,7 @@ import { parse } from 'dotenv'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { injectSeo, seoFor } from './src/core/seo.js'
 
 const FRAME_ANCESTORS =
   "frame-ancestors 'self' https://sizor.online https://*.sizor.online http://localhost:5173 http://127.0.0.1:5173 http://localhost:3000 http://127.0.0.1:3000"
@@ -38,10 +39,18 @@ function apiPort() {
   }
 }
 
+/** Llena el bloque de SEO del index.html. En producción el servidor lo cambia en cada página. */
+function seoHead() {
+  return {
+    name: 'seo-head',
+    transformIndexHtml: (html, ctx) => injectSeo(html, seoFor((ctx.originalUrl || '/').split('?')[0])),
+  }
+}
+
 export default defineConfig(() => {
 
   return {
-    plugins: [dropServerSecrets(), react(), tailwindcss()],
+    plugins: [dropServerSecrets(), seoHead(), react(), tailwindcss()],
     preview: {
       headers: {
         'Content-Security-Policy': FRAME_ANCESTORS,
