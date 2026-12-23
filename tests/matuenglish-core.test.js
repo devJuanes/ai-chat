@@ -1,3 +1,4 @@
+import { checkWaitlist, cleanPhone } from '../src/core/waitlist.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LESSONS, PLACEMENT, buildLessonActivities, hasWord, isEnglish, lessonById, lessonPhrase, lessonsForLevel, sentenceTiles, spokenAnswer } from '../src/core/englishCurriculum.js';
@@ -6,8 +7,8 @@ import { KIDS_TOPICS } from '../src/core/englishKids.js';
 import { STORIES, storyWords } from '../src/core/englishStories.js';
 import { parseCallReply } from '../server/english/call.js';
 import { buildDashboard, streakInfo, todayGoal } from '../src/core/englishDashboard.js';
-import { ENGLISH_LOGIN, ENGLISH_REGISTER, englishAfterAuth, isEnglishPath } from '../src/lib/englishPaths.js';
-import { parseAppId, appFromPath } from '../src/lib/apps.js';
+import { ENGLISH_LOGIN, ENGLISH_REGISTER, ENGLISH_WAITLIST, englishAfterAuth, isEnglishPath } from '../src/lib/englishPaths.js';
+import { appFromPath, appRegisterPath, parseAppId } from '../src/lib/apps.js';
 
 const right = PLACEMENT.map((item) => item.answer);
 const only = (...levels) => PLACEMENT.map((item) => (levels.includes(item.level) ? item.answer : 'x'));
@@ -312,4 +313,21 @@ test('perfil: solo acepta avatares, colores y metas que existen', async () => {
   const { cleanProfile } = await import('../src/core/englishProfile.js');
   assert.deepEqual(cleanProfile({ name: '  <b>Ana</b> ', avatar: 'x', tone: 'y', goal: 7 }), { name: 'bAna/b', avatar: 'lori', tone: 'sky', goal: 30 });
   assert.deepEqual(cleanProfile({ name: 'Ana', avatar: 'luna', tone: 'ok', goal: 60 }), { name: 'Ana', avatar: 'luna', tone: 'ok', goal: 60 });
+});
+
+test('la lista de espera pide nombre, correo y WhatsApp, y ordena los datos', () => {
+  const good = checkWaitlist({ name: '  Ana   Gómez ', email: ' ANA@Correo.com ', phone: '300 123 4567', country: 'CO' });
+  assert.equal(good.ok, true);
+  assert.deepEqual(good.values, { name: 'Ana Gómez', email: 'ana@correo.com', phone: '+573001234567' });
+  assert.deepEqual(Object.keys(checkWaitlist({}).errors), ['name', 'email', 'phone']);
+  assert.equal(cleanPhone('+57 300 123 4567'), '+573001234567');
+  assert.equal(cleanPhone('573001234567'), '+573001234567');
+  assert.equal(cleanPhone('55 1234 5678', 'MX'), '+525512345678');
+  for (const bad of ['', '123', '6011234567', '30012345678', '+52 55 1234 5678']) assert.equal(cleanPhone(bad), '', bad);
+  assert.equal(cleanPhone('3001234567', 'ZZ'), '');
+});
+
+test('sin cuenta, empezar en MatuEnglish lleva a la lista de espera', () => {
+  assert.equal(appRegisterPath('matuenglish'), ENGLISH_WAITLIST);
+  assert.equal(appRegisterPath('matutrade'), '/matutrade/registro');
 });

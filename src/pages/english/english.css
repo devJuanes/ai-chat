@@ -1,182 +1,150 @@
-/* Landing y login de MatuEnglish. La app (src/pages/english) usa Tailwind. */
-.en-card {
-  border-radius: 18px;
-  padding: 22px;
-}
-.en-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 22px;
-  border: 1.5px solid transparent;
-  border-radius: 12px;
-  font-weight: 700;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-.en-btn:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
-
+/* Landing y login de MatuEnglish. La app y las secciones de la landing usan Tailwind. */
 .landing.en-landing {
-  --en-accent: #e85d04;
-  --en-card: #fffdf8;
-  background: #102033;
-  color: #f7f1e6;
+  background: var(--color-en-bg);
+  color: var(--color-en-text);
 }
-.landing.en-landing .en-card {
-  background: #fffdf8;
-  color: #142033;
-}
-.landing.en-landing .en-btn { color: #142033; background: #fff; }
-.landing.en-landing .en-btn.is-primary { background: #c74a00; color: #fff; }
-.landing.en-landing .en-btn.is-primary:hover { background: #a63d00; }
-.landing.en-landing .en-hero .en-btn:not(.is-primary) { background: transparent; color: #f7f1e6; border-color: rgba(247, 241, 230, 0.45); }
-.landing.en-landing .en-hero .en-btn:not(.is-primary):hover { border-color: #f7f1e6; }
-.landing.en-landing .edu-nav-link { color: #f7f1e6; text-decoration: none; font-weight: 700; }
-.landing.en-landing .edu-nav-link:hover { color: #ffb703; }
+.landing.en-landing .edu-nav-link { color: var(--color-en-text); text-decoration: none; font-weight: 700; }
+.landing.en-landing .edu-nav-link:hover { color: var(--color-en-sun); }
 .landing.en-landing .edu-start {
   display: inline-flex; align-items: center; gap: 6px;
-  background: #e85d04; color: #fff; border: 2px solid #000;
-  border-radius: 999px; padding: 8px 14px; font-weight: 800; text-decoration: none;
+  background: var(--color-en-sun); color: var(--color-en-ink);
+  border-radius: 14px; padding: 9px 16px; font-weight: 700; text-decoration: none;
 }
-.en-hero {
-  position: relative;
-  display: grid;
-  gap: 18px;
-  overflow: hidden;
+.landing.en-landing .edu-start:hover { background: #ffc83d; }
+/* En celular los botones de la portada ya están a la vista. */
+@media (max-width: 639px) {
+  .landing.en-landing .mkt-header .edu-start { display: none; }
 }
-@media (min-width: 980px) {
-  .en-hero {
-    grid-template-columns: minmax(280px, 0.92fr) minmax(340px, 1.08fr);
-    align-items: center;
-    min-height: calc(100dvh - 96px);
-    gap: clamp(12px, 2.4vw, 28px);
-  }
-  .en-hero::after {
-    content: '';
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: min(58%, 720px);
-    pointer-events: none;
-    background: linear-gradient(90deg, #102033 0%, #102033 62%, rgba(16, 32, 51, 0.78) 82%, transparent 100%);
-  }
+/* Las reglas generales de .landing le quitan a los enlaces-botón su color. */
+.landing.en-landing a.text-en-ink { color: var(--color-en-ink); }
+.landing.en-landing a.text-en-text { color: var(--color-en-text); }
+/* Chat de muestra: cada mensaje abre su espacio y empuja a los demás hacia arriba. */
+.en-chat-row { display: grid; flex-shrink: 0; grid-template-rows: 1fr; animation: en-chat-in 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.en-chat-dot { animation: en-chat-dot 0.9s ease-in-out infinite; }
+@keyframes en-chat-in { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes en-chat-dot { 0%, 60%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
+/* Ruta de muestra: anillo de la lección actual y estrellas que caen. */
+.en-path-ring { animation: en-path-ring 1.4s ease-out infinite; }
+.en-path-star { animation: en-path-star 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+@keyframes en-path-ring { from { transform: scale(0.9); opacity: 0.9; } to { transform: scale(1.18); opacity: 0; } }
+@keyframes en-path-star { from { transform: scale(0) rotate(-60deg); opacity: 0; } }
+/* Juego de parejas: la línea se dibuja, el error se sacude y las palabras nuevas entran. */
+.en-pair-line { stroke-dasharray: 1; animation: en-pair-line 0.35s ease-out; }
+.en-pair-bad { animation: en-pair-bad 0.4s ease-in-out; }
+.en-pair-word { animation: en-pair-word 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes en-pair-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes en-pair-bad { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@keyframes en-pair-word { from { transform: translateY(12px); opacity: 0; } }
+/* Pista del juego: la mano toca una palabra, tira de la cuerda y la suelta en otra. */
+.en-hint-hand { offset-rotate: 0deg; offset-anchor: 40% 10%; animation: en-hint-hand 3.4s ease-in-out both; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.4)); }
+.en-hint-draw { stroke-dasharray: 1; animation: en-hint-draw 3.4s ease-in-out both; }
+.en-hint-from { animation: en-hint-from 3.4s ease-out both; }
+.en-hint-to { animation: en-hint-to 3.4s ease-out both; }
+.en-knob-wait { transform-box: fill-box; transform-origin: center; animation: en-knob-wait 0.8s ease-in-out infinite alternate; }
+.en-burst { animation: en-burst 1.5s cubic-bezier(0.15, 0.8, 0.4, 1) both; }
+@keyframes en-hint-hand {
+  0% { offset-distance: 0%; opacity: 0; scale: 1.25; }
+  12% { offset-distance: 0%; opacity: 1; scale: 1; }
+  20% { offset-distance: 0%; scale: 0.82; }
+  62% { offset-distance: 100%; scale: 0.82; }
+  70%, 84% { offset-distance: 100%; opacity: 1; scale: 1; }
+  96%, 100% { offset-distance: 100%; opacity: 0; scale: 1; }
 }
-.en-hero-copy { position: relative; z-index: 3; max-width: 560px; }
-.en-stage {
-  position: relative;
-  z-index: 0;
-  width: calc(100% + 20px);
-  margin-right: -20px;
-  align-self: stretch;
-  display: flex;
-  align-items: stretch;
-}
-.en-hero-video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: min(560px, calc(100dvh - 140px));
-  object-fit: cover;
-  object-position: 62% center;
-  background: #102033;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent 0%, #000 18%, #000 100%),
-    linear-gradient(180deg, transparent 0%, #000 12%, #000 86%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent 0%, #000 18%, #000 100%),
-    linear-gradient(180deg, transparent 0%, #000 12%, #000 86%, transparent 100%);
-  mask-composite: intersect;
-}
-@media (max-width: 979px) {
-  .en-stage {
-    width: calc(100% + 40px);
-    margin-left: -20px;
-    margin-right: -20px;
-  }
-  .en-hero-video {
-    height: auto;
-    min-height: 220px;
-    aspect-ratio: 16 / 9;
-    object-position: center;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
-    -webkit-mask-composite: source-over;
-    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
-    mask-composite: add;
-  }
-}
-@media (min-width: 768px) and (max-width: 979px) {
-  .en-stage {
-    width: calc(100% + 80px);
-    margin-left: -40px;
-    margin-right: -40px;
-  }
-}
-@media (min-width: 980px) {
-  .en-stage {
-    width: calc(100% + 40px);
-    margin-right: -40px;
-    min-height: calc(100dvh - 140px);
-  }
-}
-@media (min-width: 1024px) {
-  .en-stage {
-    width: calc(100% + 56px);
-    margin-right: -56px;
-  }
-}
-.en-learn { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
-.en-learn li { display: grid; gap: 2px; }
-.en-learn strong { font-size: 15px; }
-.en-learn span { font-size: 14px; font-weight: 600; opacity: 0.86; }
-.en-faq-wrap { background: #f4efe4; color: #142033; }
-.en-faq-item {
-  background: #fffdf8;
-  border: 2.5px solid #000;
-  border-radius: 14px;
-  box-shadow: 6px 6px 0 #000;
-  padding: 4px 16px;
-}
-.en-faq-item button {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: left;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-  padding: 12px 0;
-}
-.en-faq-item p { margin: 0 0 14px; font-weight: 600; line-height: 1.45; }
-.landing.en-auth {
-  background: #102033;
-  color: #f7f1e6;
-}
-.landing.en-auth .link-underline { color: #f7f1e6; }
-.landing.en-auth .link-underline:hover { color: #ffb703; }
-.landing.en-auth .btn-pill { background: #e85d04; color: #fff; }
-.landing.en-auth .btn-pill:hover { background: #c44c03; color: #fff; }
-.landing.en-auth .fp-input:focus { border-color: #e85d04; box-shadow: 3px 3px 0 #e85d04; }
-.landing.en-auth .en-auth-mark {
-  width: fit-content;
-  border: 2.5px solid #000;
-  background: #e85d04;
-  color: #fff;
-  padding: 10px 14px;
-  font-family: 'Archivo Black', 'Arial Black', Impact, sans-serif;
-  font-size: 22px;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  box-shadow: 5px 5px 0 #000;
-  transform: rotate(-4deg);
+@keyframes en-hint-draw { 0%, 30% { stroke-dashoffset: 1; opacity: 1; } 54%, 84% { stroke-dashoffset: 0; opacity: 1; } 96%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes en-hint-from { 0%, 14% { opacity: 0; } 20%, 84% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes en-hint-to { 0%, 58% { opacity: 0; } 64%, 84% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes en-knob-wait { to { transform: scale(1.35); } }
+@keyframes en-burst { from { transform: none; opacity: 1; } 70% { opacity: 1; } to { transform: translate(var(--x), var(--y)) rotate(var(--spin)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .en-burst { display: none; } .en-knob-wait { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .en-pair-line, .en-pair-bad, .en-pair-word, .en-chat-row, .en-chat-dot, .en-path-ring, .en-path-star { animation: none; } }
+
+/* Tacha de la palabra «errores»: se dibuja, espera, se borra y deja leer la palabra. */
+.en-cross { animation: en-cross 6s 0.6s ease-in-out infinite backwards; }
+@keyframes en-cross {
+  0% { clip-path: inset(-20% 100% -20% 0); }
+  9%, 50% { clip-path: inset(-20% 0 -20% 0); }
+  59%, 100% { clip-path: inset(-20% 0 -20% 100%); }
 }
 
+/* Manito que toca el botón de la frase por corregir. */
+.en-tap { animation: en-tap 1.6s ease-in-out infinite; }
+@keyframes en-tap {
+  0%, 100% { transform: translate(8px, 10px); }
+  40% { transform: translate(0, 0); }
+  50% { transform: translate(0, 0) scale(0.8); }
+  62% { transform: translate(0, 0); }
+}
+
+/* Juego de oído: barras de sonido y anillo que invita a tocar. */
+.en-bar { animation: en-bar 0.5s ease-in-out infinite alternate; }
+.en-ear-ring { animation: en-ear-ring 1.6s ease-out infinite; }
+@keyframes en-bar { from { transform: scaleY(0.3); } }
+@keyframes en-ear-ring { 45% { transform: none; opacity: 0.9; } to { transform: scale(1.45); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .en-bar { animation: none; } }
+
+/* Mundo de los niños: borde de picos, tijeras que cortan, nubes y globos. */
+.en-teeth { height: 20px; mask: conic-gradient(from 135deg at top, #000 90deg, #0000 0) 50% 0 / 40px 20px repeat-x; }
+.en-cut-run { animation: en-cut-run 11s linear infinite; }
+.en-snip { transform-origin: 32px 22px; animation: en-snip 0.42s ease-in-out infinite alternate; }
+.en-snip-other { --turn: -13deg; }
+.en-cloud { animation: en-cloud 16s ease-in-out infinite alternate; }
+.en-float { animation: en-float 2.6s ease-in-out infinite alternate; }
+@keyframes en-cut-run { from { transform: translateX(-70px); } to { transform: translateX(100%); } }
+@keyframes en-snip { to { transform: rotate(var(--turn, 13deg)); } }
+@keyframes en-cloud { to { transform: translateX(46px); } }
+@keyframes en-float { from { transform: translateY(3px) rotate(-2deg); } to { transform: translateY(-6px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .en-cloud { animation: none; } }
+
+/* Rueda de la lección: se desliza sin mostrar la barra. */
+.en-wheel, .en-row { scrollbar-width: none; }
+.en-wheel::-webkit-scrollbar, .en-row::-webkit-scrollbar { display: none; }
+/* Fila deslizable: los botones se desvanecen al llegar al borde de la pantalla. */
+@media (max-width: 1023px) {
+  .en-row { mask-image: linear-gradient(to right, transparent, #000 20px calc(100% - 20px), transparent); }
+}
+
+/* Mini libro de muestra */
+.st-tail, .st-blink, .st-breathe, .st-z, .st-kitten, .st-heart, .st-jump, .st-twinkle { transform-box: fill-box; }
+.st-tail { transform-origin: 100% 100%; animation: st-tail 1.6s ease-in-out infinite alternate; }
+.st-blink { transform-origin: center; animation: lori-blink 4s linear infinite; }
+.st-breathe { transform-origin: 50% 100%; animation: st-breathe 1.8s ease-in-out infinite alternate; }
+.st-z { animation: st-z 2s ease-in-out infinite; }
+.st-twinkle { animation: st-twinkle 1.4s ease-in-out infinite alternate; }
+.st-kitten { transform-origin: 50% 100%; animation: st-hop 0.5s ease-out infinite alternate; }
+.st-heart { transform-origin: center; animation: st-breathe 0.7s ease-in-out infinite alternate; }
+.st-jump { animation: st-jump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+.st-cover { animation: st-cover 2.4s ease-in-out infinite; }
+.st-look { animation: st-hop 0.7s ease-in-out infinite alternate; }
+button:nth-child(2) > .st-look { animation-delay: 0.2s; }
+button:nth-child(3) > .st-look { animation-delay: 0.4s; }
+@keyframes st-next { to { transform: translateX(5px); } }
+.st-next { animation: st-next 0.5s ease-in-out infinite alternate; }
+.st-hand { animation: st-hand 5.4s ease-in-out infinite; }
+/* La mano toca el sofá, la puerta y la caja, uno por uno. */
+@keyframes st-hand {
+  0%, 24% { transform: translateX(0); }
+  33%, 57% { transform: translateX(100%); }
+  66%, 90% { transform: translateX(200%); }
+  12%, 45%, 78% { scale: 0.8; }
+  0%, 6%, 18%, 39%, 51%, 72%, 84%, 100% { scale: 1; }
+  100% { transform: translateX(0); }
+}
+@keyframes st-tail { from { transform: rotate(-10deg); } to { transform: rotate(12deg); } }
+@keyframes st-breathe { to { transform: scale(1.06); } }
+@keyframes st-z { 0% { transform: translateY(8px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+@keyframes st-twinkle { to { opacity: 0.35; } }
+@keyframes st-hop { to { transform: translateY(-5px); } }
+@keyframes st-jump { from { transform: translateY(46px); } }
+@keyframes st-cover { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-4deg); } 86% { transform: rotate(4deg); } 93% { transform: rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { [class^='st-'], [class*=' st-'] { animation: none; } }
+
+/* Racha: cada día prende de golpe y la llama sigue viva. */
+.en-ignite { animation: en-ignite 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; transform-origin: 50% 100%; }
+.en-flame { animation: en-flame 0.62s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes en-ignite { from { transform: scale(0.1, 0); opacity: 0; } }
+@keyframes en-flame {
+  from { transform: scale(1, 0.94) rotate(-3deg); }
+  50% { transform: scale(0.95, 1.05) skewX(2deg); }
+  to { transform: scale(1.03, 1) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .en-ignite, .en-flame { animation: none; } }

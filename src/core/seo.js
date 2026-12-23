@@ -10,6 +10,9 @@ import { MODELS_PUBLIC, absoluteUrl } from '../lib/site.js';
 const OG_VERSION = 1;
 const ROBOTS = { index: 'index,follow,max-image-preview:large', none: 'noindex,nofollow' };
 
+/** Total de lecciones que se anuncia. Una prueba lo compara con el curso. */
+export const ENGLISH_LESSONS = 400;
+
 export const SEO_APPS = {
   matu: {
     name: 'Matu AI',
@@ -50,7 +53,7 @@ export const SEO_APPS = {
   matuenglish: {
     name: 'MatuEnglish',
     title: 'Aprende inglés desde cero, de A1 a B2 · MatuEnglish',
-    description: 'Aprende inglés con 400 lecciones cortas, juegos, mini historias y una sección para niños. Chatea y habla con Lori, que te corrige en español.',
+    description: `Aprende inglés con ${ENGLISH_LESSONS} lecciones cortas, juegos, mini historias y una sección para niños. Chatea y habla con Lori, que te corrige en español.`,
     keywords: 'MatuEnglish, aprender inglés, curso de inglés, inglés desde cero, inglés A1, inglés B2, inglés para niños, practicar inglés hablando, Matubyte, Colombia',
     imageAlt: 'MatuEnglish: aprende inglés desde cero con Lori',
     themeColor: '#0f1f33',
@@ -79,7 +82,7 @@ const PAGES = {
   '/matutrade/glosario': ['Glosario de trading', 'Términos de trading explicados en español: lote, stop, semáforo y riesgo.'],
   '/matutrade/blog': ['Blog', 'Notas de MatuTrade sobre riesgo, semáforo y lectura del mercado.'],
   '/matuenglish/login': ['Iniciar sesión', 'Entra a MatuEnglish y sigue donde ibas: lecciones, juegos y conversación con Lori.'],
-  '/matuenglish/registro': ['Crear cuenta', 'Crea tu cuenta de Matubyte y empieza a aprender inglés desde cero con MatuEnglish.'],
+  '/matuenglish/lista-de-espera': ['Lista de espera', 'Aparta tu lugar en MatuEnglish: lecciones cortas, juegos y conversación con Lori para aprender inglés desde cero. Te avisamos cuando puedas entrar.'],
 };
 
 const LANDINGS = { '/': 'matu', '/educreator': 'educreator', '/magrook': 'magrook', '/matutrade': 'matutrade', '/matuenglish': 'matuenglish' };

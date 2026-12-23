@@ -23,6 +23,7 @@ import { ensureMatuTradeSchema } from './matutrade/schema.js';
 import { pageHtml, sitemapXml } from './seo.js';
 import { registerEnglishRoutes } from './english/routes.js';
 import { ensureEnglishSchema } from './english/schema.js';
+import { registerWaitlistRoutes } from './english/waitlist.js';
 import { buildTradeChatContext } from './matutrade/context.js';
 import { ensureEduSchema } from './edu/schema.js';
 import { startEduPulse } from './edu/hub.js';
@@ -85,6 +86,8 @@ const skipEduGate = (path) =>
   path.startsWith('/api/edu/coins/wompi');
 const skipMagrookGate = (path) => path.startsWith('/api/mg/hook/');
 
+// Pública: va antes del control de acceso.
+registerWaitlistRoutes(app);
 app.use('/api/matuenglish', appAccessGate('matuenglish', { authMiddleware, ensureWorkspace }));
 app.use('/api/matutrade', appAccessGate('matutrade', { authMiddleware, ensureWorkspace, skip: skipTradeGate }));
 app.use('/api/edu', appAccessGate('edu', { authMiddleware, ensureWorkspace, skip: skipEduGate }));

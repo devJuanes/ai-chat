@@ -16,7 +16,7 @@ import {
 import {
   ENGLISH_HOY,
   ENGLISH_LOGIN,
-  ENGLISH_REGISTER,
+  ENGLISH_WAITLIST,
 } from '../../lib/englishPaths';
 import { hasApp } from '../../lib/apps';
 import {
@@ -26,6 +26,7 @@ import {
   EDU_REGISTER,
   eduAbsoluteUrl,
 } from '../../lib/eduPaths';
+import { EnglishFooter } from '../../pages/english/EnglishFooter';
 import '../../styles/landing.css';
 
 export function MarketingHeader({ onContact, variant }) {
@@ -39,7 +40,8 @@ export function MarketingHeader({ onContact, variant }) {
   const loginTo = auth.user ? '/c/new' : '/login';
   const tradeIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, 'matutrade')));
   const magrookIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, 'magrook')));
-  const englishIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, 'matuenglish')));
+  // Cualquier cuenta de Matubyte entra a MatuEnglish.
+  const englishIn = Boolean(auth.user);
   const eduIn = Boolean(auth.user && (!auth.profile || hasApp(auth.profile, 'edu')));
   const startTo = trade
     ? tradeIn
@@ -52,7 +54,7 @@ export function MarketingHeader({ onContact, variant }) {
       : english
         ? englishIn
           ? ENGLISH_HOY
-          : ENGLISH_REGISTER
+          : ENGLISH_WAITLIST
         : edu
           ? eduIn
             ? EDU_HOME
@@ -64,9 +66,7 @@ export function MarketingHeader({ onContact, variant }) {
     ? { from: MATUTRADE_MESA }
     : !auth.user && magrook
       ? { from: MAGROOK_TABLERO }
-      : !auth.user && english
-        ? { from: ENGLISH_HOY }
-        : undefined;
+      : undefined;
   const item = branded ? 'edu-nav-link hidden sm:inline' : 'link-underline hidden sm:inline';
   const brandTo = trade ? '/matutrade' : magrook ? '/magrook' : english ? '/matuenglish' : edu ? EDU_LANDING : '/';
   const brandName = trade ? 'MatuTrade' : magrook ? 'MaGrook' : english ? 'MatuEnglish' : edu ? 'EduCreator' : 'Matu AI';
@@ -126,16 +126,16 @@ export function MarketingHeader({ onContact, variant }) {
           </>
         ) : english ? (
           <>
-            <a href="#como" className={item}>
-              Cómo funciona
+            <a href="#incluye" className="edu-nav-link hidden min-[900px]:inline">
+              Qué incluye
             </a>
-            <a href="#aprender" className={item}>
-              Qué aprendes
+            <a href="#niveles" className="edu-nav-link hidden min-[900px]:inline">
+              Niveles
             </a>
-            <a href="#hablar" className={item}>
-              Qué hablas
+            <a href="#ninos" className="edu-nav-link hidden min-[900px]:inline">
+              Niños
             </a>
-            <a href="#faq" className={item}>
+            <a href="#faq" className="edu-nav-link hidden min-[900px]:inline">
               Preguntas
             </a>
           </>
@@ -181,7 +181,7 @@ export function MarketingHeader({ onContact, variant }) {
             </Link>
           </>
         )}
-        {onContact ? (
+        {english ? null : onContact ? (
           <button type="button" className={contactClass} onClick={onContact}>
             Contacto
           </button>
@@ -192,7 +192,7 @@ export function MarketingHeader({ onContact, variant }) {
         )}
         {branded ? (
           english && !englishIn ? (
-            <Link to={ENGLISH_LOGIN} className={`${item} !inline`}>
+            <Link to={ENGLISH_LOGIN} className={item}>
               Entrar
             </Link>
           ) : trade && !tradeIn ? (
@@ -294,13 +294,12 @@ export function MarketingFooter({ variant } = {}) {
   const year = new Date().getFullYear();
   const magrook = variant === 'magrook';
   const trade = variant === 'matutrade';
-  const english = variant === 'matuenglish';
   const edu = variant === 'edu';
-  const accent = trade ? '#7dcea0' : magrook ? '#ff5a1f' : english ? '#ffb703' : 'var(--color-hi-vis-yellow)';
+  const accent = trade ? '#7dcea0' : magrook ? '#ff5a1f' : 'var(--color-hi-vis-yellow)';
   return (
     <footer
       className="mt-10 px-4 py-12 sm:px-5 md:px-10 md:py-10"
-      style={{ background: trade ? '#07110d' : magrook ? '#141414' : english ? '#0b1624' : edu ? '#5f608f' : '#375027' }}
+      style={{ background: trade ? '#07110d' : magrook ? '#141414' : edu ? '#5f608f' : '#375027' }}
     >
       <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
         <div>
@@ -318,7 +317,7 @@ export function MarketingFooter({ variant } = {}) {
                 lineHeight: 1.1,
               }}
             >
-              {trade ? 'MatuTrade' : magrook ? 'MaGrook' : english ? 'MatuEnglish' : 'Matu AI'}
+              {trade ? 'MatuTrade' : magrook ? 'MaGrook' : 'Matu AI'}
             </div>
           </div>
           <p
@@ -335,10 +334,6 @@ export function MarketingFooter({ variant } = {}) {
                 Software de pronósticos de <strong>{SITE.companyShort}</strong>. Tablero, pick y
                 porcentaje. Sin vender certeza.
               </>
-            ) : english ? (
-              <>
-                App de inglés de <strong>{SITE.companyShort}</strong>. Prueba de nivel, lecciones cortas, voz y tutor. Explica en español.
-              </>
             ) : (
               <>
                 Producto de <strong>{SITE.companyName}</strong> ({SITE.companyShort}
@@ -353,7 +348,7 @@ export function MarketingFooter({ variant } = {}) {
 
         <div>
           <p className="mono mb-4 sm:mb-3" style={{ color: accent }}>
-            {trade ? 'MatuTrade' : magrook ? 'MaGrook' : english ? 'MatuEnglish' : 'Producto'}
+            {trade ? 'MatuTrade' : magrook ? 'MaGrook' : 'Producto'}
           </p>
           <ul className="flex flex-col gap-2.5 text-[14px] leading-relaxed sm:gap-2">
             {trade ? (
@@ -402,24 +397,6 @@ export function MarketingFooter({ variant } = {}) {
                   </a>
                 </li>
               </>
-            ) : english ? (
-              <>
-                <li>
-                  <a href="#aprender" className="link-underline">
-                    Qué aprendes
-                  </a>
-                </li>
-                <li>
-                  <a href="#hablar" className="link-underline">
-                    Qué hablas
-                  </a>
-                </li>
-                <li>
-                  <a href="#faq" className="link-underline">
-                    Preguntas
-                  </a>
-                </li>
-              </>
             ) : (
               <>
                 <li>
@@ -436,8 +413,8 @@ export function MarketingFooter({ variant } = {}) {
             )}
             <li>
               <Link
-                to={trade ? MATUTRADE_REGISTER : magrook ? MAGROOK_REGISTER : english ? ENGLISH_REGISTER : edu ? EDU_REGISTER : '/register'}
-                state={trade ? { from: MATUTRADE_MESA } : magrook ? { from: MAGROOK_TABLERO } : english ? { from: ENGLISH_HOY } : undefined}
+                to={trade ? MATUTRADE_REGISTER : magrook ? MAGROOK_REGISTER : edu ? EDU_REGISTER : '/register'}
+                state={trade ? { from: MATUTRADE_MESA } : magrook ? { from: MAGROOK_TABLERO } : undefined}
                 className="link-underline"
               >
                 Crear cuenta
@@ -445,8 +422,8 @@ export function MarketingFooter({ variant } = {}) {
             </li>
             <li>
               <Link
-                to={trade ? MATUTRADE_LOGIN : magrook ? MAGROOK_LOGIN : english ? ENGLISH_LOGIN : edu ? EDU_LOGIN : '/login'}
-                state={trade ? { from: MATUTRADE_MESA } : magrook ? { from: MAGROOK_TABLERO } : english ? { from: ENGLISH_HOY } : undefined}
+                to={trade ? MATUTRADE_LOGIN : magrook ? MAGROOK_LOGIN : edu ? EDU_LOGIN : '/login'}
+                state={trade ? { from: MATUTRADE_MESA } : magrook ? { from: MAGROOK_TABLERO } : undefined}
                 className="link-underline"
               >
                 Iniciar sesión
@@ -460,7 +437,7 @@ export function MarketingFooter({ variant } = {}) {
             Empresa
           </p>
           <ul className="flex flex-col gap-2.5 text-[14px] leading-relaxed sm:gap-2">
-            {magrook || trade || english ? null : (
+            {magrook || trade ? null : (
               <>
                 <li>
                   <Link to="/acerca" className="link-underline">
@@ -570,7 +547,7 @@ export default function MarketingShell({ children, onContact, variant }) {
     <div className={`landing min-h-dvh${variant === 'edu' ? ' edu-landing' : ''}${variant === 'magrook' ? ' mg-landing' : ''}${variant === 'matutrade' ? ' mt-landing' : ''}${variant === 'matuenglish' ? ' en-landing' : ''}`}>
       <MarketingHeader onContact={onContact} variant={variant} />
       {children}
-      <MarketingFooter variant={variant} />
+      {variant === 'matuenglish' ? <EnglishFooter /> : <MarketingFooter variant={variant} />}
     </div>
   );
 }
