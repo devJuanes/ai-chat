@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Link,
@@ -1855,7 +1856,7 @@ function BotEditor({
                         : 'bg-white opacity-50'
                   }`}
                 >
-                  {done ? '✓' : n}
+                  {done ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : n}
                 </div>
                 <span
                   className={`hidden truncate text-[12px] font-medium sm:inline ${

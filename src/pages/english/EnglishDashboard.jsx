@@ -80,9 +80,9 @@ export default function EnglishDashboard({ data, error, reload, name }) {
           <span className="text-en-soft">{weak ? `${weak} ${weak === 1 ? 'palabra' : 'palabras'} por reforzar` : `${words.length} palabras listas`}</span>
         </div>
         <div className="mb-3 grid grid-cols-2 gap-3 sm:mb-4 sm:gap-4 lg:grid-cols-4">
-          {PRACTICE_TOOLS.map(({ to, title, art, tone }) => (
+          {PRACTICE_TOOLS.map(({ to, title, icon: Icon, tone }) => (
             <Link key={to} to={to} className={`flex flex-col items-center justify-center gap-2 rounded-3xl p-4 text-center font-bold leading-tight text-en-ink no-underline outline-none transition-transform focus-visible:ring-4 focus-visible:ring-en-text active:scale-[0.97] sm:flex-row sm:gap-4 sm:text-lg ${tone}`}>
-              <span aria-hidden="true" className="text-[40px] leading-none">{art}</span>{title}
+              <Icon size={36} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />{title}
             </Link>
           ))}
         </div>

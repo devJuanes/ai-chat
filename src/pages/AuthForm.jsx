@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useId, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -588,7 +589,7 @@ export default function AuthForm({ mode = 'login', app = 'matu' }) {
                         key={rule.id}
                         className={rule.ok ? 'is-ok' : password ? 'is-bad' : ''}
                       >
-                        <span aria-hidden="true">{rule.ok ? '✓' : '•'}</span>
+                        <span aria-hidden="true">{rule.ok ? <Check size={13} strokeWidth={3} aria-hidden="true" className="inline" /> : '•'}</span>
                         {rule.label}
                       </li>
                     ))}

@@ -34,9 +34,9 @@ export function EnglishReview() {
     <>
       <PageHead title="Practicar">Elige cómo quieres practicar hoy. Las palabras que fallas vuelven a salir primero.</PageHead>
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        {PRACTICE_TOOLS.map(({ to, title, text, art, tone }) => (
+        {PRACTICE_TOOLS.map(({ to, title, text, icon: Icon, tone }) => (
           <Link key={to} to={to} className={`flex items-center gap-4 overflow-hidden rounded-3xl p-5 text-en-ink no-underline outline-none transition-transform focus-visible:ring-4 focus-visible:ring-en-text active:scale-[0.98] sm:min-h-52 sm:flex-col sm:items-start ${tone}`}>
-            <span aria-hidden="true" className="text-[52px] leading-none sm:text-[64px]">{art}</span>
+            <Icon aria-hidden="true" strokeWidth={2.1} className="size-12 shrink-0 sm:size-16" />
             <span className="sm:mt-auto"><b className="block text-2xl font-bold leading-tight">{title}</b><span className="mt-1 block font-medium leading-snug">{text}</span></span>
           </Link>
         ))}

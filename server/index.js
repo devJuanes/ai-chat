@@ -14,7 +14,7 @@ import {
 } from './auth.js';
 import { matudbLogin, matudbRecover } from './matudb-auth.js';
 import { APP_NAMES, appAccessGate, ensureAppsSchema, parseAppId } from './apps.js';
-import { ensureEmailSchema, registerEmailRoutes } from './email-verify.js';
+import { ensureEmailSchema, registerEmailRoutes, sendAppMail } from './email-verify.js';
 import { ensureLiveSupportSchema, registerLiveSupportRoutes } from './live-support.js';
 import { registerEduRoutes } from './edu/routes.js';
 import { registerMagrookFlowRoutes } from './magrook/flows.js';
@@ -87,7 +87,7 @@ const skipEduGate = (path) =>
 const skipMagrookGate = (path) => path.startsWith('/api/mg/hook/');
 
 // Pública: va antes del control de acceso.
-registerWaitlistRoutes(app);
+registerWaitlistRoutes(app, { sendMail: sendAppMail });
 app.use('/api/matuenglish', appAccessGate('matuenglish', { authMiddleware, ensureWorkspace }));
 app.use('/api/matutrade', appAccessGate('matutrade', { authMiddleware, ensureWorkspace, skip: skipTradeGate }));
 app.use('/api/edu', appAccessGate('edu', { authMiddleware, ensureWorkspace, skip: skipEduGate }));

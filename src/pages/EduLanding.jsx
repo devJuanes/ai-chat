@@ -16,6 +16,7 @@
     Trophy,
     Users,
     Mail,
+    Play,
   } from 'lucide-react';
   import { useAuth } from '../lib/auth';
   import { api } from '../lib/api';
@@ -369,7 +370,7 @@
             <small className="block text-[9px] text-[#8a93a3]">Módulo 1 · 2h 20min</small>
           </div>
           <span className="ml-auto grid size-6 shrink-0 place-items-center rounded-full bg-[#6a68b4] text-[8px] text-white">
-            ▶
+            <Play size={9} fill="currentColor" aria-hidden="true" />
           </span>
         </article>
         <svg className="pointer-events-none absolute right-[2%] bottom-[2%] z-[2] h-10 w-[120px]" viewBox="0 0 220 80" fill="none" aria-hidden="true">

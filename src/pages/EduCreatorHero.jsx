@@ -2,13 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import {
+  Award,
   BadgeCheck,
   BookOpen,
   Coins,
   Flame,
   FolderKanban,
   GraduationCap,
+  House,
+  LayoutGrid,
   MessagesSquare,
+  Presentation,
+  Settings,
+  Sparkle,
   Sparkles,
   Ticket,
   Trophy,
@@ -89,7 +95,7 @@ function EduBrand() {
       <div className="relative flex h-[42px] w-[42px] items-center justify-center rounded-[11px] border-[3px] border-[#11162f] bg-[#fff82c] shadow-[3px_3px_0_#11162f]">
         <div className="flex h-[24px] w-[20px] -rotate-[7deg] items-center justify-center rounded-[4px] border-[2px] border-[#11162f]">
           <span className="text-[13px] font-black text-[#11162f]">
-            ✦
+            <Sparkle size={13} fill="currentColor" aria-hidden="true" />
           </span>
         </div>
       </div>
@@ -165,27 +171,27 @@ function EduCreatorDashboard() {
 
               <div className="space-y-[17px]">
                 <div className="flex items-center gap-2 text-[9px] text-[#888ba0]">
-                  <span>⌂</span>
+                  <House size={11} aria-hidden="true" />
                   <span>Inicio</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-[9px] font-bold text-[#7770bc]">
-                  <span>▦</span>
+                  <LayoutGrid size={11} aria-hidden="true" />
                   <span>Mis cursos</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-[9px] text-[#888ba0]">
-                  <span>◫</span>
+                  <Presentation size={11} aria-hidden="true" />
                   <span>Aula</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-[9px] text-[#888ba0]">
-                  <span>◇</span>
+                  <Award size={11} aria-hidden="true" />
                   <span>Certificados</span>
                 </div>
 
                 <div className="flex items-center gap-2 text-[9px] text-[#888ba0]">
-                  <span>⚙</span>
+                  <Settings size={11} aria-hidden="true" />
                   <span>Ajustes</span>
                 </div>
               </div>

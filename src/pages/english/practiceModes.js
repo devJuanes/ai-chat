@@ -1,4 +1,4 @@
-import { AudioLines, Bug, Ear, Hand, History, Keyboard, LayoutGrid, Puzzle, TextCursorInput, Timer } from 'lucide-react';
+import { AudioLines, Baby, BookOpen, Bug, Ear, Hand, History, Keyboard, LayoutGrid, MessagesSquare, Phone, Puzzle, TextCursorInput, Timer } from 'lucide-react';
 import { ENGLISH_CHAT, ENGLISH_HISTORIAS, ENGLISH_LLAMADA, ENGLISH_NINOS } from '../../lib/englishPaths';
 
 export const PRACTICE_MODES = [
@@ -18,8 +18,8 @@ export const DRILL_STYLE = {
 };
 
 export const PRACTICE_TOOLS = [
-  { to: ENGLISH_LLAMADA, title: 'Llama a Lori', text: 'Habla en inglés y recibe correcciones.', art: '🦜', tone: 'bg-en-sun' },
-  { to: ENGLISH_CHAT, title: 'Chatea con Lori', text: 'Escribe o manda notas de voz.', art: '💬', tone: 'bg-en-brand' },
-  { to: ENGLISH_HISTORIAS, title: 'Mini historias', text: 'Lee y escucha libros cortos.', art: '📚', tone: 'bg-en-sky' },
-  { to: ENGLISH_NINOS, title: 'Para niños', text: 'Dibujos, sonidos y juegos sin leer.', art: '🐮', tone: 'bg-en-ok' },
+  { to: ENGLISH_LLAMADA, title: 'Llama a Lori', text: 'Habla en inglés y recibe correcciones.', icon: Phone, tone: 'bg-en-sun' },
+  { to: ENGLISH_CHAT, title: 'Chatea con Lori', text: 'Escribe o manda notas de voz.', icon: MessagesSquare, tone: 'bg-en-brand' },
+  { to: ENGLISH_HISTORIAS, title: 'Mini historias', text: 'Lee y escucha libros cortos.', icon: BookOpen, tone: 'bg-en-sky' },
+  { to: ENGLISH_NINOS, title: 'Para niños', text: 'Dibujos, sonidos y juegos sin leer.', icon: Baby, tone: 'bg-en-ok' },
 ];

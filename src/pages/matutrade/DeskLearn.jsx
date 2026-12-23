@@ -1,3 +1,4 @@
+import { Check, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { INSTRUMENT_SPECS, specOf } from '../../core/instruments.js';
@@ -55,7 +56,7 @@ export function StrategiesPage() {
               {list.map((item) => (
                 <tr key={item.id}>
                   <td><b>{item.name}</b></td>
-                  <td>{item.status === 'verified' ? <span className="ui-badge is-up">✓ Verificada</span> : <span className="ui-badge gold">En revisión</span>}</td>
+                  <td>{item.status === 'verified' ? <span className="ui-badge is-up"><Check size={14} aria-hidden="true" className="inline align-[-2px]" /> Verificada</span> : <span className="ui-badge gold">En revisión</span>}</td>
                   <td className="wrap">{item.rules}</td>
                   <td className="act"><button type="button" className="td-btn" onClick={() => { setPick(item); setResult(null); setRunError(''); }}>Backtest</button></td>
                 </tr>
@@ -162,7 +163,7 @@ export function LessonPage() {
           <div className="ui-panel-body">{String(lesson.body || '').split(/\n{2,}/).map((para) => <p key={para.slice(0, 40)}>{para}</p>)}</div>
           <div className="ui-panel-foot">
             <button type="button" className="td-btn is-primary" disabled={done} onClick={() => desk(token, `/desk/lesson/${lesson.id}/done`, { method: 'POST' }).then(() => setDone(true))}>
-              {done ? '✓ Lección terminada' : 'Marcar como terminada'}
+              {done ? <><Check size={14} aria-hidden="true" className="inline align-[-2px]" /> Lección terminada</> : 'Marcar como terminada'}
             </button>
           </div>
         </article>
@@ -404,9 +405,9 @@ function ReplaySimulator({ onLive }) {
             {view ? <TradeChart ref={chart} data={view} decimals={decimals} visible={{}} showVolume={false} /> : <Preloader />}
           </div>
           <div className="ui-player">
-            <button type="button" className="td-btn" onClick={() => { setIndex(Math.min(60, total - 1)); setPlaying(false); }} title="Reiniciar">⏮</button>
-            <button type="button" className="td-btn is-primary" onClick={() => setPlaying(!playing)} disabled={!ready}>{playing ? '⏸ Pausa' : '▶ Reproducir'}</button>
-            <button type="button" className="td-btn" onClick={() => setIndex((v) => Math.min(total - 1, v + 1))} disabled={!ready} title="Siguiente vela">⏭</button>
+            <button type="button" className="td-btn" onClick={() => { setIndex(Math.min(60, total - 1)); setPlaying(false); }} title="Reiniciar" aria-label="Reiniciar"><RotateCcw size={14} aria-hidden="true" className="inline align-[-2px]" /></button>
+            <button type="button" className="td-btn is-primary" onClick={() => setPlaying(!playing)} disabled={!ready}>{playing ? <><Pause size={14} aria-hidden="true" className="inline align-[-2px]" /> Pausa</> : <><Play size={14} aria-hidden="true" className="inline align-[-2px]" /> Reproducir</>}</button>
+            <button type="button" className="td-btn" onClick={() => setIndex((v) => Math.min(total - 1, v + 1))} disabled={!ready} title="Siguiente vela" aria-label="Siguiente vela"><StepForward size={14} aria-hidden="true" className="inline align-[-2px]" /></button>
             <div className="ui-seg">{SPEEDS.map(([ms, label]) => <button key={ms} type="button" className={speed === ms ? 'is-on' : ''} onClick={() => setSpeed(ms)}>{label}</button>)}</div>
             <span className="ui-hint">Vela {index + 1} de {total || '—'} · cierre <b className="td-mono">{candle ? candle.close.toFixed(decimals) : '—'}</b></span>
           </div>
