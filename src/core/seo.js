@@ -65,7 +65,7 @@ export const SEO_APPS = {
 const PAGES = {
   '/productos': ['Productos de Matubyte', 'Matu AI, EduCreator, MaGrook, MatuTrade y MatuEnglish: activa la que necesites con la misma cuenta de Matubyte.'],
   '/acerca': ['Quiénes hacen Matu AI', 'MatByte S.A.S. (Matubyte) desarrolla Matu AI en Colombia: chat con modelos propios para negocio, diseño, comercio y agentes.'],
-  '/contacto': ['Contacto', 'Escríbele a Matubyte, el equipo de Matu AI: contacto@matubyte.com o WhatsApp +57 333 277 1764.'],
+  '/contacto': ['Contacto', 'Escríbele a Matubyte, el equipo de Matu AI, por correo o por WhatsApp al +57 333 277 1764.'],
   '/modelos': ['Modelos de IA por sector', 'Conoce los modelos de Matu AI: negocio, estrategia, diseño web, ingeniería, e-commerce, marketing, deportes, educación y agentes MatuBot.'],
   '/precios': ['Precios: Gratis, Pro y Team', 'Planes de Matu AI: gratis para empezar, Pro por 29 dólares al mes y Team por 99 dólares al mes. Chat con modelos propios.'],
   '/privacidad': ['Política de privacidad', 'Cómo trata Matu AI, producto de MatByte S.A.S., los datos de tu cuenta, tus chats y tu uso.'],

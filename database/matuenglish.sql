@@ -96,3 +96,5 @@ CREATE TABLE IF NOT EXISTS lista_de_espera (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (app, email)
 );
+-- Cuándo se envió el correo de invitación. El servidor lo envía solo, una vez, al ver status = 'invitado'.
+ALTER TABLE lista_de_espera ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ;

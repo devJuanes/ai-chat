@@ -99,10 +99,10 @@ function mailBrand(id) {
   return MAIL_BRANDS[parseAppId(id)] || MAIL_BRANDS.matu;
 }
 
-/** Remitente visible en la bandeja: "EduCreator" <contacto@…> */
+/** Remitente visible en la bandeja: "EduCreator" <SMTP_USER> */
 function mailFrom(brand) {
   const product = mailBrand(brand);
-  const addr = (config.mail.user || 'contacto@matubyte.com').trim();
+  const addr = config.mail.user;
   const name = String(product.fromName || product.name || 'Matubyte')
     .replace(/[\r\n"<>]/g, '')
     .trim();
@@ -201,7 +201,7 @@ function layout({ brand, title, intro, extra }) {
               <h1 style="margin:0 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:1.25;font-weight:700;color:#111111;">${esc(title)}</h1>
               <p style="margin:0 auto 20px;max-width:420px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#555555;">${intro}</p>
               ${extra}
-              <p style="margin:48px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9a9a9a;">contacto@matubyte.com&nbsp;&nbsp;·&nbsp;&nbsp;© ${year} ${esc(product.name)}</p>
+              <p style="margin:48px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#9a9a9a;">${esc(config.mail.contact)}&nbsp;&nbsp;·&nbsp;&nbsp;© ${year} ${esc(product.name)}</p>
             </td>
           </tr>
         </table>
@@ -278,9 +278,9 @@ function welcomeEmail({ name, app }) {
 }
 
 function transport() {
-  if (!config.mail.pass) {
+  if (!config.mail.user || !config.mail.pass) {
     const err = new Error(
-      'Falta la clave de Zoho. Agrégala en SMTP_PASS (contacto@matubyte.com).'
+      'Falta el correo o la clave de Zoho. Agrégalos en SMTP_USER y SMTP_PASS.'
     );
     err.status = 503;
     throw err;
@@ -351,7 +351,7 @@ export async function sendAppMail({ to, subject, html, text, attachments, brand 
 async function sendMail({ to, subject, html, text, attachments = [], brand, otp }) {
   const product = mailBrand(brand);
   const from = mailFrom(product.id);
-  const replyTo = config.mail.user || 'contacto@matubyte.com';
+  const replyTo = config.mail.contact;
   const headers = {
     'Content-Language': 'es-CO',
     'Accept-Language': 'es-CO, es',

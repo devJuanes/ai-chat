@@ -47,7 +47,7 @@ export async function joinWaitlist(input) {
 /** Mientras el registro esté cerrado, solo crea cuenta quien tenga el estado "invitado" en la lista. */
 export async function assertInvited(email) {
   const row = await findByEmail(String(email || '').trim().toLowerCase());
-  if (row?.status === 'invitado') return;
+  if (String(row?.status || '').trim().toLowerCase() === 'invitado') return;
   throw fail('El registro todavía no está abierto para este correo. Únete a la lista de espera y te avisamos.', 403, 'waitlist');
 }
 

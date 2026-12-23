@@ -21,9 +21,10 @@ export const SITE = {
     (typeof import.meta !== 'undefined' &&
       import.meta.env?.VITE_EDUCREATOR_URL) ||
     'https://educreator.matubyte.com',
-  email: 'hola@matubyte.com',
-  contactEmail: 'contacto@matubyte.com',
-  supportEmail: 'contacto@matubyte.com',
+  email: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CONTACT_EMAIL) || '',
+  /** Sale de CONTACT_EMAIL o SMTP_USER (.env): Vite lo pone al compilar. */
+  contactEmail: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CONTACT_EMAIL) || '',
+  supportEmail: (typeof import.meta !== 'undefined' && import.meta.env?.VITE_CONTACT_EMAIL) || '',
   whatsapp: '+573332771764',
   whatsappDisplay: '+57 333 277 1764',
   whatsappUrl: 'https://wa.me/573332771764',
@@ -409,7 +410,7 @@ export const FAQ = [
   },
   {
     q: '¿Quién desarrolla Matu AI?',
-    a: 'Lo desarrolla MatByte S.A.S. (Matubyte) en Colombia. Matu AI SaaS es nuestro producto; más info en matubyte.com y soporte en contacto@matubyte.com.',
+    a: `Lo desarrolla MatByte S.A.S. (Matubyte) en Colombia. Matu AI SaaS es nuestro producto; más info en matubyte.com y soporte en ${SITE.contactEmail}.`,
   },
   {
     q: '¿En qué se diferencia de un chat genérico?',

@@ -20,6 +20,7 @@ const logo = `data:image/png;base64,${(await readFile(new URL('public/logo-512.p
 const PAPER = ['#102033', '#ff7a1f', '#6cc6ff', '#45dba0', '#ff8b8b', '#f7f1e6', '#ffb703'];
 const CARDS = {
   waitlist: { bg: '#ffb703', mood: 'cheer', say: 'You are in!', party: true },
+  invite: { bg: '#f7f1e6', bubble: '#ff7a1f', mood: 'cheer', say: 'It’s your turn!', party: true },
   code: { bg: '#f7f1e6', bubble: '#102033', ink: '#f7f1e6', mood: 'talk', say: 'Almost there!' },
   welcome: { bg: '#45dba0', mood: 'wave', say: 'Welcome!', party: true },
 };
@@ -47,7 +48,8 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 await Promise.all(Object.entries(CARDS).map(async ([key, card]) => {
   const tab = await browser.newPage({ viewport: { width: 1120, height: 440 } });
   await tab.setContent(page(card), { waitUntil: 'networkidle' });
-  await tab.evaluate(() => document.fonts.ready);
+  const loaded = await tab.evaluate(async () => (await document.fonts.load("700 40px 'DM Sans'")).length);
+  if (!loaded) throw new Error('No cargó la fuente DM Sans. Revisa tu internet e inténtalo de nuevo.');
   await tab.screenshot({ path: fileURLToPath(new URL(`server/english/mail/${key}.jpg`, root)), type: 'jpeg', quality: 86 });
 }));
 await browser.close();

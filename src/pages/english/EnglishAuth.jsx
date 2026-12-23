@@ -8,6 +8,12 @@ import { passwordChecks } from '../../lib/password';
 import { EntryShell, Field, Notice, TEXT_BUTTON } from './EntryShell';
 import { Button } from './ui';
 
+/** Correo que trae el enlace de la invitación: /matuenglish/registro#correo=… */
+function invitedEmail(hash) {
+  const value = (new URLSearchParams(String(hash || '').slice(1)).get('correo') || '').trim();
+  return EMAIL.test(value) ? value : '';
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Submit({ busy, disabled, children }) {
@@ -28,7 +34,7 @@ export default function EnglishAuth({ register = false }) {
   const location = useLocation();
   const from = location.state?.from || new URLSearchParams(location.search).get('from');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState(location.state?.email || '');
+  const [email, setEmail] = useState(location.state?.email || (register ? invitedEmail(location.hash) : ''));
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   // start: datos · code: código del registro · recover: pedir enlace · sent: enlace enviado
