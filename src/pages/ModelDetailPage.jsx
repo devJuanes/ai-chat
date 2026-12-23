@@ -39,7 +39,7 @@ export default function ModelDetailPage() {
           : model.cta === 'matuenglish'
             ? auth.user
               ? '/matuenglish/hoy'
-              : '/matuenglish/registro'
+              : '/matuenglish/lista-de-espera'
           : auth.user
             ? '/c/new'
             : '/register';

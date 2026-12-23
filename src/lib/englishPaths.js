@@ -28,6 +28,9 @@ export function englishLessonPath(id) {
 
 export const ENGLISH_LOGIN = '/matuenglish/login';
 export const ENGLISH_REGISTER = '/matuenglish/registro';
+/** Mientras se prepara la apertura, los botones de empezar llevan aquí y no al registro. */
+export const ENGLISH_WAITLIST = '/matuenglish/lista-de-espera';
+export const ENGLISH_WAITLIST_DONE = '/matuenglish/lista-de-espera/listo';
 
 export function isEnglishPath(path) {
   const value = String(path || '');

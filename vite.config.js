@@ -57,6 +57,8 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Visible en la red local (celular, otro equipo). El API sigue solo en 127.0.0.1, detrás del proxy.
+      host: true,
       port: 5173,
       headers: {
         'Content-Security-Policy': FRAME_ANCESTORS,

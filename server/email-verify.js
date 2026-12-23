@@ -9,6 +9,7 @@ import { config } from './config.js';
 import { getDb, newId } from './db.js';
 import { matudbLogin, matudbRegister } from './matudb-auth.js';
 import { listAppsByEmail, parseAppId } from './apps.js';
+import { assertInvited } from './english/waitlist.js';
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const RESEND_MS = 45 * 1000;
@@ -618,6 +619,7 @@ export async function requestSignupCode({ email, password, name, app }) {
   assertEmail(clean);
   assertPassword(password);
   const want = parseAppId(app);
+  if (want === 'matuenglish') await assertInvited(clean);
   if (await emailTaken(clean)) {
     const apps = await listAppsByEmail(clean);
     const err = new Error(

@@ -81,3 +81,18 @@ CREATE TABLE IF NOT EXISTS matuenglish_chat_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS matuenglish_chat_user_idx ON matuenglish_chat_messages (user_id, created_at);
+
+-- Lista de espera. phone va en formato internacional (+573001234567).
+-- status: 'esperando' o 'invitado'. Solo quien está 'invitado' puede crear su cuenta.
+--   Abrirle a una persona: UPDATE lista_de_espera SET status = 'invitado' WHERE email = 'ana@correo.com';
+--   Abrirles a todas:      UPDATE lista_de_espera SET status = 'invitado' WHERE app = 'matuenglish';
+CREATE TABLE IF NOT EXISTS lista_de_espera (
+  id TEXT PRIMARY KEY,
+  app TEXT NOT NULL DEFAULT 'matuenglish',
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'esperando',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (app, email)
+);

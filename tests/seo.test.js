@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { SEO_APPS, injectSeo, publicSeoPaths, seoFor } from '../src/core/seo.js';
+import { LESSONS } from '../src/core/englishCurriculum.js';
+import { ENGLISH_LESSONS, SEO_APPS, injectSeo, publicSeoPaths, seoFor } from '../src/core/seo.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const og = (out, name) => out.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1];
@@ -43,4 +44,8 @@ test('las rutas internas usan su aplicación y no se indexan', () => {
 test('un texto o una dirección no pueden meter código en la página', () => {
   const out = injectSeo(html, seoFor('/matutrade/blog/x"><script>', { title: '</script><script>alert(1)</script> $&' }));
   assert.ok(!out.includes('<script>'));
+});
+
+test('las lecciones que se anuncian son las que hay', () => {
+  assert.equal(LESSONS.length, ENGLISH_LESSONS);
 });

@@ -4,6 +4,8 @@
  * Necesita internet (fuentes de Google) y el navegador de Playwright.
  */
 import { mkdir, readFile, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,7 +13,8 @@ import { createServer } from 'vite';
 
 const root = new URL('../', import.meta.url);
 const file = async (path, type) => `data:image/${type};base64,${(await readFile(new URL(path, root))).toString('base64')}`;
-const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
+// Caché propia: con la compartida, un `npm run dev` abierto se queda en blanco.
+const vite = await createServer({ cacheDir: join(tmpdir(), 'matu-og-vite'), optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });
 const { Lori } = await vite.ssrLoadModule('/src/pages/english/Lori.jsx');
 const lori = renderToStaticMarkup(createElement(Lori, { mood: 'wave', size: 250 }));
 await vite.close();

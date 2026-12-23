@@ -94,7 +94,7 @@ function playClip(url) {
   });
 }
 
-function playDevice(text, role, slow) {
+function playDevice(text, role, slow, onWord) {
   const synth = window.speechSynthesis;
   if (!synth) return Promise.resolve();
   return new Promise((resolve) => {
@@ -105,6 +105,7 @@ function playDevice(text, role, slow) {
     utter.pitch = pitch;
     utter.rate = slow ? 0.65 : 0.92;
     release = resolve;
+    if (onWord) utter.onboundary = (event) => { if (event.name !== 'sentence') onWord(event.charIndex); };
     utter.onend = resolve;
     utter.onerror = resolve;
     // Chrome a veces no avisa que terminó: se calcula un máximo según el largo.
@@ -113,17 +114,18 @@ function playDevice(text, role, slow) {
   });
 }
 
-async function say(mine, text, role, slow) {
+async function say(mine, text, role, slow, onWord) {
   const url = await nativeClip(text, role, slow);
   if (mine !== turn) return;
-  await (url ? playClip(url) : playDevice(text, role, slow));
+  await (url ? playClip(url) : playDevice(text, role, slow, onWord));
 }
 
-export async function speakEnglish(text, { role = 'woman', slow = false } = {}) {
+/** `onWord` recibe la posición de cada palabra al sonar; no todas las voces lo avisan. */
+export async function speakEnglish(text, { role = 'woman', slow = false, onWord } = {}) {
   const clean = String(text || '').trim();
   stopSpeaking();
   if (!clean) return;
-  await say(turn, clean, role, slow);
+  await say(turn, clean, role, slow, onWord);
 }
 
 /** Lee varias líneas seguidas con una voz por persona. Devuelve false si se interrumpe. */

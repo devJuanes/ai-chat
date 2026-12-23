@@ -56,6 +56,16 @@ export async function ensureEnglishSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
     `CREATE INDEX IF NOT EXISTS matuenglish_chat_user_idx ON matuenglish_chat_messages (user_id, created_at)`,
+    `CREATE TABLE IF NOT EXISTS lista_de_espera (
+      id TEXT PRIMARY KEY,
+      app TEXT NOT NULL DEFAULT 'matuenglish',
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'esperando',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (app, email)
+    )`,
   ];
   for (const sql of statements) {
     const { error } = await db.rpc(sql);

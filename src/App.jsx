@@ -24,6 +24,9 @@ const BotDetailPage = lazy(() => import('./pages/BotDetailPage'));
 const InboxPage = lazy(() => import('./pages/InboxPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const EnglishAuth = lazy(() => import('./pages/english/EnglishAuth'));
+const EnglishWaitlist = lazy(() => import('./pages/english/EnglishWaitlist'));
+const EnglishWaitlistDone = lazy(() => import('./pages/english/EnglishWaitlist').then((m) => ({ default: m.EnglishWaitlistDone })));
 const SharePage = lazy(() => import('./pages/SharePage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage'));
@@ -172,8 +175,10 @@ export default function App() {
         <Route path="/terminos" element={<TermsPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/matuenglish/login" element={<LoginPage app="matuenglish" />} />
-        <Route path="/matuenglish/registro" element={<RegisterPage app="matuenglish" />} />
+        <Route path="/matuenglish/login" element={<EnglishAuth />} />
+        <Route path="/matuenglish/registro" element={<EnglishAuth register />} />
+        <Route path="/matuenglish/lista-de-espera" element={<EnglishWaitlist />} />
+        <Route path="/matuenglish/lista-de-espera/listo" element={<EnglishWaitlistDone />} />
         <Route path="/matutrade/login" element={<LoginPage app="matutrade" />} />
         <Route path="/matutrade/registro" element={<RegisterPage app="matutrade" />} />
         <Route path="/magrook/login" element={<LoginPage app="magrook" />} />

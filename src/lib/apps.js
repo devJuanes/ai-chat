@@ -87,7 +87,7 @@ export function appRegisterPath(id) {
   if (app === 'edu') return '/educreator/registro';
   if (app === 'magrook') return '/magrook/registro';
   if (app === 'matutrade') return '/matutrade/registro';
-  if (app === 'matuenglish') return '/matuenglish/registro';
+  if (app === 'matuenglish') return '/matuenglish/lista-de-espera';
   return '/register';
 }
 
