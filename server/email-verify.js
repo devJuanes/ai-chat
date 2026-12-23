@@ -9,7 +9,9 @@ import { config } from './config.js';
 import { getDb, newId } from './db.js';
 import { matudbLogin, matudbRegister } from './matudb-auth.js';
 import { listAppsByEmail, parseAppId } from './apps.js';
+import { codeMail, welcomeMail } from './english/mails.js';
 import { assertInvited } from './english/waitlist.js';
+import { publicBase } from './public-base.js';
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const RESEND_MS = 45 * 1000;
@@ -21,18 +23,6 @@ function esc(value) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-function publicBase(brand) {
-  const id = String(brand || '').toLowerCase();
-  if (id === 'edu') {
-    return (
-      config.eduCreatorPublicUrl || 'https://educreator.matubyte.com'
-    ).replace(/\/$/, '');
-  }
-  const raw = config.publicAppUrl || '';
-  if (!raw || /localhost|127\.0\.0\.1/.test(raw)) return 'https://ai.matubyte.com';
-  return raw.replace(/\/$/, '');
 }
 
 const MAIL_BRANDS = {
@@ -101,22 +91,8 @@ const MAIL_BRANDS = {
     welcomeLead:
       'Entra a la mesa para leer el mercado y seguir el siguiente instrumento.',
   },
-  matuenglish: {
-    id: 'matuenglish',
-    name: 'MatuEnglish',
-    fromName: 'MatuEnglish',
-    mark: 'MATUENGLISH',
-    accent: '#e85d04',
-    ink: '#ffffff',
-    ctaBg: '#111111',
-    ctaInk: '#ffffff',
-    tag: 'Aprender inglés',
-    href: '/matuenglish/hoy',
-    cta: 'IR A ESTUDIAR',
-    banner: 'matu-ai-banner.png',
-    welcomeLead:
-      'Entra a MatuEnglish para hacer la prueba de nivel y seguir tu primera lección.',
-  },
+  // Sus correos tienen diseño propio en english/mails.js.
+  matuenglish: { id: 'matuenglish', name: 'MatuEnglish', fromName: 'MatuEnglish', accent: '#e85d04' },
 };
 
 function mailBrand(id) {
@@ -134,6 +110,7 @@ function mailFrom(brand) {
 }
 
 function brandBanner(brand) {
+  if (!brand.banner) return { src: '', attachments: [] };
   const file = path.join(config.root, 'public', brand.banner);
   if (!fs.existsSync(file)) {
     return { src: '', attachments: [] };
@@ -523,7 +500,9 @@ async function issueOtp({ email, purpose, name, password, app }) {
     throw err;
   }
 
-  const letter = codeEmail({ name, code, app: appId });
+  const letter = appId === 'matuenglish'
+    ? codeMail({ name, code, signup: purpose === 'signup' })
+    : codeEmail({ name, code, app: appId });
   try {
     await sendMail({ to: email, ...letter });
   } catch (err) {
@@ -686,10 +665,8 @@ export async function confirmSignupCode({ email, code }, deps) {
   await deletePurpose(clean, 'signup');
 
   try {
-    const letter = welcomeEmail({
-      name: profile.display_name || name,
-      app,
-    });
+    const who = { name: profile.display_name || name, app };
+    const letter = app === 'matuenglish' ? welcomeMail(who) : welcomeEmail(who);
     await sendMail({ to: clean, ...letter });
   } catch (err) {
     console.warn('[email] welcome', err?.message || err);

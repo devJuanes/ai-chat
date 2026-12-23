@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { SITE } from '../../lib/site';
 import ContactForm from './ContactForm';
@@ -56,7 +57,7 @@ export default function ContactModal({ open, onClose, source = 'landing' }) {
             onClick={onClose}
             aria-label="Cerrar"
           >
-            ✕
+            <X size={18} strokeWidth={3} aria-hidden="true" />
           </button>
         </div>
 

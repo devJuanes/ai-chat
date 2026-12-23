@@ -5,6 +5,7 @@ import { STORIES, storyById, storyWords } from '../../core/englishStories';
 import { LEVEL_IDS } from '../../core/englishRoute';
 import { isEnglish } from '../../core/englishCurriculum';
 import { ENGLISH_HISTORIAS } from '../../lib/englishPaths';
+import { Art } from './Art';
 import { Celebration, Stars } from './Celebration';
 import { ChoiceStep } from './EnglishLesson';
 import { englishApi } from './englishApi';
@@ -21,7 +22,7 @@ function Cover({ story, stars }) {
       <span className={`relative flex aspect-[3/4] flex-col overflow-hidden rounded-l-md rounded-r-2xl p-4 pl-7 text-en-ink shadow-[0_10px_24px_rgba(0,0,0,0.35)] transition-transform group-hover:-translate-y-1.5 group-focus-visible:ring-4 group-focus-visible:ring-en-text ${COVER[story.color]}`}>
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-3.5 bg-en-ink/20" />
         <span lang="en" className="font-serif text-[clamp(20px,5.500vw,26px)] font-bold leading-[1.1]">{story.title}</span>
-        <span aria-hidden="true" className="m-auto text-[clamp(64px,18vw,92px)] leading-none">{story.cover}</span>
+        <Art name={story.cover} className="m-auto text-[clamp(72px,20vw,104px)]" />
         <span className="text-sm font-bold">{story.level}</span>
       </span>
       <span className="mt-3 block font-bold leading-tight">{story.titleEs}</span>
@@ -125,7 +126,7 @@ function Reader({ story }) {
         <>
           <article key={page} className="en-page my-auto grid overflow-hidden rounded-3xl bg-[#fffaf0] text-en-ink shadow-[0_18px_50px_rgba(0,0,0,0.45)] md:min-h-[480px] md:grid-cols-2" style={{ '--en-turn': `${turn * 55}deg`, transformOrigin: turn > 0 ? 'left center' : 'right center' }}>
             <div className={`relative grid min-h-44 place-items-center p-6 ${COVER[story.color]} md:min-h-0`}>
-              <span aria-hidden="true" className="flex max-w-xs flex-wrap items-center justify-center gap-3 text-[clamp(56px,15vw,104px)] leading-none">{current.art}</span>
+              <Art name={current.art} className="max-w-sm text-[clamp(64px,18vw,112px)] text-en-brand" />
               <span aria-hidden="true" className="absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-en-ink/25 to-transparent max-md:hidden" />
             </div>
             <div className="relative flex flex-col p-6 sm:p-9">

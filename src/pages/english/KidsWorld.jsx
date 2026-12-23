@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, PawPrint, Pointer, Star, Volume2 } from 'lucide-react';
 import { COUNTABLE, KIDS_GAMES, KIDS_TOPICS, NUMBER_WORDS, SONGS, kidsTopicById } from '../../core/englishKids';
+import { Art } from './Art';
+import { preloadArt } from './preloadArt';
 import { Cheer } from './Cheer';
 import { Friend } from './Friends';
 import { FRIENDS } from './friendsData';
@@ -185,7 +187,7 @@ function Shadows() {
           const shown = seen === item.en;
           return (
             <button key={`${round}-${item.en}`} type="button" aria-label={shown ? item.es : `Sombra ${index + 1}`} onClick={() => tap(item)} className={`${TILE} relative grid h-32 place-items-center rounded-3xl transition-colors ${shown ? (item === right ? 'bg-en-ok' : 'en-pair-bad bg-en-bad') : 'bg-en-text shadow-[0_5px_0_var(--color-en-sun-edge)] active:translate-y-1 active:shadow-none'}`}>
-              <span aria-hidden="true" className={`text-[58px] leading-none transition-[filter,translate] duration-300 sm:text-[68px] ${shown ? '-translate-y-3' : 'brightness-0'}`}>{item.art}</span>
+              <span aria-hidden="true" className={`text-[58px] leading-none transition-[filter,translate] duration-300 sm:text-[68px] ${shown ? '-translate-y-3' : 'brightness-0'}`}><Art name={item.art} /></span>
               <span lang="en" className={`absolute inset-x-0 bottom-2.5 text-lg font-bold leading-none ${shown ? '' : 'invisible'}`}>{item.en}</span>
             </button>
           );
@@ -205,6 +207,7 @@ function Counting() {
   const [order, setOrder] = useState([]);
   const [started, setStarted] = useState(false);
   const [thing, total] = COUNTS[round % COUNTS.length];
+  useEffect(() => { if (visible) preloadArt(COUNTABLE.map((item) => item.art)); }, [visible]);
   const { art, many } = COUNTABLE[thing];
   const done = order.length === total;
 
@@ -228,7 +231,7 @@ function Counting() {
           const at = order.indexOf(id);
           return (
             <button key={`${round}-${id}`} type="button" aria-label={at < 0 ? `Contar el dibujo ${id + 1}` : NUMBER_WORDS[at + 1]} onClick={() => tap(id)} className={`${TILE} relative grid size-14 place-items-center rounded-2xl bg-transparent p-0 text-[40px] leading-none transition-[scale] duration-200 sm:size-15 ${at < 0 ? 'hover:scale-110' : 'scale-90'}`}>
-              <span aria-hidden="true" className={at < 0 ? '' : 'opacity-45'}>{art}</span>
+              <span aria-hidden="true" className={at < 0 ? '' : 'opacity-45'}><Art name={art} /></span>
               {at < 0 ? null : <span aria-hidden="true" className="en-pop absolute inset-0 m-auto grid size-10 place-items-center rounded-full bg-en-ink text-xl font-bold text-en-sun">{at + 1}</span>}
             </button>
           );
@@ -284,7 +287,7 @@ export function KidsWorld({ to, inside }) {
           <div className="en-row relative -mx-5 mt-5 flex gap-3 overflow-x-auto px-5 pb-3 pt-1 md:-mx-10 md:px-10 lg:mx-0 lg:grid lg:grid-cols-6 lg:px-0">
             {KIDS_TOPICS.map(({ id, title, en, cover }) => (
               <button key={id} type="button" onClick={() => speakEnglish(en)} className={`${TILE} grid w-36 shrink-0 content-start justify-items-center gap-1 rounded-3xl bg-en-text px-2 py-4 text-center shadow-[0_5px_0_var(--color-en-sky-edge)] active:translate-y-1 active:shadow-none lg:w-auto`}>
-                <span aria-hidden="true" className="text-5xl leading-tight">{cover}</span>
+                <Art name={cover} className={cover.includes(' ') ? 'h-15 text-[32px]' : 'h-15 text-5xl'} />
                 <span lang="en" className="text-lg font-bold leading-tight">{en}</span>
                 <span className="text-[15px] leading-tight">{title}</span>
               </button>

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Link, NavLink, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -141,7 +142,7 @@ export default function SettingsPage() {
                     {saving ? 'Guardando…' : 'Guardar cambios'}
                   </button>
                   {saved && (
-                    <span className="fp-mono text-[11px]">✓ Guardado</span>
+                    <span className="fp-mono text-[11px]"><Check size={13} strokeWidth={3} aria-hidden="true" className="inline align-[-2px]" /> Guardado</span>
                   )}
                 </div>
               </div>

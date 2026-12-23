@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Circle, Eraser, Heart, Play, Square, Star, Volume2 } from 'lucide-react';
 import { COUNTABLE, LETTERS, NUMBER_WORDS, SONGS } from '../../core/englishKids';
 import { shuffle } from '../../core/englishRoute';
+import { Art } from './Art';
 import { Friend } from './Friends';
 import { Lori } from './Lori';
 import { playBad, playOk, playTap, playTune } from './sounds';
@@ -107,7 +108,7 @@ function LettersGame({ onStep, onDone }) {
   }
   return (
     <div className="mx-auto w-full max-w-md text-center">
-      <button type="button" onClick={() => speakEnglish(`${item.letter} is for ${item.en}!`, kids)} aria-label="Escuchar otra vez" className="mx-auto flex items-center gap-3 rounded-3xl bg-en-text px-5 py-2.5 text-en-ink outline-none focus-visible:ring-4 focus-visible:ring-en-sun"><span aria-hidden="true" className="text-5xl">{item.art}</span><span className="text-left"><b lang="en" className="block text-2xl leading-tight">{item.en}</b>{item.es}</span><Volume2 size={28} aria-hidden="true" /></button>
+      <button type="button" onClick={() => speakEnglish(`${item.letter} is for ${item.en}!`, kids)} aria-label="Escuchar otra vez" className="mx-auto flex items-center gap-3 rounded-3xl bg-en-text px-5 py-2.5 text-en-ink outline-none focus-visible:ring-4 focus-visible:ring-en-sun"><Art name={item.art} className="text-5xl" /><span className="text-left"><b lang="en" className="block text-2xl leading-tight">{item.en}</b>{item.es}</span><Volume2 size={28} aria-hidden="true" /></button>
       <div className={`relative mx-auto mt-5 aspect-square w-full max-w-[min(340px,48dvh)] overflow-hidden rounded-[36px] ${solved ? 'bg-en-ok' : 'bg-en-surface'}`}>
         <svg viewBox={`0 0 ${SIDE} ${SIDE}`} aria-hidden="true" className="absolute inset-0 size-full"><text x="150" y="238" textAnchor="middle" fontSize="250" fontWeight="700" fontFamily='"DM Sans", Arial, sans-serif' fill="#3b628a" stroke="#6cc6ff" strokeWidth="3" strokeDasharray="8 8">{item.letter}</text></svg>
         <canvas
@@ -162,7 +163,7 @@ function CountGame({ onStep, onDone }) {
     <div className="mx-auto w-full max-w-xl">
       <div className="mb-4 flex items-center gap-4"><Friend id="teo" mood={solved ? 'cheer' : 'wave'} size={88} /><button type="button" onClick={() => speakEnglish(solved ? label : `How many ${thing.many}?`, kids)} className="flex flex-1 items-center gap-3 rounded-3xl rounded-bl-md bg-en-text p-4 text-left text-en-ink outline-none focus-visible:ring-4 focus-visible:ring-en-sun"><Volume2 size={28} className="shrink-0" aria-hidden="true" /><b lang="en" className="text-2xl leading-tight">{solved ? `${label}!` : `How many ${thing.many}?`}</b></button></div>
       <div className="flex min-h-56 flex-wrap content-center items-center justify-center gap-2 rounded-[32px] bg-en-surface p-4">
-        {Array.from({ length: n }, (_, at) => <button key={`${index}-${at}`} type="button" onClick={() => count(at)} aria-label={counted.includes(at) ? NUMBER_WORDS[counted.indexOf(at) + 1] : 'Contar'} className={`${TILE} relative size-[72px] rounded-2xl text-5xl sm:size-24 sm:text-6xl ${counted.includes(at) ? 'bg-en-raised' : ''}`}><span aria-hidden="true">{thing.art}</span>{counted.includes(at) ? <b aria-hidden="true" className="en-pop absolute -right-1 -top-1 grid size-7 place-items-center rounded-full bg-en-sun text-en-ink">{counted.indexOf(at) + 1}</b> : null}</button>)}
+        {Array.from({ length: n }, (_, at) => <button key={`${index}-${at}`} type="button" onClick={() => count(at)} aria-label={counted.includes(at) ? NUMBER_WORDS[counted.indexOf(at) + 1] : 'Contar'} className={`${TILE} relative size-[72px] rounded-2xl text-5xl sm:size-24 sm:text-6xl ${counted.includes(at) ? 'bg-en-raised' : ''}`}><Art name={thing.art} />{counted.includes(at) ? <b aria-hidden="true" className="en-pop absolute -right-1 -top-1 grid size-7 place-items-center rounded-full bg-en-sun text-en-ink">{counted.indexOf(at) + 1}</b> : null}</button>)}
       </div>
       <p className="my-4 text-center text-lg font-bold">{solved ? '¡Eso es!' : 'Tócalos para contar y elige el número'}</p>
       <div className="grid grid-cols-3 gap-3">
@@ -250,14 +251,14 @@ function SongsGame({ onStep, onDone }) {
       <>
         <div className="mb-5 flex items-center gap-4"><Friend id="pipo" mood="wave" size={92} /><p className="flex-1 rounded-3xl rounded-bl-md bg-en-text p-4 text-xl font-bold text-en-ink">Elige una ronda. ¡Dila y muévete con nosotros!</p></div>
         <div className="grid gap-3 sm:grid-cols-2">
-          {SONGS.map((item) => <button key={item.id} type="button" onClick={() => play(item)} className="flex items-center gap-4 rounded-[28px] bg-en-surface p-4 text-left outline-none transition-colors hover:bg-en-raised focus-visible:ring-4 focus-visible:ring-en-text"><span aria-hidden="true" className="text-6xl">{item.art}</span><span><b lang="en" className="block text-xl leading-tight">{item.title}</b><span className="text-en-soft">{item.es}</span></span></button>)}
+          {SONGS.map((item) => <button key={item.id} type="button" onClick={() => play(item)} className="flex items-center gap-4 rounded-[28px] bg-en-surface p-4 text-left outline-none transition-colors hover:bg-en-raised focus-visible:ring-4 focus-visible:ring-en-text"><Art name={item.art} className="text-6xl" /><span><b lang="en" className="block text-xl leading-tight">{item.title}</b><span className="text-en-soft">{item.es}</span></span></button>)}
         </div>
       </>
     );
   }
   return (
     <div className="mx-auto w-full max-w-xl">
-      <div className="mb-4 flex items-end justify-center gap-2"><Friend id="pipo" mood={line >= 0 ? 'cheer' : 'happy'} size={76} /><span key={line} aria-hidden="true" className="en-pop px-3 text-[88px] leading-none">{line >= 0 ? song.lines[line][0] : song.art}</span><Friend id="luna" mood={line >= 0 ? 'cheer' : 'happy'} size={76} /></div>
+      <div className="mb-4 flex items-end justify-center gap-2"><Friend id="pipo" mood={line >= 0 ? 'cheer' : 'happy'} size={76} /><span key={line} aria-hidden="true" className="en-pop px-3 text-[88px] leading-none"><Art name={line >= 0 ? song.lines[line][0] : song.art} /></span><Friend id="luna" mood={line >= 0 ? 'cheer' : 'happy'} size={76} /></div>
       <h2 lang="en" className="text-center text-2xl font-bold">{song.title}</h2>
       <ol className="mt-4 grid gap-2.5">
         {song.lines.map(([art, en, es], at) => (

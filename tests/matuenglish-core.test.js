@@ -1,9 +1,11 @@
+import { existsSync } from 'node:fs';
+import { codeMail, mailName, waitlistMail, welcomeMail } from '../server/english/mails.js';
 import { checkWaitlist, cleanPhone } from '../src/core/waitlist.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LESSONS, PLACEMENT, buildLessonActivities, hasWord, isEnglish, lessonById, lessonPhrase, lessonsForLevel, sentenceTiles, spokenAnswer } from '../src/core/englishCurriculum.js';
 import { LEVEL_IDS, buildRoute, passMark, pickRound, placementResult, practiceWords, starsFor, starsOf, unitsForLevel, wrongMeanings } from '../src/core/englishRoute.js';
-import { KIDS_TOPICS } from '../src/core/englishKids.js';
+import { COUNTABLE, KIDS_GAMES, KIDS_TOPICS, LETTERS, SONGS } from '../src/core/englishKids.js';
 import { STORIES, storyWords } from '../src/core/englishStories.js';
 import { parseCallReply } from '../server/english/call.js';
 import { buildDashboard, streakInfo, todayGoal } from '../src/core/englishDashboard.js';
@@ -330,4 +332,33 @@ test('la lista de espera pide nombre, correo y WhatsApp, y ordena los datos', ()
 test('sin cuenta, empezar en MatuEnglish lleva a la lista de espera', () => {
   assert.equal(appRegisterPath('matuenglish'), ENGLISH_WAITLIST);
   assert.equal(appRegisterPath('matutrade'), '/matutrade/registro');
+});
+
+test('los correos de MatuEnglish saludan por el nombre y no dejan colar mensajes', () => {
+  assert.equal(mailName('  José Pérez '), 'José');
+  for (const bad of ['', 'http://malo.com', '<b>Ana</b>', 'gana.dinero.ya', '12345']) assert.equal(mailName(bad), '', bad);
+  for (const mail of [waitlistMail({ name: 'Ana Gómez' }), welcomeMail({ name: 'Ana Gómez' }), codeMail({ name: 'Ana', code: '482913' })]) {
+    assert.match(mail.html, /Ana/);
+    assert.ok(!/localhost/.test(mail.html + mail.text));
+    assert.ok(mail.html.includes(`cid:${mail.attachments[0].cid}`));
+    assert.ok(existsSync(mail.attachments[0].path), mail.attachments[0].path);
+    assert.ok(mail.html.length < 100_000, 'Gmail corta los correos largos');
+  }
+  const spam = waitlistMail({ name: 'http://malo.com entra' });
+  assert.ok(!(spam.subject + spam.html + spam.text).includes('malo.com'));
+  assert.match(codeMail({ code: '482913' }).subject, /^482913 /);
+});
+
+test('los dibujos salen de la librería, sin emojis', () => {
+  const names = [
+    ...KIDS_TOPICS.flatMap((topic) => [topic.cover, ...topic.items.map((item) => item.art)]),
+    ...KIDS_GAMES.map((game) => game.cover), ...LETTERS.map((item) => item.art), ...COUNTABLE.map((item) => item.art),
+    ...SONGS.flatMap((song) => [song.art, ...song.lines.map(([art]) => art)]),
+    ...STORIES.flatMap((story) => [story.cover, ...story.pages.map((page) => page.art)]),
+  ].flatMap((name) => name.split(' '));
+  for (const name of names) {
+    if (/^(i-(ask|talk|swap|sound|music|pencil|count)|n-[1-8]|color-[a-z]+|feel-[a-z]+|lori)$/.test(name)) continue;
+    assert.match(name, /^[a-z-]+$/);
+    assert.ok(existsSync(`public/english/art/${name}.svg`), name);
+  }
 });

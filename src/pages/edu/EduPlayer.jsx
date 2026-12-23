@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RichMarkdown from '../../components/RichMarkdown';
@@ -496,7 +497,7 @@ export default function EduPlayer({
                           }}
                         >
                           <span className="edu-syllabus-mark" aria-hidden="true">
-                            {finished ? '✓' : quiz ? 'Q' : lessonIndex + 1}
+                            {finished ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : quiz ? 'Q' : lessonIndex + 1}
                           </span>
                           <span>
                             {plainTitle(lesson.title)}

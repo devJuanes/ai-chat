@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { Preloader } from './ui';
 
@@ -83,7 +84,7 @@ export default function SignalCard({ best, decimalsOf, current, onOpen, onPlan, 
       <p className="sg-title">{s.symbol} <small>{s.timeframe} · {s.strategyName}</small></p>
       {s.validation?.status === 'respaldada' ? (
         <p className="sg-proof is-ok">
-          <b>✓ Respaldada por el historial.</b> En {s.validation.backtest.n} operaciones fuera de muestra con spread real: {(s.validation.backtest.winRate * 100).toFixed(0)}% aciertos, {s.validation.backtest.avgR >= 0 ? '+' : ''}{s.validation.backtest.avgR.toFixed(2)} R por operación.{s.validation.live?.trades ? ` En vivo: ${s.validation.live.trades} cerradas, ${s.validation.live.avgR >= 0 ? '+' : ''}${s.validation.live.avgR.toFixed(2)} R.` : ''} Ganar en el pasado no garantiza ganar ahora.
+          <b><Check size={14} aria-hidden="true" className="inline align-[-2px]" /> Respaldada por el historial.</b> En {s.validation.backtest.n} operaciones fuera de muestra con spread real: {(s.validation.backtest.winRate * 100).toFixed(0)}% aciertos, {s.validation.backtest.avgR >= 0 ? '+' : ''}{s.validation.backtest.avgR.toFixed(2)} R por operación.{s.validation.live?.trades ? ` En vivo: ${s.validation.live.trades} cerradas, ${s.validation.live.avgR >= 0 ? '+' : ''}${s.validation.live.avgR.toFixed(2)} R.` : ''} Ganar en el pasado no garantiza ganar ahora.
         </p>
       ) : (
         <p className="sg-proof is-test">
@@ -120,8 +121,8 @@ export default function SignalCard({ best, decimalsOf, current, onOpen, onPlan, 
         </div>
       ) : (
         <div className="sg-actions">
-          <button type="button" className="td-btn" disabled={Boolean(best.busy)} onClick={() => best.decide('rejected')}>{best.busy === 'rejected' ? <span className="ui-ring is-btn" /> : '✕'} Rechazar</button>
-          <button type="button" className={`td-btn ${buy ? 'is-buy' : 'is-sell'}`} disabled={Boolean(best.busy)} onClick={askOpen}>{best.busy === 'preview' ? <span className="ui-ring is-btn" /> : '✓'} La tomé</button>
+          <button type="button" className="td-btn" disabled={Boolean(best.busy)} onClick={() => best.decide('rejected')}>{best.busy === 'rejected' ? <span className="ui-ring is-btn" /> : <X size={14} aria-hidden="true" className="inline align-[-2px]" />} Rechazar</button>
+          <button type="button" className={`td-btn ${buy ? 'is-buy' : 'is-sell'}`} disabled={Boolean(best.busy)} onClick={askOpen}>{best.busy === 'preview' ? <span className="ui-ring is-btn" /> : <Check size={14} aria-hidden="true" className="inline align-[-2px]" />} La tomé</button>
         </div>
       )}
       <div className="sg-links">
