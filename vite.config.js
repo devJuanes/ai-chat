@@ -27,17 +27,29 @@ function dropServerSecrets() {
   }
 }
 
+function readEnv() {
+  try {
+    return parse(readFileSync(new URL('./.env', import.meta.url)))
+  } catch {
+    return {}
+  }
+}
+
+/** Correo que muestran las páginas: CONTACT_EMAIL o, si falta, SMTP_USER. */
+function contactEmail() {
+  return {
+    name: 'contact-email',
+    configResolved(config) {
+      config.env.VITE_CONTACT_EMAIL = (readEnv().CONTACT_EMAIL || readEnv().SMTP_USER || '').trim()
+    },
+  }
+}
+
 /**
  * Puerto del API, leído del .env igual que en server/config.js. No se usa process.env.PORT:
  * quien arranca Vite puede poner ahí el puerto de la web, y el proxy se llamaría a sí mismo.
  */
-function apiPort() {
-  try {
-    return parse(readFileSync(new URL('./.env', import.meta.url))).PORT || '8787'
-  } catch {
-    return '8787'
-  }
-}
+const apiPort = () => readEnv().PORT || '8787'
 
 /** Llena el bloque de SEO del index.html. En producción el servidor lo cambia en cada página. */
 function seoHead() {
@@ -50,7 +62,7 @@ function seoHead() {
 export default defineConfig(() => {
 
   return {
-    plugins: [dropServerSecrets(), seoHead(), react(), tailwindcss()],
+    plugins: [dropServerSecrets(), contactEmail(), seoHead(), react(), tailwindcss()],
     preview: {
       headers: {
         'Content-Security-Policy': FRAME_ANCESTORS,

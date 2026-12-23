@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { codeMail, mailName, waitlistMail, welcomeMail } from '../server/english/mails.js';
+import { sendInvites } from '../server/english/invites.js';
+import { codeMail, inviteMail, mailName, waitlistMail, welcomeMail } from '../server/english/mails.js';
 import { checkWaitlist, cleanPhone } from '../src/core/waitlist.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -337,7 +338,7 @@ test('sin cuenta, empezar en MatuEnglish lleva a la lista de espera', () => {
 test('los correos de MatuEnglish saludan por el nombre y no dejan colar mensajes', () => {
   assert.equal(mailName('  José Pérez '), 'José');
   for (const bad of ['', 'http://malo.com', '<b>Ana</b>', 'gana.dinero.ya', '12345']) assert.equal(mailName(bad), '', bad);
-  for (const mail of [waitlistMail({ name: 'Ana Gómez' }), welcomeMail({ name: 'Ana Gómez' }), codeMail({ name: 'Ana', code: '482913' })]) {
+  for (const mail of [waitlistMail({ name: 'Ana Gómez' }), welcomeMail({ name: 'Ana Gómez' }), inviteMail({ name: 'Ana Gómez', email: 'ana@correo.com' }), codeMail({ name: 'Ana', code: '482913' })]) {
     assert.match(mail.html, /Ana/);
     assert.ok(!/localhost/.test(mail.html + mail.text));
     assert.ok(mail.html.includes(`cid:${mail.attachments[0].cid}`));
@@ -361,4 +362,30 @@ test('los dibujos salen de la librería, sin emojis', () => {
     assert.match(name, /^[a-z-]+$/);
     assert.ok(existsSync(`public/english/art/${name}.svg`), name);
   }
+});
+
+test('la invitación lleva al registro con el mismo correo de la lista', () => {
+  const mail = inviteMail({ name: 'Ana', email: ' Ana+uno@Correo.com ' });
+  assert.match(mail.html, /\/matuenglish\/registro#correo=ana%2Buno%40correo\.com"/);
+  assert.match(mail.html, />ana\+uno@correo\.com</);
+  assert.ok(!inviteMail({ email: '<b>x</b>@a.co' }).html.includes('<b>x</b>'));
+});
+
+test('las invitaciones pendientes no se pierden si falla el correo', async () => {
+  const rows = ['a', 'b', 'c'].map((id) => ({ id, name: 'Ana', email: `${id}@correo.com` }));
+  const sent = [];
+  const back = [];
+  const claim = async () => rows;
+  const giveBack = async (list) => back.push(...list.map((row) => row.id));
+  assert.equal(await sendInvites({ claim, giveBack, sendMail: async ({ to }) => sent.push(to) }), 3);
+  assert.deepEqual([sent.length, back], [3, []]);
+
+  // Clave mala: devuelve la que falló y las que faltan, sin insistir con cada una.
+  let tries = 0;
+  await assert.rejects(sendInvites({ claim, giveBack, sendMail: async () => { tries += 1; if (tries === 2) throw new Error('535'); } }), /535/);
+  assert.deepEqual([tries, back], [2, ['b', 'c']]);
+
+  // Una dirección que no existe no detiene a las demás.
+  const bad = Object.assign(new Error('no existe'), { code: 'EENVELOPE', command: 'RCPT TO', responseCode: 550 });
+  assert.equal(await sendInvites({ claim, giveBack, sendMail: async ({ to }) => { if (to.startsWith('a')) throw bad; } }), 2);
 });

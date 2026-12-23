@@ -40,7 +40,7 @@ export async function ensureVapid() {
   const stored = fromEnv || await readSetting('vapid');
   const keys = stored?.publicKey && stored?.privateKey ? stored : generateVAPIDKeys();
   if (!fromEnv && !(stored?.publicKey)) await writeSetting('vapid', keys);
-  setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:contacto@matubyte.com', keys.publicKey, keys.privateKey);
+  setVapidDetails(process.env.VAPID_SUBJECT || (config.mail.contact ? `mailto:${config.mail.contact}` : config.companyUrl), keys.publicKey, keys.privateKey);
   return keys.publicKey;
 }
 

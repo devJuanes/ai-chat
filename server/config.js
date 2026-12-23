@@ -11,6 +11,13 @@ function trim(v, fallback = '') {
   return (v ?? fallback).toString().trim();
 }
 
+/** Cuenta que envía los correos. */
+const mailUser = trim(process.env.SMTP_USER);
+/** El que ve la gente en las páginas y al que se responde. Vacío = SMTP_USER. */
+const mailContact = trim(process.env.CONTACT_EMAIL) || mailUser;
+/** De SMTP_FROM se toma el nombre; la dirección es siempre SMTP_USER, porque Zoho rechaza cualquier otra. */
+const mailFromName = trim(process.env.SMTP_FROM).replace(/<[^>]*>/g, '').replace(/[\r\n"]/g, '').trim();
+
 export const config = {
   root,
   port: Number(process.env.PORT || 8787),
@@ -58,19 +65,17 @@ export const config = {
     process.env.EDUCREATOR_PUBLIC_URL || process.env.VITE_EDUCREATOR_URL,
     'https://educreator.matubyte.com'
   ).replace(/\/$/, ''),
-  /** Zoho Mail — contacto@matubyte.com */
+  /** Correo saliente (Zoho). */
   mail: {
     host: trim(process.env.SMTP_HOST, 'smtp.zoho.com'),
     port: Number(process.env.SMTP_PORT || 465),
     secure: trim(process.env.SMTP_SECURE, 'true') !== 'false',
-    user: trim(process.env.SMTP_USER, 'contacto@matubyte.com'),
+    user: mailUser,
+    contact: mailContact,
     // Zoho app passwords a veces vienen con espacios: se quitan al guardar.
     pass: trim(process.env.SMTP_PASS).replace(/\s+/g, ''),
-    from: trim(
-      process.env.SMTP_FROM,
-      'Matu AI <contacto@matubyte.com>'
-    ),
-    alertTo: trim(process.env.SUPPORT_ALERT_EMAIL, 'contacto@devjuanes.com'),
+    from: `"${mailFromName.includes('@') || !mailFromName ? 'Matu AI' : mailFromName}" <${mailUser}>`,
+    alertTo: trim(process.env.SUPPORT_ALERT_EMAIL) || mailContact,
   },
   wompi: {
     publicKey: trim(process.env.WOMPI_PUBLIC_KEY),

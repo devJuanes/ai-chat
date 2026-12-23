@@ -66,6 +66,7 @@ export async function ensureEnglishSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (app, email)
     )`,
+    `ALTER TABLE lista_de_espera ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ`,
   ];
   for (const sql of statements) {
     const { error } = await db.rpc(sql);

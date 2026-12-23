@@ -1,5 +1,6 @@
 /** Correos de MatuEnglish, con los colores de la app. Los encabezados salen de scripts/mail-images.mjs. */
 import { fileURLToPath } from 'node:url';
+import { config } from '../config.js';
 import { publicBase } from '../public-base.js';
 
 const BG = '#102033';
@@ -22,6 +23,7 @@ export function mailName(value) {
   return /^[\p{L}\p{M}'’-]{1,24}$/u.test(first) ? first : '';
 }
 
+const esc = (value) => String(value || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const paint = (color, text) => `<span style="color:${color};">${text}</span>`;
 const para = (html, color = SOFT, size = 17, gap = 0) => `<p style="margin:${gap}px 0 0;font-family:${FONT};font-size:${size}px;line-height:1.5;color:${color};">${html}</p>`;
 
@@ -62,7 +64,7 @@ function letter({ image, alt, subject, preview, title, body, note, text }) {
       </td></tr>
       <tr><td align="center" style="padding:22px 18px 0;">
         ${para(note, SOFT, 14)}
-        ${para(`<a href="${publicBase()}/matuenglish" style="color:${SUN};font-weight:700;text-decoration:none;">MatuEnglish</a> · <a href="mailto:contacto@matubyte.com" style="color:${SOFT};">contacto@matubyte.com</a>`, SOFT, 14, 10)}
+        ${para(`<a href="${publicBase()}/matuenglish" style="color:${SUN};font-weight:700;text-decoration:none;">MatuEnglish</a> · <a href="mailto:${config.mail.contact}" style="color:${SOFT};">${config.mail.contact}</a>`, SOFT, 14, 10)}
         ${para(`© ${new Date().getFullYear()} MatByte S.A.S. · Colombia`, SOFT, 13, 6)}
       </td></tr>
     </table>
@@ -73,7 +75,7 @@ function letter({ image, alt, subject, preview, title, body, note, text }) {
     brand: 'matuenglish',
     subject,
     html,
-    text: `${text}\n\nMatuEnglish · contacto@matubyte.com`,
+    text: `${text}\n\nMatuEnglish · ${config.mail.contact}`,
     attachments: [{ filename: `matuenglish-${image}.jpg`, path: fileURLToPath(new URL(`./mail/${image}.jpg`, import.meta.url)), cid, contentDisposition: 'inline' }],
   };
 }
@@ -98,6 +100,35 @@ export function waitlistMail({ name } = {}) {
       + button(href, 'Jugar mientras tanto'),
     note: '¿No fuiste tú? Ignora este mensaje.',
     text: `${who ? `Hola ${who}. ` : ''}Ya tienes tu lugar en la lista de espera de MatuEnglish.\n\n1. Terminamos de preparar todo.\n2. Te avisamos por WhatsApp o correo.\n3. Creas tu cuenta con este mismo correo.\n\nMientras tanto puedes jugar gratis: ${href}\n\n¿No fuiste tú? Ignora este mensaje.`,
+  });
+}
+
+/** Al pasar a "invitado": ya puede crear su cuenta, con el mismo correo de la lista. */
+export function inviteMail({ name, email } = {}) {
+  const who = mailName(name);
+  const mail = String(email || '').trim().toLowerCase();
+  // Después del # el correo no llega a los registros del servidor. La pantalla de registro lo pone sola.
+  const href = `${publicBase()}/matuenglish/registro#correo=${encodeURIComponent(mail)}`;
+  return letter({
+    image: 'invite',
+    alt: 'Lori celebra: It is your turn!',
+    subject: who ? `${who}, llegó tu turno: ya puedes entrar a MatuEnglish` : 'Llegó tu turno: ya puedes entrar a MatuEnglish',
+    preview: 'Tu invitación está lista. Crea tu cuenta y empieza hoy.',
+    title: `${who ? `${who}, ` : ''}${paint(SKY, who ? 'llegó' : 'Llegó')} ${paint(SUN, 'tu turno')}`,
+    body: para(`Tienes una invitación para entrar a <b style="color:${TEXT};">MatuEnglish</b>. Gracias por esperar: tu lugar ya está abierto.`, SOFT, 17, 16)
+      + button(href, 'Crear mi cuenta')
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:26px;"><tr><td bgcolor="${RAISED}" style="background:${RAISED};border-radius:20px;padding:18px 20px 20px;">
+          ${para('Regístrate con este correo', SOFT, 15)}
+          <p style="margin:4px 0 0;font-family:${FONT};font-size:18px;line-height:1.35;font-weight:700;color:${SUN};word-break:break-all;">${esc(mail)}</p>
+          ${para('La invitación solo sirve con esta dirección.', SOFT, 15, 6)}
+        </td></tr></table>`
+      + steps([
+        [SKY, 'Elige tu contraseña'],
+        [BRAND, 'Escribe el código que te enviamos'],
+        [OK, 'Empieza tu primera lección'],
+      ]),
+    note: 'Recibes este correo porque te uniste a la lista de espera de MatuEnglish.',
+    text: `${who ? `Hola ${who}. ` : ''}Llegó tu turno: ya puedes entrar a MatuEnglish.\n\nCrea tu cuenta aquí: ${href}\n\nRegístrate con este correo: ${mail}. La invitación solo sirve con esta dirección.\n\n1. Elige tu contraseña.\n2. Escribe el código que te enviamos.\n3. Empieza tu primera lección.`,
   });
 }
 

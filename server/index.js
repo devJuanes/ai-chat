@@ -23,6 +23,7 @@ import { ensureMatuTradeSchema } from './matutrade/schema.js';
 import { pageHtml, sitemapXml } from './seo.js';
 import { registerEnglishRoutes } from './english/routes.js';
 import { ensureEnglishSchema } from './english/schema.js';
+import { startInvites } from './english/invites.js';
 import { registerWaitlistRoutes } from './english/waitlist.js';
 import { buildTradeChatContext } from './matutrade/context.js';
 import { ensureEduSchema } from './edu/schema.js';
@@ -1008,6 +1009,9 @@ ensureMatuTradeSchema().catch((err) => {
 });
 ensureEnglishSchema().catch((err) => {
   console.warn('[matuenglish] schema', err?.message || err);
+}).then(() => {
+  // Solo en producción: el servidor de desarrollo usa la misma base y no debe invitar a nadie.
+  if (process.env.NODE_ENV === 'production') startInvites({ sendMail: sendAppMail });
 });
 
 const server = app.listen(config.port, host, () => {

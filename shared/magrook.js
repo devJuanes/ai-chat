@@ -564,7 +564,7 @@ export const FLOW_TEMPLATES = [
     name: 'Formulario → correo',
     description: 'Publicas un formulario y cada respuesta te llega resumida por correo.',
     badge: 'Con formulario público',
-    build: () => ({
+    build: ({ to = '' } = {}) => ({
       nodes: [
         node('trigger.form', 't_form', 60, 220, 'Formulario', {
           fields: [
@@ -579,7 +579,7 @@ export const FLOW_TEMPLATES = [
           maxTokens: 600,
         }),
         node('action.email', 't_mail', 620, 196, 'Avisa al equipo', {
-          to: 'soporte@matubyte.com',
+          to,
           subject: 'Nuevo mensaje de {{input.nombre}}',
           body: '{{nodes.t_grok.text}}',
         }),
@@ -689,7 +689,7 @@ export const FLOW_TEMPLATES = [
     name: 'Programado → resumen por correo',
     description: 'Todos los días a una hora te llega un resumen hecho por MaGrook.',
     badge: 'Cron + correo',
-    build: () => ({
+    build: ({ to = '' } = {}) => ({
       nodes: [
         node('trigger.schedule', 't_sched', 60, 220, 'Cada mañana', { mode: 'daily', everyMinutes: 60, time: '07:30' }),
         node('source.database', 't_db', 340, 200, 'Lee lo de hoy', {
@@ -704,7 +704,7 @@ export const FLOW_TEMPLATES = [
           maxTokens: 800,
         }),
         node('action.email', 't_mail', 900, 200, 'Manda el resumen', {
-          to: 'soporte@matubyte.com',
+          to,
           subject: 'Resumen diario de errores',
           body: '{{nodes.t_grok.text}}',
         }),
@@ -721,7 +721,7 @@ export const FLOW_TEMPLATES = [
     name: 'Webhook con dos caminos',
     description: 'Un mismo webhook decide: si el evento es urgente va a un lado, si no al otro.',
     badge: 'Filtro sí/no',
-    build: () => ({
+    build: ({ to = '' } = {}) => ({
       nodes: [
         node('trigger.webhook', 't_hook', 60, 240, 'Webhook', {}),
         node('logic.filter', 't_filter', 340, 220, '¿Es urgente?', {
@@ -730,7 +730,7 @@ export const FLOW_TEMPLATES = [
           value: 'alta',
         }),
         node('action.email', 't_mail', 620, 110, 'Avisa urgente', {
-          to: 'soporte@matubyte.com',
+          to,
           subject: 'Urgente: {{input.title}}',
           body: '{{input.detail}}',
         }),
