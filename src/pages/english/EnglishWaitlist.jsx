@@ -4,7 +4,7 @@ import { ArrowRight, ChevronDown, Gamepad2, LoaderCircle, MessageCircle, Send, S
 import SeoHead from '../../components/seo/SeoHead';
 import { COUNTRIES, checkWaitlist } from '../../core/waitlist';
 import { api } from '../../lib/api';
-import { ENGLISH_LANDING, ENGLISH_LOGIN, ENGLISH_WAITLIST, ENGLISH_WAITLIST_DONE } from '../../lib/englishPaths';
+import { ENGLISH_LANDING, ENGLISH_WAITLIST, ENGLISH_WAITLIST_DONE } from '../../lib/englishPaths';
 import { absoluteUrl } from '../../lib/site';
 import { EntryShell, Field, Notice } from './EntryShell';
 import { Confetti } from './Lori';
@@ -51,7 +51,7 @@ export default function EnglishWaitlist() {
       title={<><span className="text-en-sun">Aparta</span> tu<br /><span className="text-en-sky">lugar</span></>}
       text="Estamos preparando la apertura de MatuEnglish. Déjanos tus datos y te avisamos cuando puedas entrar."
       bubble="Save your spot!"
-      action={<Button to={ENGLISH_LOGIN} variant="outline" className="whitespace-nowrap">Ya tengo cuenta</Button>}
+      login
     >
       <SeoHead path={ENGLISH_WAITLIST} />
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
