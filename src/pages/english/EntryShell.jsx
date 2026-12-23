@@ -1,15 +1,16 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LogIn } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
-import { ENGLISH_LANDING } from '../../lib/englishPaths';
+import { ENGLISH_LANDING, ENGLISH_LOGIN } from '../../lib/englishPaths';
 import { Lori } from './Lori';
 import { BIG_TITLE, WRAP } from './landingStyles';
+import { Button } from './ui';
 import '../../styles/landing.css';
 import './english.css';
 
 /** Marco de las pantallas de entrada: Lori y el título a un lado, el formulario al otro. */
-export function EntryShell({ title, text, mood = 'wave', bubble, action, children }) {
+export function EntryShell({ title, text, mood = 'wave', bubble, login = false, children }) {
   return (
     <div className="landing en-landing flex min-h-dvh flex-col">
       <header className={`${WRAP} flex items-center justify-between gap-3 py-4`}>
@@ -18,7 +19,11 @@ export function EntryShell({ title, text, mood = 'wave', bubble, action, childre
           <BrandLogo size={34} decorative className="shrink-0 rounded-xl" />
           <span className="text-en-sun max-[359px]:hidden">MatuEnglish</span>
         </Link>
-        {action}
+        {login ? (
+          <Button to={ENGLISH_LOGIN} icon={LogIn} className="whitespace-nowrap max-sm:h-10 max-sm:!px-3.5 [&_svg]:text-en-sun">
+            <span className="sm:hidden">Entrar</span><span className="max-sm:hidden">Ya tengo cuenta</span>
+          </Button>
+        ) : null}
       </header>
       <main className={`${WRAP} grid flex-1 content-start items-center gap-6 pb-12 pt-2 sm:gap-8 min-[900px]:grid-cols-[1.05fr_1fr] min-[900px]:content-center min-[900px]:gap-14 min-[900px]:pb-16`}>
         <div className="flex w-full max-w-lg flex-col gap-4 max-[899px]:mx-auto min-[900px]:gap-6">

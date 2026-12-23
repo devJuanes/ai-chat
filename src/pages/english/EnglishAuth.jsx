@@ -164,7 +164,7 @@ export default function EnglishAuth({ register = false }) {
         ? <><span className="text-en-ok">Llegó</span><br />tu <span className="text-en-sun">turno</span></>
         : <><span className="text-en-sun">Hola</span><br /><span className="text-en-sky">otra vez</span></>}
       text={register ? 'Usa el mismo correo que dejaste en la lista de espera.' : 'Tu racha y tus lecciones están donde las dejaste.'}
-      action={register ? <Button to={ENGLISH_LOGIN} variant="outline" className="whitespace-nowrap">Ya tengo cuenta</Button> : null}
+      login={register}
     >
       {register ? <SeoHead path={ENGLISH_REGISTER} title="Crear cuenta" noindex /> : <SeoHead path={ENGLISH_LOGIN} />}
       {form}
