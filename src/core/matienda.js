@@ -72,10 +72,23 @@ export const ONLINE_METHODS = { card: 'Tarjeta', nequi: 'Nequi', bancolombia_tra
 /** A dónde se envían los retiros. bank: además pide el banco. */
 export const PAYOUT_KINDS = {
   nequi: { name: 'Nequi' },
+  breb: { name: 'Bre-B' },
   daviplata: { name: 'Daviplata' },
   ahorros: { name: 'Cuenta de ahorros', bank: true },
-  corriente: { name: 'Cuenta corriente', bank: true },
+  // Ya no se ofrece; se deja para leer cuentas guardadas antes.
+  corriente: { name: 'Cuenta corriente', bank: true, old: true },
 };
+/** Tipos de llave de Bre-B. */
+export const BREB_KEYS = {
+  celular: { name: 'Celular', hint: '3001234567' },
+  documento: { name: 'Cédula', hint: 'Sin puntos' },
+  correo: { name: 'Correo', hint: 'ana@correo.com' },
+  alfanumerica: { name: 'Llave @', hint: '@ana123' },
+};
+/** 2.5 → "2,5 %", con espacio que no se parte. */
+export const rateText = (rate) => `${String(rate).replace('.', ',')}\u00a0%`;
+/** Comisión de MaTienda en centavos, redondeada a pesos. rate: 2 es 2 %. */
+export const feeOf = (cents, rate) => Math.round((cents * (Number(rate) || 0)) / 10000) * 100;
 export const PAYOUT_STATUS = { pendiente: 'En camino', pagado: 'Enviado', rechazado: 'Rechazado' };
 export const BANKS = ['Bancolombia', 'Davivienda', 'Banco de Bogotá', 'BBVA Colombia', 'Banco de Occidente', 'Banco Popular', 'Banco AV Villas', 'Banco Caja Social', 'Banco Agrario', 'Scotiabank Colpatria', 'Itaú', 'Banco GNB Sudameris', 'Banco Falabella', 'Banco Pichincha', 'Bancoomeva', 'Banco W', 'Bancamía', 'Mibanco', 'Banco Serfinanza', 'Nu', 'Lulo Bank', 'RappiPay'];
 

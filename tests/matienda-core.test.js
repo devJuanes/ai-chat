@@ -68,7 +68,7 @@ test('el esquema se puede correr varias veces', () => {
   const list = schemaStatements();
   assert.ok(list.length >= 14);
   // O solo crea lo que falta, o solo llena lo que está vacío.
-  for (const statement of list) assert.match(statement, /IF NOT EXISTS|^\s*(?:--.*\n\s*)*UPDATE .* WHERE .*\w+ = ''/i);
+  for (const statement of list) assert.match(statement, /IF NOT EXISTS|ON CONFLICT .* DO NOTHING$|^\s*(?:--.*\n\s*)*UPDATE .* WHERE .*\w+ = ''/i);
 });
 
 test('el carrito se ajusta a lo que hay hoy', () => {

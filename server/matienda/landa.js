@@ -56,16 +56,17 @@ export const linkOf = (id) => one(sql`SELECT * FROM matienda_pay_links WHERE id 
 
 /** Anota un pago en el libro. fresh: es la primera vez que llega. good: cuenta como aprobado. Uno devuelto nunca vuelve a contar como aprobado. */
 export async function recordPayment(link, order, payment, status) {
-  const row = await one(sql`INSERT INTO matienda_payments (id, store_id, order_id, order_number, customer, amount, net, method, status, live, paid_at)
-    VALUES (${payment.id}, ${link.store_id}, ${link.order_id}, ${order?.number || 0}, ${order?.customer_name || line(payment.payer?.name, 80)}, ${payment.amountCop}, ${payment.netAmountCop}, ${payment.paymentMethod?.type || ''}, ${status}, ${payment.livemode === true}, ${payment.paidAt || payment.createdAt})
+  const row = await one(sql`INSERT INTO matienda_payments (id, store_id, order_id, order_number, customer, amount, net, method, status, live, paid_at, fee_rate, fee)
+    SELECT ${payment.id}, ${link.store_id}, ${link.order_id}, ${order?.number || 0}, ${order?.customer_name || line(payment.payer?.name, 80)}, ${payment.amountCop}, ${payment.netAmountCop}, ${payment.paymentMethod?.type || ''}, ${status}, ${payment.livemode === true}, ${payment.paidAt || payment.createdAt}::timestamptz, r.rate, ROUND(${payment.amountCop} * r.rate / 10000) * 100
+    FROM (SELECT COALESCE((SELECT sale_rate FROM matienda_config WHERE id = 1), 0) AS rate) r
     ON CONFLICT (id) DO UPDATE SET net = COALESCE(EXCLUDED.net, matienda_payments.net), status = CASE WHEN matienda_payments.status = 'devuelto' THEN 'devuelto' ELSE EXCLUDED.status END,
       order_number = GREATEST(matienda_payments.order_number, EXCLUDED.order_number)
     RETURNING status, (xmax = 0) AS fresh`);
   return { fresh: [true, 't', 'true'].includes(row.fresh), good: row.status === 'aprobado' };
 }
 
-/** Lo que la tienda puede retirar: lo recibido menos lo ya retirado o pedido. */
-export const balanceSql = (storeId, live) => sql`((SELECT COALESCE(SUM(net), 0) FROM matienda_payments WHERE store_id = ${storeId} AND live = ${live} AND status = 'aprobado')
+/** Lo que la tienda puede retirar: lo recibido, sin comisiones, menos lo ya retirado o pedido. */
+export const balanceSql = (storeId, live) => sql`((SELECT COALESCE(SUM(net - fee), 0) FROM matienda_payments WHERE store_id = ${storeId} AND live = ${live} AND status = 'aprobado')
   - (SELECT COALESCE(SUM(amount), 0) FROM matienda_payouts WHERE store_id = ${storeId} AND live = ${live} AND status <> 'rechazado'))`;
 
 /** Dinero real que todavía es de la tienda: con saldo o un retiro en camino no se puede borrar. */

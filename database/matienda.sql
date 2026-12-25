@@ -422,3 +422,28 @@ CREATE INDEX IF NOT EXISTS matienda_checkouts_age_idx ON matienda_checkouts (cre
 -- Con qué pagó en la pasarela: card, nequi, pse o bancolombia_transfer.
 ALTER TABLE matienda_orders ADD COLUMN IF NOT EXISTS paid_with TEXT NOT NULL DEFAULT '';
 UPDATE matienda_orders o SET paid_with = p.method FROM matienda_payments p WHERE o.paid_with = '' AND p.id = o.payment_ref AND p.method <> '';
+
+-- Comisiones de MaTienda, en porcentaje: 2 es 2 %. Vacío o 0 = no se cobra. Una sola fila; también se cambia en /matienda/retiros.
+-- sale_rate: de cada venta en línea. payout_rate: de cada retiro.
+CREATE TABLE IF NOT EXISTS matienda_config (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  sale_rate NUMERIC(5, 2) CHECK (sale_rate BETWEEN 0 AND 50),
+  payout_rate NUMERIC(5, 2) CHECK (payout_rate BETWEEN 0 AND 50),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- A quién se le avisa que hay un retiro por pagar. Vacío: SUPPORT_ALERT_EMAIL del .env.
+ALTER TABLE matienda_config ADD COLUMN IF NOT EXISTS alert_email TEXT NOT NULL DEFAULT '';
+INSERT INTO matienda_config (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+-- Lo que se cobró en cada movimiento, con el porcentaje de ese día: si la comisión cambia, lo de antes no.
+ALTER TABLE matienda_payments ADD COLUMN IF NOT EXISTS fee BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE matienda_payments ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(5, 2) NOT NULL DEFAULT 0;
+ALTER TABLE matienda_payouts ADD COLUMN IF NOT EXISTS fee BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE matienda_payouts ADD COLUMN IF NOT EXISTS fee_rate NUMERIC(5, 2) NOT NULL DEFAULT 0;
+
+-- Notificaciones que cada persona ya abrió, una por una. Las de antes de matienda_members.seen_at también cuentan como leídas.
+CREATE TABLE IF NOT EXISTS matienda_notification_reads (
+  member_id TEXT NOT NULL REFERENCES matienda_members(id) ON DELETE CASCADE,
+  notification_id TEXT NOT NULL REFERENCES matienda_notifications(id) ON DELETE CASCADE,
+  read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (member_id, notification_id)
+);

@@ -8,14 +8,15 @@ export const useToast = () => useContext(ToastContext);
 export function useAction() {
   const toast = useToast();
   const [busy, setBusy] = useState('');
-  const run = useCallback(async (work, { done, key = 'x' } = {}) => {
+  const run = useCallback(async (work, { done, key = 'x', quiet } = {}) => {
     setBusy(key);
     try {
       const result = await work();
       if (done) toast(done);
       return result ?? true;
     } catch (err) {
-      toast(err.message || 'Algo salió mal. Inténtalo de nuevo.', 'bad');
+      // quiet: la ventana ya muestra el error junto al campo.
+      if (!quiet) toast(err.message || 'Algo salió mal. Inténtalo de nuevo.', 'bad');
       return null;
     } finally {
       setBusy('');

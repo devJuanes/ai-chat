@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Banknote, Camera, ChevronRight, Copy, CreditCard, ExternalLink, GalleryHorizontalEnd, ImagePlus, LoaderCircle, MessageCircle, Palette, Pencil, Phone, ReceiptText, ShoppingBag, Smartphone, Store, TicketPercent, Trash2, Truck, Wallet } from 'lucide-react';
-import { KINDS, ONLINE_FEE, ONLINE_METHODS, PAY_METHODS, USES, inkOn, money, onlineFee, storePath } from '../../core/matienda';
+import { KINDS, ONLINE_FEE, ONLINE_METHODS, PAY_METHODS, USES, feeOf, inkOn, money, onlineFee, rateText, storePath } from '../../core/matienda';
 import { prettyPhone } from '../../core/countries';
 import { TIENDA_COUPONS, TIENDA_SETTINGS, TIENDA_WALLET } from '../../lib/matiendaPaths';
 import { LivePhone } from './StorePhone';
@@ -10,7 +10,7 @@ import BannerStudio from './BannerStudio';
 import { ColorPick, CurrencySelect, ModePick } from './pickers';
 import { Presence } from './stage';
 import { copyText, uploadImage } from './api';
-import { useAutosave, useStore } from './store';
+import { useLoad, useAutosave, useStore } from './store';
 import { useAction, useToast } from './toast';
 import { Button, Card, Field, IconButton, Modal, MoneyField, Notice, PageTitle, Photo, Saved, Select, Tabs, Tag, Tile, Toggle } from './ui';
 
@@ -177,9 +177,11 @@ const PERCENT = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFracti
 /** Lo que descuenta la pasarela, con una cuenta que la persona puede cambiar. */
 function CostsModal({ onClose }) {
   const [price, setPrice] = useState('50000');
+  // Comisión de MaTienda: solo se menciona si hay.
+  const own = useLoad('/fees').data?.sale || 0;
   const cents = Math.round(Number(price || 0) * 100);
-  const fee = onlineFee(cents);
-  const rows = [['Porcentaje de la venta', PERCENT.format(ONLINE_FEE.rate)], ['Valor fijo por venta', money(ONLINE_FEE.fixed, 'COP')], ['IVA sobre la comisión', PERCENT.format(ONLINE_FEE.tax)]];
+  const fee = onlineFee(cents) + feeOf(cents, own);
+  const rows = [['Porcentaje de la venta', PERCENT.format(ONLINE_FEE.rate)], ['Valor fijo por venta', money(ONLINE_FEE.fixed, 'COP')], ['IVA sobre la comisión', PERCENT.format(ONLINE_FEE.tax)], ...(own ? [['Comisión de MaTienda por venta', rateText(own)]] : [])];
   return (
     <Modal title="Costos del pago en línea" onClose={onClose} footer={<div className="flex justify-end"><Button variant="dark" onClick={onClose}>Entendido</Button></div>}>
       <p className="m-0 text-[16px] leading-snug">La pasarela de pagos cobra una comisión por cada venta aprobada. Se descuenta sola y el resto entra a tu Billetera. No hay mensualidad.</p>

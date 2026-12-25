@@ -121,6 +121,8 @@ export function registerMatiendaRoutes(app, { sendMail }) {
   });
 
   app.get(`${base}/admin/payouts`, reply((req) => money.listPayouts(req.profile, req.query)));
+  app.put(`${base}/admin/fees`, reply((req) => money.saveFees(req.profile, req.body || {})));
+  app.get(`${mine}/fees`, guard('pagos', () => money.rates()));
   app.post(`${base}/admin/payouts/:id`, reply((req) => money.closePayout(req.profile, req.params.id, req.body || {})));
   app.get(`${mine}/wallet`, guard('billetera', (ctx, req) => money.wallet(ctx, req.query)));
   app.put(`${mine}/wallet/account`, guard('billetera', (ctx, req) => money.saveAccount(ctx, req.body || {})));
@@ -131,7 +133,7 @@ export function registerMatiendaRoutes(app, { sendMail }) {
 
   app.get(`${mine}/overview`, guard('', (ctx) => stores.overview(ctx)));
   app.get(`${mine}/pulse`, guard('', (ctx) => stores.pulse(ctx)));
-  app.post(`${mine}/seen`, guard('', (ctx) => stores.markSeen(ctx)));
+  app.post(`${mine}/seen`, guard('', (ctx, req) => stores.markSeen(ctx, req.body || {})));
   app.patch(mine, guard('tienda', (ctx, req) => stores.updateStore(ctx, req.body || {})));
   app.patch(`${mine}/payments`, guard('pagos', (ctx, req) => stores.updatePayments(ctx, req.body || {})));
   app.post(`${mine}/delete`, guard('', (ctx, req) => stores.deleteStore(ctx, req.body || {})));

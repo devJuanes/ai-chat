@@ -223,25 +223,32 @@ export async function notify(storeId, permission, kind, title, body, link) {
     console.warn('[matienda] aviso', err.message);
   }
   tell(storeId, 'aviso', { permission, note });
-  pushToTeam(storeId, permission, { ...note, url: `${link}${link.includes('?') ? '&' : '?'}tienda=${storeId}` }).catch((err) => console.warn('[matienda] aviso del navegador', err.message));
+  pushToTeam(storeId, permission, { ...note, url: `${link}${link.includes('?') ? '&' : '?'}tienda=${storeId}&aviso=${note.id}` }).catch((err) => console.warn('[matienda] aviso del navegador', err.message));
 }
 
 const visible = (permissions) => sql`permission = ANY(string_to_array(${permissions.join(',')}, ','))`;
 
 /** Lo que el panel consulta cada pocos segundos. */
 export async function pulse({ store, member, permissions, can }) {
-  const [items, counts] = await Promise.all([query(sql`SELECT id, kind, title, body, link, created_at, created_at > ${new Date(member.seen_at).toISOString()} AS unread
-    FROM matienda_notifications WHERE store_id = ${store.id} AND ${visible(permissions)} ORDER BY created_at DESC LIMIT 30`), one(sql`SELECT
+  const [items, counts] = await Promise.all([query(sql`SELECT id, kind, title, body, link, created_at, created_at > ${new Date(member.seen_at).toISOString()}
+      AND NOT EXISTS (SELECT 1 FROM matienda_notification_reads r WHERE r.member_id = ${member.id} AND r.notification_id = n.id) AS unread
+    FROM matienda_notifications n WHERE store_id = ${store.id} AND ${visible(permissions)} ORDER BY created_at DESC LIMIT 100`), one(sql`SELECT
     (SELECT COUNT(*) FROM matienda_orders WHERE store_id = ${store.id} AND status = 'nuevo') AS orders,
     (SELECT COUNT(DISTINCT order_id) FROM matienda_messages WHERE store_id = ${store.id} AND author = 'cliente' AND read_at IS NULL) AS messages`)]);
   return {
-    items, unread: items.filter((item) => item.unread).length,
+    // Las 30 últimas, y las más viejas que sigan sin leer.
+    items: items.filter((item, index) => index < 30 || item.unread), unread: items.filter((item) => item.unread).length,
     orders: can('pedidos') ? Number(counts.orders) : 0,
     messages: can('mensajes') ? Number(counts.messages) : 0,
   };
 }
-export async function markSeen({ member }) {
-  await query(sql`UPDATE matienda_members SET seen_at = NOW() WHERE id = ${member.id}`);
+/** Una notificación se lee al abrirla. Todas a la vez, solo si la persona lo pide. */
+export async function markSeen({ store, member, permissions }, body) {
+  if (body.all === true) await query(sql`UPDATE matienda_members SET seen_at = NOW() WHERE id = ${member.id}`);
+  else {
+    await query(sql`INSERT INTO matienda_notification_reads (member_id, notification_id)
+      SELECT ${member.id}, id FROM matienda_notifications WHERE id = ${String(body.id || '')} AND store_id = ${store.id} AND ${visible(permissions)} ON CONFLICT DO NOTHING`);
+  }
   return { ok: true };
 }
 

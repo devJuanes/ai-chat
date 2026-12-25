@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
 import { publicBase } from '../public-base.js';
-import { ORDER_STATUS, PAY_METHODS, colorOk, luminance, money, orderPath, purchasesPath, showCode } from '../../src/core/matienda.js';
+import { ORDER_STATUS, PAY_METHODS, colorOk, luminance, money, orderPath, purchasesPath, showCode, rateText } from '../../src/core/matienda.js';
 
 const INK = '#1a1a1a';
 const SOFT = '#6b6b6b';
@@ -222,19 +222,31 @@ const PAYOUT_SAY = {
   pagado: ['Tu retiro ya salió', (item) => `Lo enviamos a ${esc(item.account_label)}. Según tu banco puede tardar en verse.`],
   rechazado: ['No pudimos enviar tu retiro', () => 'El dinero sigue en tu billetera. Revisa los datos de tu cuenta y pídelo otra vez.'],
 };
+/** El retiro como en un extracto: lo que sale, la comisión si hay, y lo que llega. */
+const payoutRows = (item, arrives = 'Te llega') => [
+  ['Retiro', money(item.amount, 'COP')],
+  ...(item.fee ? [[`Comisión (${rateText(item.fee_rate)})`, `−${money(item.fee, 'COP')}`]] : []),
+  [arrives, money(item.amount - item.fee, 'COP')],
+];
+const payoutTable = (rows) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;">${rows.map(([name, value], index) => {
+  const cell = `padding:10px 0;${index < rows.length - 1 ? `border-bottom:1px solid ${LINE};` : 'font-weight:700;'}font-family:${FONT};font-size:16px;`;
+  return `<tr><td style="${cell}color:${index < rows.length - 1 ? SOFT : INK};">${esc(name)}</td><td align="right" style="${cell}color:${INK};">${esc(value)}</td></tr>`;
+}).join('')}</table>`;
+const plainRows = (rows) => rows.map((row) => row.join(': ')).join('\n');
 /** A quien pidió el retiro: cuando lo pide y cuando se cierra. */
 export function payoutMail({ store, payout }) {
   const [title, say] = PAYOUT_SAY[payout.status];
-  const amount = money(payout.amount, 'COP');
+  const amount = money(payout.amount - payout.fee, 'COP');
+  const rows = payoutRows(payout, payout.status === 'rechazado' ? 'Iba a llegarte' : 'Te llega');
   return {
     ...base,
     subject: `${title}: ${amount}`,
     ...letter({
       image: 'retiro', brand: 'MaTienda', color: ACCENT, title,
-      body: para(`<b style="font-size:26px;color:${INK};">${amount}</b>`, INK) + para(say(payout)) + (payout.note ? para(`${payout.status === 'pagado' ? 'Comprobante' : 'Motivo'}: <b style="color:${INK};">${esc(payout.note)}</b>`) : ''),
+      body: para(`<b style="font-size:26px;color:${INK};">${amount}</b>`, INK) + para(say(payout)) + payoutTable(rows) + (payout.note ? para(`${payout.status === 'pagado' ? 'Comprobante' : 'Motivo'}: <b style="color:${INK};">${esc(payout.note)}</b>`) : ''),
       button: walletButton, note: `Billetera de ${esc(store.name)}. ¿No fuiste tú? Escríbenos ya mismo.`,
     }),
-    text: `${title}\n\n${amount}\n${say(payout).replace(/&#(\d+);/g, (_, code) => String.fromCharCode(code))}${payout.note ? `\n${payout.note}` : ''}\n\n${walletButton.href}`,
+    text: `${title}\n\n${amount}\n${say(payout).replace(/&#(\d+);/g, (_, code) => String.fromCharCode(code))}\n\n${plainRows(rows)}${payout.note ? `\n${payout.note}` : ''}\n\n${walletButton.href}`,
   };
 }
 /** Cambió la cuenta a la que llega el dinero. */
@@ -252,16 +264,17 @@ export function payoutAccountMail({ store, label }) {
 }
 /** A la administración: hay un retiro por pagar. Los datos de la cuenta no van en el correo. */
 export function payoutAskMail({ store, payout }) {
-  const amount = money(payout.amount, 'COP');
+  const amount = money(payout.amount - payout.fee, 'COP');
   const href = `${publicBase()}/matienda/retiros`;
+  const rows = [['Tienda', store.name], ['Lo pidió', `${payout.person} (${payout.person_email})`], ['Cuenta', payout.account_label], ...payoutRows(payout, 'Debes transferir')];
   return {
     ...base,
     subject: `${payout.live ? '' : '[Prueba] '}Retiro por pagar: ${amount} de ${store.name}`,
     ...letter({
       image: 'retiro', brand: 'MaTienda', color: ACCENT, title: 'Hay un retiro por pagar',
-      body: para(`${esc(store.name)} pidió <b style="color:${INK};">${amount}</b> a ${esc(payout.account_label)}.`),
+      body: para(`${esc(store.name)} pidió un retiro. Los datos completos de la cuenta están en la página de retiros.`) + payoutTable(rows),
       button: { href, label: 'Ver retiros' }, note: 'Aviso para la administración de MaTienda.',
     }),
-    text: `${store.name} pidió un retiro de ${amount} a ${payout.account_label}.\n\n${href}`,
+    text: `${store.name} pidió un retiro.\n\n${plainRows(rows)}\n\n${href}`,
   };
 }

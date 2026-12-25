@@ -46,5 +46,5 @@ export async function disconnectAlerts(call) {
 export async function showAlert(note, storeId) {
   if (!alertsSupported() || Notification.permission !== 'granted') return;
   const registration = await navigator.serviceWorker.getRegistration(SCOPE);
-  await registration?.showNotification(note.title, { body: note.body, tag: note.id, icon: '/matienda-icon.png', badge: '/matienda-icon.png', data: { url: `${note.link}${note.link.includes('?') ? '&' : '?'}tienda=${storeId}` } }).catch(() => {});
+  await registration?.showNotification(note.title, { body: note.body, tag: note.id, icon: '/matienda-icon.png', badge: '/matienda-icon.png', data: { url: `${note.link}${note.link.includes('?') ? '&' : '?'}tienda=${storeId}&aviso=${note.id}` } }).catch(() => {});
 }

@@ -31,7 +31,7 @@ const NAV = [
   { to: paths.TIENDA_CUSTOMERS, name: 'Clientes', icon: UserRound, need: 'pedidos', shop: true, tone: 'green', text: 'Quién te compra' },
   { to: paths.TIENDA_MESSAGES, name: 'Mensajes', icon: MessageSquare, need: 'mensajes', count: 'messages', shop: true, thumb: 4, bar: false },
   { to: paths.TIENDA_PROFITS, name: 'Ganancias', icon: TrendingUp, need: 'pedidos', also: 'inventario', shop: true, more: true, tone: 'green', text: 'Cuánto te queda por producto' },
-  { to: paths.TIENDA_WALLET, name: 'Billetera', icon: Wallet, need: 'billetera', shop: true, more: true, tone: 'violet', text: 'Pagos en línea y retiros' },
+  { to: paths.TIENDA_WALLET, name: 'Billetera', icon: Wallet, need: 'billetera', shop: true, bar: false, tone: 'violet', text: 'Pagos en línea y retiros' },
   { to: paths.TIENDA_REVIEWS, name: 'Reseñas', icon: Star, need: 'resenas', shop: true, more: true, tone: 'yellow', text: 'Lo que opinan de ti' },
   { to: paths.TIENDA_COUPONS, name: 'Cupones', icon: TicketPercent, need: 'tienda', shop: true, more: true, tone: 'pink', text: 'Descuentos con código' },
   { to: paths.TIENDA_SHARE, name: 'Compartir y QR', icon: QrCode, shop: true, more: true, tone: 'violet', text: 'Tu enlace y tu cartel' },
@@ -68,17 +68,17 @@ function Banner({ note, onClose, onOpen }) {
   );
 }
 
-function Bells({ pulse, onSeen, alerts, onAlerts }) {
+function Bells({ pulse, onRead, alerts, onAlerts }) {
   return (
-    <Menu className="w-[min(390px,calc(100vw-24px))]" onOpen={() => { if (pulse.unread) onSeen(); }} trigger={(props) => <IconButton {...props} label={pulse.unread ? `Notificaciones, ${pulse.unread} sin leer` : 'Notificaciones'} icon={Bell} dot={pulse.unread} className="border border-ti-line bg-ti-card" />}>
-      <p className="m-0 px-2.5 pb-2 pt-2 text-[20px] font-bold tracking-[-0.02em] max-md:pt-0">Notificaciones</p>
+    <Menu className="w-[min(390px,calc(100vw-24px))]" trigger={(props) => <IconButton {...props} label={pulse.unread ? `Notificaciones, ${pulse.unread} sin leer` : 'Notificaciones'} icon={Bell} dot={pulse.unread} className="border border-ti-line bg-ti-card" />}>
+      <div className="flex min-h-11 items-center justify-between gap-3 pl-2.5"><p className="m-0 text-[20px] font-bold tracking-[-0.02em]">Notificaciones</p>{pulse.unread > 1 ? <button type="button" onClick={() => onRead({ all: true })} className="min-h-11 cursor-pointer whitespace-nowrap rounded-[12px] border-0 bg-transparent px-2.5 text-[15px] font-semibold text-ti-hot hover:bg-black/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ti-ink">Marcar todas como leídas</button> : null}</div>
       <AlertsCard state={alerts} onTurnOn={onAlerts} />
       {pulse.items.length ? pulse.items.map((item) => {
         const [icon, tone] = KINDS_FOR(item.kind);
         return (
-          <Link key={item.id} to={item.link} className="flex items-start gap-3 rounded-[14px] px-2.5 py-2.5 text-ti-ink no-underline transition-colors hover:bg-black/5">
+          <Link key={item.id} to={item.link} onClick={() => { if (item.unread) onRead({ id: item.id }); }} className={`mb-0.5 flex items-start gap-3 rounded-[14px] px-2.5 py-2.5 text-ti-ink no-underline transition-colors ${item.unread ? 'bg-ti-blue-tint/60 hover:bg-ti-blue-tint' : 'hover:bg-black/5'}`}>
             <Tile icon={icon} tone={tone} />
-            <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className="truncate text-[16px] font-semibold leading-snug">{item.title}</span>{item.unread ? <span className="size-2.5 shrink-0 rounded-full bg-[#2b7bff]"><span className="sr-only">Sin leer</span></span> : null}</span><span className="line-clamp-2 text-[15px] leading-snug text-ti-dim">{item.body}</span></span>
+            <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className={`truncate text-[16px] leading-snug ${item.unread ? 'font-bold' : 'font-medium'}`}>{item.title}</span>{item.unread ? <span className="size-2.5 shrink-0 rounded-full bg-[#2b7bff]"><span className="sr-only">Sin leer</span></span> : null}</span><span className="line-clamp-2 text-[15px] leading-snug text-ti-dim">{item.body}</span></span>
             <span className="shrink-0 pt-0.5 text-[13px] text-ti-dim">{when(item.created_at)}</span>
           </Link>
         );
@@ -88,6 +88,9 @@ function Bells({ pulse, onSeen, alerts, onAlerts }) {
 }
 
 const THUMB = 'ti-tab relative flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 text-[12px] font-semibold no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ti-ink';
+
+/** Acceso directo de arriba: solo el ícono, negro cuando estás ahí. */
+const TopIcon = ({ to, icon: Icon, name, count, className }) => <NavLink to={to} aria-label={count ? `${name}, ${count} sin leer` : name} title={name} className={({ isActive }) => `ti-press relative size-11 shrink-0 place-items-center rounded-[13px] border no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ti-ink ${className} ${isActive ? 'border-ti-ink bg-ti-ink text-white' : 'border-ti-line bg-ti-card text-ti-ink hover:bg-ti-soft'}`}><Icon size={19} aria-hidden="true" />{count ? <Count n={count} className="absolute -right-1 -top-1" /> : null}</NavLink>;
 
 /** Una sección dentro de "Más", con lo que se hace ahí. */
 const SectionItem = ({ item, on }) => <MenuItem icon={item.icon} tone={item.tone} to={item.to} aria-current={on ? 'page' : undefined}><span className="min-w-0 flex-1 py-1"><span className="block leading-snug">{item.name}</span><span className="block text-[14px] font-normal leading-snug text-ti-dim">{item.text}</span></span>{on ? <Check size={19} strokeWidth={2.6} aria-hidden="true" className="text-ti-hot" /> : null}</MenuItem>;
@@ -125,23 +128,31 @@ export default function PanelLayout() {
 
   // El correo de un pedido abre su tienda: ?tienda=…
   const asked = params.get('tienda');
+  // Llegó tocando un aviso del navegador: ese queda leído.
+  const opened = params.get('aviso');
   const store = useMemo(() => stores?.find((item) => item.id === asked) || stores?.find((item) => item.id === currentId) || stores?.[0] || null, [asked, currentId, stores]);
   const storeId = store?.id;
-  useEffect(() => {
-    if (!storeId) return;
-    localStorage.setItem(LAST, storeId);
-    if (asked) queueMicrotask(() => {
-      setCurrentId(storeId);
-      setParams((old) => { old.delete('tienda'); return old; }, { replace: true });
-    });
-  }, [asked, setParams, storeId]);
-
   const call = useCallback((path, options) => api(`/api/matienda/stores/${storeId}${path}`, { token, ...options }), [storeId, token]);
   const refresh = useCallback(async () => {
     if (!storeId) return;
     const next = await call('/pulse').catch(() => null);
     if (next) setPulse({ ...next, storeId });
   }, [call, storeId]);
+  /** Marca una notificación, o todas. En pantalla cambia al tocar; el servidor lo confirma después. */
+  const read = useCallback((what) => {
+    setPulse((old) => { const items = old.items.map((item) => (what.all || item.id === what.id ? { ...item, unread: false } : item)); return { ...old, items, unread: items.filter((item) => item.unread).length }; });
+    call('/seen', { method: 'POST', body: what }).then(refresh, refresh);
+  }, [call, refresh]);
+  useEffect(() => {
+    if (!storeId) return;
+    localStorage.setItem(LAST, storeId);
+    if (asked || opened) queueMicrotask(() => {
+      setCurrentId(storeId);
+      if (opened) read({ id: opened });
+      setParams((old) => { old.delete('tienda'); old.delete('aviso'); return old; }, { replace: true });
+    });
+  }, [asked, opened, read, setParams, storeId]);
+
   useEffect(() => {
     const first = setTimeout(refresh, 0);
     const timer = setInterval(refresh, EVERY);
@@ -230,7 +241,7 @@ export default function PanelLayout() {
         {seo}
         <div ref={main} className="h-dvh overflow-y-auto bg-ti-canvas font-ti text-[16px] text-ti-ink">
           <header className={`ti-glass sticky top-0 z-30 flex h-[70px] items-center justify-between gap-3 px-4 md:px-6 ${solo ? 'max-md:hidden' : ''}`}>
-            <div className="flex min-w-0 flex-1 items-center"><Link to={paths.TIENDA_PANEL} aria-label="MaTienda, ir al resumen" className="shrink-0 rounded-[12px] text-ti-ink no-underline"><Brand compact="sm" /></Link></div>
+            <div className="flex min-w-0 flex-1 items-center"><Link to={paths.TIENDA_PANEL} aria-label="MaTienda, ir al resumen" className="shrink-0 rounded-[12px] text-ti-ink no-underline xl:max-[1439px]:[&_svg+*]:hidden"><Brand compact="sm" /></Link></div>
             <nav ref={bar} aria-label="Secciones" className="relative hidden items-center rounded-[16px] border border-ti-line bg-white p-1 xl:flex">
               {section ? <span aria-hidden="true" className="ti-slider inset-y-1 rounded-[12px] bg-ti-ink" /> : null}
               {top.filter((item) => item !== last).map(link)}
@@ -245,8 +256,9 @@ export default function PanelLayout() {
             <div className="flex flex-1 items-center justify-end gap-2">
               {value ? (
                 <>
-                  {value.can('mensajes') && !bare ? <NavLink to={paths.TIENDA_MESSAGES} aria-label={pulse.messages ? `Mensajes, ${pulse.messages} sin leer` : 'Mensajes'} title="Mensajes" className={({ isActive }) => `ti-press relative hidden size-11 shrink-0 place-items-center rounded-[13px] border no-underline xl:grid ${isActive ? 'border-ti-ink bg-ti-ink text-white' : 'border-ti-line bg-ti-card text-ti-ink hover:bg-ti-soft'}`}><MessageSquare size={19} aria-hidden="true" />{pulse.messages ? <Count n={pulse.messages} className="absolute -right-1 -top-1" /> : null}</NavLink> : null}
-                  <Bells pulse={pulse} alerts={alerts} onAlerts={turnOn} onSeen={() => call('/seen', { method: 'POST' }).then(() => setTimeout(refresh, 2500), () => {})} />
+                  {value.can('mensajes') && !bare ? <TopIcon to={paths.TIENDA_MESSAGES} icon={MessageSquare} name="Mensajes" count={pulse.messages} className="hidden xl:grid" /> : null}
+                  {value.can('billetera') && !bare ? <TopIcon to={paths.TIENDA_WALLET} icon={Wallet} name="Billetera" className="grid" /> : null}
+                  <Bells pulse={pulse} alerts={alerts} onAlerts={turnOn} onRead={read} />
                 </>
               ) : null}
               <Menu className="w-[310px]" trigger={(props, open) => (
@@ -292,7 +304,7 @@ export default function PanelLayout() {
               </div>
             </nav>
           ) : null}
-          {banner ? <Banner key={banner.id} note={banner} onClose={() => setBanner(null)} onOpen={() => { navigate(banner.link); setBanner(null); }} /> : null}
+          {banner ? <Banner key={banner.id} note={banner} onClose={() => setBanner(null)} onOpen={() => { read({ id: banner.id }); navigate(banner.link); setBanner(null); }} /> : null}
         </div>
       </StoreContext>
     </Toasts>
