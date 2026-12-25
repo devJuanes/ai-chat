@@ -24,7 +24,8 @@ export const uploadImage = (token, storeId, file) => upload(`/api/matienda/store
 /** Foto que manda el cliente en el chat de su pedido. */
 export const uploadOrderImage = (order, file) => upload(`/api/matienda/public/orders/${order}/images`, file);
 
-async function upload(path, file, headers) {
+/** Sube una foto ya achicada y devuelve su dirección. */
+export async function upload(path, file, headers) {
   if (!file.type.startsWith('image/')) throw new Error('Ese archivo no es una imagen.');
   const blob = await shrink(file);
   const res = await fetch(apiUrl(path), { method: 'POST', headers: { ...headers, 'Content-Type': blob.type }, body: blob }).catch(() => null);

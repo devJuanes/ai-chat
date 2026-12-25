@@ -28,6 +28,8 @@ export default function SeoHead({ path = '/', title, description, keywords, imag
       document.head.appendChild(link);
     }
     link.setAttribute('href', seo.url);
+    document.querySelector('link[rel="icon"]')?.setAttribute('href', seo.icon);
+    document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', seo.touchIcon);
 
     const scriptId = 'matu-jsonld';
     let script = document.getElementById(scriptId);

@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { config } from '../config.js';
 import { publicBase } from '../public-base.js';
-import { ORDER_STATUS, PAY_METHODS, colorOk, luminance, money, orderPath, purchasesPath, showCode, rateText } from '../../src/core/matienda.js';
+import { ORDER_STATUS, PAY_METHODS, colorOk, luminance, money, orderPath, purchasesPath, showCode, rateText, TICKET_TOPICS } from '../../src/core/matienda.js';
 
 const INK = '#1a1a1a';
 const SOFT = '#6b6b6b';
@@ -14,7 +14,7 @@ const inkFor = (bg) => (1.05 / (luminance(bg) + 0.05) >= 3 ? '#ffffff' : '#11111
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const para = (html, color = SOFT, size = 16) => `<p style="margin:14px 0 0;font-family:${FONT};font-size:${size}px;line-height:1.5;color:${color};">${html}</p>`;
 
-const ALT = { retiro: 'Tu retiro', codigo: 'Tu código', bienvenida: 'Tu tienda ya existe', pedido: 'Recibimos tu pedido', nuevo: 'Pedido nuevo', cotizacion: 'Tu cotización', preparando: 'Lo estamos preparando', enviado: 'Va en camino', entregado: 'Que lo disfrutes', cancelado: 'Pedido cancelado', mensaje: 'Tienes un mensaje', equipo: 'Únete al equipo', compras: 'Tus compras' };
+const ALT = { soporte: 'Centro de ayuda', retiro: 'Tu retiro', codigo: 'Tu código', bienvenida: 'Tu tienda ya existe', pedido: 'Recibimos tu pedido', nuevo: 'Pedido nuevo', cotizacion: 'Tu cotización', preparando: 'Lo estamos preparando', enviado: 'Va en camino', entregado: 'Que lo disfrutes', cancelado: 'Pedido cancelado', mensaje: 'Tienes un mensaje', equipo: 'Únete al equipo', compras: 'Tus compras' };
 
 /** Correo completo: la imagen de cada tipo arriba y el mensaje debajo. Devuelve html y adjuntos. */
 function letter({ image, brand, color, preview, title, body, button, note }) {
@@ -276,5 +276,35 @@ export function payoutAskMail({ store, payout }) {
       button: { href, label: 'Ver retiros' }, note: 'Aviso para la administración de MaTienda.',
     }),
     text: `${store.name} pidió un retiro.\n\n${plainRows(rows)}\n\n${href}`,
+  };
+}
+
+const ticketUrl = (ticket) => `${publicBase()}/matienda/ayuda/caso/${ticket.token}`;
+/** A quien pidió ayuda: cuando abre el caso, cuando le responden y cuando se cierra. */
+export function ticketMail({ ticket, event, message = '' }) {
+  const number = `#${ticket.number}`;
+  const [title, lead, label] = {
+    abierto: ['Recibimos tu caso', 'Ya lo tiene nuestro equipo. Te respondemos a este correo y en el enlace de tu caso.', 'Ver mi caso'],
+    respondido: ['Te respondimos', '', 'Leer y contestar'],
+    resuelto: ['Tu caso quedó resuelto', '¿Todavía necesitas ayuda? Escribe en el mismo caso y lo abrimos otra vez.', 'Ver mi caso'],
+  }[event];
+  return {
+    ...base, subject: `${title} (caso ${number})`,
+    ...letter({
+      image: 'soporte', brand: 'Centro de ayuda', color: ACCENT, title,
+      body: para(`Caso <b style="color:${INK};">${number}</b>: ${esc(ticket.subject)}`) + (lead ? para(lead) : '') + (message ? `<div style="margin-top:18px;padding:16px 18px;border-radius:16px;background:#f5f4f1;font-family:${FONT};font-size:16px;line-height:1.5;color:${INK};">${esc(message).replace(/\n/g, '<br />')}</div>` : ''),
+      button: { href: ticketUrl(ticket), label }, note: 'Este enlace es solo tuyo: quien lo tenga puede leer el caso. ¿No pediste ayuda? Ignora este correo.',
+    }),
+    text: `${title}\nCaso ${number}: ${ticket.subject}\n\n${message || lead}\n\n${ticketUrl(ticket)}`,
+  };
+}
+/** A la administración, cuando llega un caso o un mensaje nuevo. */
+export function ticketAlertMail({ ticket, message }) {
+  const href = `${publicBase()}/matienda/casos/${ticket.id}`;
+  const rows = [['De', `${ticket.name} (${ticket.email})`], ...(ticket.store_name ? [['Tienda', ticket.store_name]] : []), ['Tema', TICKET_TOPICS[ticket.topic]]];
+  return {
+    ...base, replyTo: ticket.email, subject: `Caso #${ticket.number}: ${ticket.subject}`,
+    ...letter({ image: 'soporte', brand: 'Centro de ayuda', color: ACCENT, title: esc(ticket.subject), body: payoutTable(rows) + para(esc(message).replace(/\n/g, '<br />'), INK), button: { href, label: 'Responder' }, note: 'Aviso para la administración de MaTienda.' }),
+    text: `${plainRows(rows)}\n\n${message}\n\n${href}`,
   };
 }

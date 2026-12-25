@@ -447,3 +447,36 @@ CREATE TABLE IF NOT EXISTS matienda_notification_reads (
   read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (member_id, notification_id)
 );
+
+-- Centro de ayuda de MaTienda. Cada caso tiene su enlace secreto (token): con él escribe quien lo abrió, con cuenta o sin ella.
+-- status: abierto (falta responder), proceso (en revisión), respondido (falta que lea o conteste) o resuelto.
+CREATE TABLE IF NOT EXISTS matienda_tickets (
+  id TEXT PRIMARY KEY,
+  number BIGSERIAL,
+  token TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL DEFAULT '',
+  store_id TEXT NOT NULL DEFAULT '',
+  store_name TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  topic TEXT NOT NULL DEFAULT 'otro',
+  subject TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'abierto' CHECK (status IN ('abierto', 'proceso', 'respondido', 'resuelto')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS matienda_tickets_user_idx ON matienda_tickets (user_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS matienda_tickets_status_idx ON matienda_tickets (status, updated_at DESC);
+
+-- author: cliente (quien pide ayuda), equipo (MaTienda) o sistema (cambios de estado).
+CREATE TABLE IF NOT EXISTS matienda_ticket_messages (
+  id TEXT PRIMARY KEY,
+  ticket_id TEXT NOT NULL REFERENCES matienda_tickets(id) ON DELETE CASCADE,
+  author TEXT NOT NULL CHECK (author IN ('cliente', 'equipo', 'sistema')),
+  author_name TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  image TEXT NOT NULL DEFAULT '',
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS matienda_ticket_messages_idx ON matienda_ticket_messages (ticket_id, created_at);

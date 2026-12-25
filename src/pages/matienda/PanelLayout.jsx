@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Bell, BellRing, Boxes, Check, ChevronDown, CreditCard, Ellipsis, ExternalLink, House, LogOut, MessageSquare, PackageOpen, Plus, QrCode, Settings, Shirt, ShoppingBag, Star, TicketPercent, TrendingUp, UserRound, Users, Wallet, X } from 'lucide-react';
+import { Bell, BellRing, Boxes, Check, ChevronDown, CreditCard, Ellipsis, ExternalLink, House, LifeBuoy, LogOut, MessageSquare, PackageOpen, Plus, QrCode, Settings, Shirt, ShoppingBag, Star, TicketPercent, TrendingUp, UserRound, Users, Wallet, X } from 'lucide-react';
 import SeoHead from '../../components/seo/SeoHead';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -36,6 +36,7 @@ const NAV = [
   { to: paths.TIENDA_COUPONS, name: 'Cupones', icon: TicketPercent, need: 'tienda', shop: true, more: true, tone: 'pink', text: 'Descuentos con código' },
   { to: paths.TIENDA_SHARE, name: 'Compartir y QR', icon: QrCode, shop: true, more: true, tone: 'violet', text: 'Tu enlace y tu cartel' },
   { to: paths.TIENDA_TEAM, name: 'Equipo', icon: Users, need: 'equipo', more: true, tone: 'teal', text: 'Personas y permisos' },
+  { to: paths.TIENDA_SUPPORT, name: 'Ayuda', icon: LifeBuoy, count: 'help', more: true, tone: 'pink', text: 'Respuestas y tus casos' },
   { to: paths.TIENDA_SETTINGS, name: 'Mi tienda', icon: Settings, need: ['tienda', 'pagos'], tone: 'ink', text: 'Marca, ventas y pagos' },
 ];
 
@@ -93,7 +94,7 @@ const THUMB = 'ti-tab relative flex min-h-[60px] min-w-0 flex-col items-center j
 const TopIcon = ({ to, icon: Icon, name, count, className }) => <NavLink to={to} aria-label={count ? `${name}, ${count} sin leer` : name} title={name} className={({ isActive }) => `ti-press relative size-11 shrink-0 place-items-center rounded-[13px] border no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ti-ink ${className} ${isActive ? 'border-ti-ink bg-ti-ink text-white' : 'border-ti-line bg-ti-card text-ti-ink hover:bg-ti-soft'}`}><Icon size={19} aria-hidden="true" />{count ? <Count n={count} className="absolute -right-1 -top-1" /> : null}</NavLink>;
 
 /** Una sección dentro de "Más", con lo que se hace ahí. */
-const SectionItem = ({ item, on }) => <MenuItem icon={item.icon} tone={item.tone} to={item.to} aria-current={on ? 'page' : undefined}><span className="min-w-0 flex-1 py-1"><span className="block leading-snug">{item.name}</span><span className="block text-[14px] font-normal leading-snug text-ti-dim">{item.text}</span></span>{on ? <Check size={19} strokeWidth={2.6} aria-hidden="true" className="text-ti-hot" /> : null}</MenuItem>;
+const SectionItem = ({ item, on, n }) => <MenuItem icon={item.icon} tone={item.tone} to={item.to} aria-current={on ? 'page' : undefined}><span className="min-w-0 flex-1 py-1"><span className="block leading-snug">{item.name}</span><span className="block text-[14px] font-normal leading-snug text-ti-dim">{item.text}</span></span>{n ? <Count n={n} /> : null}{on ? <Check size={19} strokeWidth={2.6} aria-hidden="true" className="text-ti-hot" /> : null}</MenuItem>;
 
 export default function PanelLayout() {
   const auth = useAuth();
@@ -210,7 +211,7 @@ export default function PanelLayout() {
     dropStore: (id) => { setStores((list) => list.filter((item) => item.id !== id)); navigate(paths.TIENDA_PANEL); },
   }, [alerts, call, hear, navigate, pick, pulse, refresh, store, stores, ticks, token, turnOn]);
 
-  const section = NAV.find((item) => location.pathname.startsWith(item.to))?.to || '';
+  const section = location.pathname.startsWith(paths.TIENDA_CASES) ? paths.TIENDA_SUPPORT : NAV.find((item) => location.pathname.startsWith(item.to))?.to || '';
   const bar = useSlider(`${section}|${storeId}|${pulse.orders}|${store?.mode}`);
   const signOut = async () => { await Promise.race([disconnectAlerts(withToken).catch(() => {}), new Promise((done) => { setTimeout(done, 1500); })]); auth.signOut({ redirectTo: paths.TIENDA_LANDING }); };
   const waiting = pulse.unread + pulse.messages;
@@ -231,8 +232,8 @@ export default function PanelLayout() {
   // Crear o editar un producto y leer un chat ocupan toda la pantalla del celular.
   // Crear y editar un producto traen su propia barra: en celular reemplaza a la del panel.
   const solo = /^\/matienda\/productos\/[^/]+/.test(location.pathname);
-  const focus = /^\/matienda\/(?:productos|mensajes)\/[^/]+/.test(location.pathname);
-  const count = (item) => (item.count ? pulse[item.count] : 0);
+  const focus = /^\/matienda\/(?:productos|mensajes|soporte|casos)\/[^/]+/.test(location.pathname);
+  const count = (item) => (item.count === 'help' ? (pulse.help || 0) + (pulse.cases || 0) : item.count ? pulse[item.count] : 0);
   const last = top.find((item) => item.to === paths.TIENDA_SETTINGS);
   const link = (item) => <NavLink key={item.to} to={item.to} data-on={section === item.to} className={`relative flex min-h-10 items-center gap-2 rounded-[12px] px-3 2xl:px-4 text-[15px] font-semibold no-underline transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ti-ink ${section === item.to ? 'text-white' : 'text-ti-ink hover:text-ti-hot'}`}><item.icon size={18} aria-hidden="true" />{item.name}{count(item) ? <Count n={count(item)} /> : null}</NavLink>;
   return (
@@ -249,7 +250,7 @@ export default function PanelLayout() {
                 <Menu align="start" className="w-[300px]" trigger={(props, open) => {
                   const here = rest.find((item) => item.to === section);
                   return <button type="button" {...props} data-on={Boolean(here)} className={`relative flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ti-ink 2xl:px-4 ${here ? 'text-white' : 'text-ti-ink hover:text-ti-hot'}`}>{here ? <here.icon size={18} aria-hidden="true" /> : null}{here ? here.name : 'Más'}<ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} /></button>;
-                }}>{rest.map((item) => <SectionItem key={item.to} item={item} on={item.to === section} />)}</Menu>
+                }}>{rest.map((item) => <SectionItem key={item.to} item={item} n={count(item)} on={item.to === section} />)}</Menu>
               ) : null}
               {last ? link(last) : null}
             </nav>
@@ -297,7 +298,7 @@ export default function PanelLayout() {
                 ))}
                 {under.length ? (
                   <Menu title="Más" className="w-[340px]" trigger={(props) => <button type="button" {...props} className={`${THUMB} cursor-pointer ${under.some((item) => item.to === section) ? 'text-ti-hot' : 'text-ti-dim'}`}><Ellipsis size={23} aria-hidden="true" /><span className="leading-none">Más</span></button>}>
-                    {under.map((item) => <SectionItem key={item.to} item={item} on={item.to === section} />)}
+                    {under.map((item) => <SectionItem key={item.to} item={item} n={count(item)} on={item.to === section} />)}
                     {bare ? null : <><MenuLine /><MenuItem icon={ExternalLink} tone="blue" href={storePath(store.slug)}>Ver mi tienda</MenuItem></>}
                   </Menu>
                 ) : null}

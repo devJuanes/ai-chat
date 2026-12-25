@@ -38,6 +38,8 @@ export function emit(room, event) {
 }
 export const storeRoom = (id) => `tienda:${id}`;
 export const orderRoom = (id) => `pedido:${id}`;
+/** Un caso del centro de ayuda. 'todos' es la sala de la administración. */
+export const ticketRoom = (id) => `caso:${id}`;
 /** Avisa a la tienda. type: pedidos, mensajes, productos, resenas, equipo, tienda, cupones o aviso. */
 export const tell = (storeId, type, extra) => emit(storeRoom(storeId), { type, ...extra });
 /** Cambió un pedido: lo saben la tienda y el cliente. */
@@ -48,7 +50,8 @@ export function tellOrder(order, type = 'pedidos') {
 /** Personas con el panel abierto. */
 export const online = (storeId) => new Set([...(rooms.get(storeRoom(storeId)) || [])].map((client) => client.person).filter(Boolean));
 /** Hay alguien mirando este pedido. */
-export const watching = (orderId) => Boolean(rooms.get(orderRoom(orderId))?.size);
+export const watching = (orderId) => watchingRoom(orderRoom(orderId));
+export const watchingRoom = (room) => Boolean(rooms.get(room)?.size);
 /** Corta la conexión de alguien que salió del equipo o cambió de permisos: al volver se revisa otra vez. */
 export function kick(storeId, person) {
   for (const client of [...(rooms.get(storeRoom(storeId)) || [])]) if (client.person === person) client.res.end();

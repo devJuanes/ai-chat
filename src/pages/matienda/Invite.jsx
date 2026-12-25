@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import SeoHead from '../../components/seo/SeoHead';
 import { PERMISSIONS } from '../../core/matienda';
 import { api } from '../../lib/api';
@@ -34,13 +35,13 @@ export default function Invite() {
   return (
     <EntryPage title={`Únete a ${invite.store}`} text={invite.role ? `Te invitaron con el rol ${invite.role}.` : 'Te invitaron a su equipo.'}>
       {seo}
-      <p className="m-0 mb-2 font-semibold">Podrás hacer esto:</p>
-      <ul className="m-0 mb-6 flex list-disc flex-col gap-1 pl-5 text-ti-dim">{invite.permissions.map((id) => <li key={id}>{PERMISSIONS[id].text}</li>)}</ul>
+      <div className="mb-6 rounded-[20px] bg-ti-canvas p-5"><p className="m-0 text-[17px] font-bold">Podrás hacer esto</p>
+        <ul className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0 text-[16px]">{invite.permissions.map((id) => <li key={id} className="flex items-start gap-2.5 leading-snug"><span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-[#9b2f5b] text-white"><Check size={13} strokeWidth={4} aria-hidden="true" /></span>{PERMISSIONS[id].text}</li>)}</ul></div>
       <div className="flex flex-col gap-3">
         {error ? <Notice>{error}</Notice> : null}
         {!auth.user ? (
-          <><p className="m-0 text-ti-dim">La invitación es para <b className="break-all text-ti-ink">{invite.email}</b>. Usa ese correo.</p><Button to={TIENDA_REGISTER} state={back} variant="primary" size="lg">Crear mi cuenta</Button><Button to={TIENDA_LOGIN} state={back} size="lg">Ya tengo cuenta</Button></>
-        ) : right ? <Button variant="primary" size="lg" busy={busy} onClick={accept}>Aceptar invitación</Button> : (
+          <><p className="m-0 text-ti-dim">La invitación es para <b className="break-all text-ti-ink">{invite.email}</b>. Usa ese correo.</p><Button to={TIENDA_REGISTER} state={back} variant="dark" size="lg">Crear mi cuenta</Button><Button to={TIENDA_LOGIN} state={back} size="lg">Ya tengo cuenta</Button></>
+        ) : right ? <Button variant="dark" size="lg" busy={busy} onClick={accept}>Aceptar invitación</Button> : (
           <><Notice>Entraste como {auth.user.email}, pero la invitación es para {invite.email}.</Notice><Button size="lg" onClick={async () => { await auth.signOut({ redirectTo: null }); }}>Cambiar de cuenta</Button></>
         )}
       </div>

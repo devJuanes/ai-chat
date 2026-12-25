@@ -309,3 +309,24 @@ export function bannerHref(slug, link) {
   return kind === 'ofertas' || kind === 'vendidos' ? `${storePath(slug)}?ver=${kind}` : '';
 }
 export const isOffer = (product) => product.price !== null && discount(product.price, product.compare_price) > 0;
+
+/* ---------- Centro de ayuda ---------- */
+
+/** mine: cómo lo lee quien pidió ayuda. name: cómo lo ve la administración. */
+export const TICKET_STATUS = {
+  abierto: { name: 'Por responder', mine: 'Recibido', tone: 'yellow' },
+  proceso: { name: 'En revisión', mine: 'En revisión', tone: 'blue' },
+  respondido: { name: 'Respondido', mine: 'Te respondimos', tone: 'violet' },
+  resuelto: { name: 'Resuelto', mine: 'Resuelto', tone: 'green' },
+};
+export const TICKET_TOPICS = {
+  contacto: 'Contacto e información',
+  empezar: 'Crear o configurar mi tienda',
+  productos: 'Productos e inventario',
+  pedidos: 'Pedidos y clientes',
+  pagos: 'Pagos, billetera y retiros',
+  cuenta: 'Mi cuenta y mi equipo',
+  error: 'Algo no funciona',
+  compra: 'Compré en una tienda',
+  otro: 'Otro tema',
+};

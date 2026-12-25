@@ -17,6 +17,14 @@ export const TIENDA_WALLET = '/matienda/billetera';
 /** Solo administración de la plataforma. */
 export const TIENDA_PAYOUTS = '/matienda/retiros';
 export const TIENDA_COUPONS = '/matienda/cupones';
+/** Ayuda y textos legales de MaTienda, para cualquiera. */
+export const TIENDA_HELP = '/matienda/ayuda';
+export const TIENDA_CASE = '/matienda/ayuda/caso';
+export const TIENDA_TERMS = '/matienda/terminos';
+export const TIENDA_PRIVACY = '/matienda/privacidad';
+/** Ayuda dentro del panel. CASES solo la ve la administración de la plataforma. */
+export const TIENDA_SUPPORT = '/matienda/soporte';
+export const TIENDA_CASES = '/matienda/casos';
 export const TIENDA_INVITE = '/matienda/invitacion';
 
 export const isTiendaPath = (path) => /^\/(?:matienda|t)(?:\/|$)/.test(String(path || ''));

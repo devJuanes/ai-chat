@@ -5,6 +5,7 @@ import { TIENDA_PANEL, TIENDA_PRODUCTS } from '../../lib/matiendaPaths';
 import { cleanWhatsapp, currencyOf, inkOn, slugify, storePath } from '../../core/matienda';
 import { copyText, uploadImage } from './api';
 import Brand from './Brand';
+import { readDraft } from './draftStore';
 import Garment from './Garment';
 import StorePhone from './StorePhone';
 import PhoneField from './PhoneField';
@@ -28,7 +29,7 @@ const CONFETTI = Array.from({ length: 44 }, (_, n) => ({ left: `${(n * 37) % 100
 export default function CreateStore({ token, onDone, onClose, onSignOut }) {
   const toast = useToast();
   const [at, setAt] = useState(0);
-  const [form, setForm] = useState({ name: '', tagline: '', trade: '', mode: 'venta', color: '#2563eb', whatsapp: '', currency: 'COP' });
+  const [form, setForm] = useState(() => ({ tagline: '', trade: '', mode: 'venta', whatsapp: '', currency: 'COP', ...readDraft() }));
   const [logo, setLogo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

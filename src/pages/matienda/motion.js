@@ -54,3 +54,28 @@ export function useWide(px = 1024) {
   const query = `(min-width: ${px}px)`;
   return useSyncExternalStore((tell) => { const media = window.matchMedia(query); media.addEventListener('change', tell); return () => media.removeEventListener('change', tell); }, () => window.matchMedia(query).matches);
 }
+
+/** Pone en --p cuánto se ha recorrido una sección alta: 0 al llegar arriba, 1 al terminar. */
+export function useProgress() {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const { top, height } = el.getBoundingClientRect();
+      const room = height - window.innerHeight;
+      el.style.setProperty('--p', room > 0 ? Math.min(1, Math.max(0, -top / room)).toFixed(4) : '1');
+    };
+    const ask = () => { frame ||= requestAnimationFrame(paint); };
+    paint();
+    // El que se desplaza es un contenedor, no la ventana: por eso se escucha en captura.
+    document.addEventListener('scroll', ask, { capture: true, passive: true });
+    const watch = new ResizeObserver(ask);
+    watch.observe(el);
+    window.addEventListener('resize', ask);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener('scroll', ask, { capture: true }); window.removeEventListener('resize', ask); watch.disconnect(); };
+  }, []);
+  return ref;
+}

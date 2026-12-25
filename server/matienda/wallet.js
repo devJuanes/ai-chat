@@ -166,7 +166,7 @@ export async function isAdmin(userId) {
   const row = await one(sql`SELECT is_admin FROM profiles WHERE id::text = ${userId}`).catch(() => null);
   return [true, 'true', 't', 1, '1'].includes(row?.is_admin);
 }
-async function onlyAdmin(profile) {
+export async function onlyAdmin(profile) {
   if (!(await isAdmin(profile.id))) throw fail('Esta sección es solo para la administración de MaTienda.', 403);
 }
 

@@ -1,30 +1,27 @@
 import { Link } from 'react-router-dom';
-import { TIENDA_LANDING } from '../../lib/matiendaPaths';
+import { TIENDA_HELP, TIENDA_LANDING, TIENDA_PRIVACY, TIENDA_TERMS } from '../../lib/matiendaPaths';
 import Brand from './Brand';
-import Garment from './Garment';
-import { TRADES } from './trades';
+import Loop from './landing/Loop';
+import { useWide } from './motion';
 import './matienda.css';
 
-const SHELF = ['ropa', 'calzado', 'accesorios', 'comida', 'belleza', 'tecnologia', 'hogar', 'otro', 'ropa'];
-
-/** Marco de entrar, registrarse y aceptar invitaciones. */
-export default function EntryPage({ title, text, children }) {
+/** Marco de entrar, registrarse y aceptar invitaciones: una tarjeta blanca sobre el video de MaTienda. `wide` la hace más ancha que alta en computador. */
+export default function EntryPage({ title, text, wide, children }) {
+  const big = useWide(768);
   return (
-    <div className="h-dvh overflow-y-auto bg-white font-ti text-[16px] text-ti-ink">
-      <div className="grid min-h-full lg:grid-cols-[1fr_1.05fr]">
-        <div className="flex flex-col px-5 py-6 md:px-10">
-          <Link to={TIENDA_LANDING} className="self-start text-ti-ink no-underline"><Brand /></Link>
-          <main className="ti-rise mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
-            <h1 className="m-0 text-[40px] font-bold leading-[1.05] tracking-[-0.035em]">{title}</h1>
-            {text ? <p className="m-0 mt-2 text-[17px] text-ti-dim">{text}</p> : null}
-            <div className="mt-7">{children}</div>
-          </main>
-        </div>
-        <div aria-hidden="true" className="m-3 hidden place-items-center overflow-hidden rounded-[32px] bg-ti-accent lg:grid">
-          <div className="grid w-[118%] -rotate-6 grid-cols-3 gap-5">
-            {SHELF.map((id, index) => <span key={index} style={{ background: TRADES[id].tint, '--i': index }} className="ti-rise grid aspect-square place-items-center rounded-[34px]"><Garment kind={index === 8 ? 'tee' : TRADES[id].art} className="ti-float w-3/5" /></span>)}
+    <div className="ti-plum relative isolate h-dvh overflow-hidden font-ti text-[16px] text-ti-ink">
+      <div className="absolute inset-0 -z-20"><Loop key={big ? 'a' : 'b'} name={big ? 'hero' : 'hero-m'} /></div>
+      <div aria-hidden="true" className="ti-entry-veil absolute inset-0 -z-10" />
+      <div className="flex h-full flex-col overflow-y-auto overflow-x-clip">
+        <Link to={TIENDA_LANDING} className="mx-5 my-3.5 self-start rounded-[12px] no-underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white md:mx-9 md:my-5"><Brand light /></Link>
+        <main className="flex flex-1 items-center justify-center px-4 md:pb-4">
+          <div key={title} className={`ti-rise w-full rounded-[26px] bg-white px-5 py-5 shadow-[0_40px_90px_rgb(12_4_14/0.5)] sm:px-9 sm:py-8 ${wide ? 'max-w-[460px] lg:max-w-[820px]' : 'max-w-[460px]'}`}>
+            <h1 className="m-0 text-[28px] font-bold leading-[1.08] tracking-[-0.03em] text-balance sm:text-[34px]">{title}</h1>
+            {text ? <p className="m-0 mt-1.5 text-[16px] leading-snug text-ti-dim sm:text-[17px]">{text}</p> : null}
+            <div className="mt-4 sm:mt-6">{children}</div>
           </div>
-        </div>
+        </main>
+        <nav aria-label="Ayuda" className="flex flex-wrap justify-center gap-x-6 px-4 py-1 md:pb-3 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:text-[15px] [&_a]:font-medium [&_a]:text-white [&_a]:no-underline hover:[&_a]:underline"><Link to={TIENDA_HELP}>¿Necesitas ayuda?</Link><Link to={TIENDA_TERMS}>Términos</Link><Link to={TIENDA_PRIVACY}>Privacidad</Link></nav>
       </div>
     </div>
   );

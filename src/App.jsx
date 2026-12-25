@@ -143,6 +143,11 @@ const MatiendaProfits = lazy(() => import('./pages/matienda/Profits'));
 const MatiendaWallet = lazy(() => import('./pages/matienda/Wallet'));
 const MatiendaPayouts = lazy(() => import('./pages/matienda/Payouts'));
 const MatiendaCoupons = lazy(() => import('./pages/matienda/Coupons'));
+const MatiendaHelp = lazy(() => import('./pages/matienda/help/HelpCenter'));
+const MatiendaCase = lazy(() => import('./pages/matienda/help/HelpCenter').then((mod) => ({ default: mod.PublicCase })));
+const MatiendaLegal = lazy(() => import('./pages/matienda/help/Legal'));
+const MatiendaSupport = lazy(() => import('./pages/matienda/help/Support'));
+const MatiendaCases = lazy(() => import('./pages/matienda/help/Cases'));
 const MatiendaShare = lazy(() => import('./pages/matienda/Share'));
 const ShopLayout = lazy(() => import('./pages/matienda/shop/ShopLayout'));
 const ShopHome = lazy(() => import('./pages/matienda/shop/ShopHome'));
@@ -226,6 +231,10 @@ export default function App() {
         <Route path="/matienda/login" element={<MatiendaAuth key="login" />} />
         <Route path="/matienda/registro" element={<MatiendaAuth key="registro" register />} />
         <Route path="/matienda/invitacion" element={<MatiendaInvite />} />
+        <Route path="/matienda/ayuda" element={<MatiendaHelp />} />
+        <Route path="/matienda/ayuda/caso/:token" element={<MatiendaCase />} />
+        <Route path="/matienda/terminos" element={<MatiendaLegal key="terminos" />} />
+        <Route path="/matienda/privacidad" element={<MatiendaLegal key="privacidad" privacy />} />
         <Route element={<MatiendaPanel />}>
           <Route path="/matienda/panel" element={<MatiendaDashboard />} />
           <Route path="/matienda/productos" element={<MatiendaProducts />} />
@@ -245,6 +254,8 @@ export default function App() {
           <Route path="/matienda/retiros" element={<MatiendaPayouts />} />
           <Route path="/matienda/cupones" element={<MatiendaCoupons />} />
           <Route path="/matienda/compartir" element={<MatiendaShare />} />
+          <Route path="/matienda/soporte/:token?" element={<MatiendaSupport />} />
+          <Route path="/matienda/casos/:caseId?" element={<MatiendaCases />} />
           <Route path="/matienda/*" element={<Navigate to="/matienda/panel" replace />} />
         </Route>
         {/* Tienda pública de cada negocio */}

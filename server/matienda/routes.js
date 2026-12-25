@@ -10,13 +10,14 @@ import * as stores from './stores.js';
 import * as team from './team.js';
 import * as coupons from './coupons.js';
 import { listActivity } from './activity.js';
-import { listen, orderRoom, storeRoom, tell } from './live.js';
+import { listen, orderRoom, storeRoom, tell, ticketRoom } from './live.js';
 import { forget } from './options.js';
 import { dropPush, pushKey, savePush } from './push.js';
 import { fail, query, sql } from './sql.js';
 import { saveImage, sendImage } from './uploads.js';
 import { clientIp, tooMany } from './util.js';
 import * as money from './wallet.js';
+import * as support from './support.js';
 
 const TEN_MIN = 10 * 60 * 1000;
 
@@ -83,6 +84,24 @@ export function registerPublicStoreRoutes(app) {
   app.post(`${base}/checkouts/:token/pay`, reply((req) => { writeLimit(req); return orders.payCheckout(req.params.token); }));
   // Aviso de Landa Pay. La firma se calcula sobre el cuerpo crudo, que guarda server/index.js.
   app.post(`${base}/landapay`, reply((req) => orders.landaEvent(req.rawBody, req.get('Landa-Signature'))));
+  // Centro de ayuda: el enlace del caso es la llave, con cuenta o sin ella.
+  const ticket = `${base}/tickets/:token`;
+  app.post(`${base}/tickets`, reply((req) => {
+    if (req.body?.website) throw fail('No pudimos recibir tu mensaje.');
+    findLimit(req);
+    return support.openTicket(req.body || {});
+  }, 201));
+  app.get(ticket, reply((req) => support.readTicket(req.params.token)));
+  app.post(`${ticket}/messages`, reply((req) => { writeLimit(req); return support.writeTicket(req.params.token, req.body || {}); }, 201));
+  app.post(`${ticket}/read`, reply((req) => support.seenByUser(req.params.token)));
+  app.post(`${ticket}/solve`, reply((req) => { writeLimit(req); return support.solveTicket(req.params.token); }));
+  app.post(`${ticket}/images`, express.raw({ type: ['image/*', 'application/octet-stream'], limit: '6mb' }), reply(async (req) => { photoLimit(req); await support.ticketIdOf(req.params.token); return saveImage(req.body); }, 201));
+  app.get(`${ticket}/live`, async (req, res) => {
+    try {
+      const id = await support.ticketIdOf(req.params.token);
+      if (!listen(req, res, ticketRoom(id))) res.status(503).end();
+    } catch (err) { res.status(err.status || 500).end(); }
+  });
   app.post(`${base}/invite`, reply((req) => { writeLimit(req); return team.readInvite(String(req.body?.token || '')); }));
 }
 
@@ -90,6 +109,7 @@ export function registerPublicStoreRoutes(app) {
 export function registerMatiendaRoutes(app, { sendMail }) {
   orders.setMailer(sendMail);
   money.setWalletMailer(sendMail);
+  support.setSupportMailer(sendMail);
   const base = '/api/matienda';
   const mine = `${base}/stores/:storeId`;
   /** need: el permiso que hace falta; con varios, basta uno. Vacío = cualquiera del equipo. */
@@ -120,6 +140,24 @@ export function registerMatiendaRoutes(app, { sendMail }) {
     } catch (err) { res.status(err.status || 500).end(); }
   });
 
+  app.get(`${base}/tickets`, reply((req) => support.myTickets(req.profile)));
+  app.post(`${base}/tickets`, reply(async (req) => {
+    const store = req.body?.store ? (await stores.access(String(req.body.store), req.profile.id)).store : null;
+    return support.openTicket(req.body || {}, { profile: req.profile, store });
+  }, 201));
+  app.get(`${base}/admin/tickets`, reply((req) => support.listTickets(req.profile, req.query)));
+  app.get(`${base}/admin/tickets-live`, async (req, res) => {
+    try {
+      await money.onlyAdmin(req.profile);
+      if (!listen(req, res, ticketRoom('todos'))) res.status(503).end();
+    } catch (err) { res.status(err.status || 500).end(); }
+  });
+  app.post(`${base}/admin/images`, express.raw({ type: ['image/*', 'application/octet-stream'], limit: '6mb' }), reply(async (req) => { await money.onlyAdmin(req.profile); return saveImage(req.body); }, 201));
+  app.get(`${base}/admin/tickets/:id`, reply((req) => support.adminTicket(req.profile, req.params.id)));
+  app.post(`${base}/admin/tickets/:id/messages`, reply((req) => support.answerTicket(req.profile, req.params.id, req.body || {}), 201));
+  app.post(`${base}/admin/tickets/:id/status`, reply((req) => support.moveTicket(req.profile, req.params.id, req.body || {})));
+  app.post(`${base}/admin/tickets/:id/read`, reply((req) => support.seenByAdmin(req.profile, req.params.id)));
+
   app.get(`${base}/admin/payouts`, reply((req) => money.listPayouts(req.profile, req.query)));
   app.put(`${base}/admin/fees`, reply((req) => money.saveFees(req.profile, req.body || {})));
   app.get(`${mine}/fees`, guard('pagos', () => money.rates()));
@@ -132,7 +170,7 @@ export function registerMatiendaRoutes(app, { sendMail }) {
   }, 201));
 
   app.get(`${mine}/overview`, guard('', (ctx) => stores.overview(ctx)));
-  app.get(`${mine}/pulse`, guard('', (ctx) => stores.pulse(ctx)));
+  app.get(`${mine}/pulse`, guard('', async (ctx, req) => { const [pulse, help] = await Promise.all([stores.pulse(ctx), support.supportCount(req.profile.id)]); return { ...pulse, ...help }; }));
   app.post(`${mine}/seen`, guard('', (ctx, req) => stores.markSeen(ctx, req.body || {})));
   app.patch(mine, guard('tienda', (ctx, req) => stores.updateStore(ctx, req.body || {})));
   app.patch(`${mine}/payments`, guard('pagos', (ctx, req) => stores.updatePayments(ctx, req.body || {})));

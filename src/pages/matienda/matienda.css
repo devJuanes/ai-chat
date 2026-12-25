@@ -162,3 +162,27 @@
 .ti-hint { animation: ti-hint 900ms var(--ti-ease) 700ms 2; }
 @keyframes ti-hint { 50% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .ti-hint { animation: none; } }
+
+/* Páginas públicas, entrada y registro: ciruela, mantequilla, rosa y salvia. */
+.ti-plum { background: #1b0d1e; }
+.ti-veil { background: linear-gradient(to bottom, rgb(27 13 30 / 0.66), transparent 24%), linear-gradient(to top, #1b0d1e 2%, rgb(27 13 30 / 0.72) 34%, transparent 74%); }
+@media (min-width: 768px) { .ti-veil { background: linear-gradient(to bottom, rgb(27 13 30 / 0.62), transparent 24%), linear-gradient(to top, rgb(27 13 30 / 0.94) 2%, transparent 56%), linear-gradient(to right, rgb(27 13 30 / 0.66), transparent 58%); } }
+.ti-entry-veil { background: radial-gradient(70% 80% at 50% 45%, rgb(27 13 30 / 0.62), rgb(27 13 30 / 0.9)); }
+/* --p va de 0 a 1 mientras se recorre la sección (useProgress). */
+.ti-word { opacity: clamp(0.2, calc(var(--p, 0) * var(--n) - var(--i)), 1); }
+.ti-aside { transform: translate3d(calc(var(--p, 0) * var(--shift, 0px) * -1), 0, 0); will-change: transform; }
+.ti-gone { transform: scaleX(var(--p, 0)); transform-origin: left; }
+.ti-widen { transition: flex-grow 620ms var(--ti-ease), height 620ms var(--ti-ease); }
+.ti-range { appearance: none; height: 44px; width: 100%; background: transparent; cursor: pointer; }
+.ti-range::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(to right, #1b0d1e var(--at), rgb(27 13 30 / 0.16) var(--at)); }
+.ti-range::-moz-range-track { height: 8px; border-radius: 99px; background: linear-gradient(to right, #1b0d1e var(--at), rgb(27 13 30 / 0.16) var(--at)); }
+.ti-range::-webkit-slider-thumb { appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; border: 0; background: #1b0d1e; box-shadow: 0 0 0 5px #fff, 0 6px 16px rgb(27 13 30 / 0.35); }
+.ti-range::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; border: 0; background: #1b0d1e; box-shadow: 0 0 0 5px #fff, 0 6px 16px rgb(27 13 30 / 0.35); }
+.ti-range:focus-visible { outline: 3px solid #1b0d1e; outline-offset: 4px; border-radius: 12px; }
+@media (min-width: 768px) and (min-height: 700px) { .ti-stack { position: sticky; top: calc(84px + var(--at) * 14px); } }
+@media (prefers-reduced-motion: reduce) { .ti-word { opacity: 1; } .ti-widen { transition: none; } }
+
+/* Barras de desplazamiento delgadas en toda la app. */
+@layer base {
+  .font-ti, .font-ti * { scrollbar-width: thin; scrollbar-color: rgb(120 108 124 / 0.42) transparent; }
+}

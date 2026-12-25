@@ -7,7 +7,10 @@
  */
 import { MODELS_PUBLIC, absoluteUrl } from '../lib/site.js';
 
-const OG_VERSION = 1;
+const OG_VERSION = 2;
+/** Íconos de la pestaña que trae index.html. Una app puede tener los suyos (icon, touchIcon). */
+const ICON = '/favicon-sm.png';
+const TOUCH_ICON = '/apple-touch-sm.png';
 const ROBOTS = { index: 'index,follow,max-image-preview:large', none: 'noindex,nofollow' };
 
 /** Total de lecciones que se anuncia. Una prueba lo compara con el curso. */
@@ -65,6 +68,8 @@ export const SEO_APPS = {
     description: 'Crea tu catálogo digital en minutos: sube productos, controla el inventario, comparte tu enlace o tu QR y recibe pedidos y cotizaciones en un solo lugar.',
     keywords: 'MaTienda, catálogo digital, tienda en línea, catálogo con QR, vender por WhatsApp, control de inventario, tienda virtual, pedidos en línea, Matubyte, Colombia',
     imageAlt: 'MaTienda: tu catálogo digital con enlace, QR y pedidos',
+    icon: '/matienda-icon.png',
+    touchIcon: '/matienda-touch.png',
     themeColor: '#f3f2ef',
     category: 'BusinessApplication',
   },
@@ -93,6 +98,9 @@ const PAGES = {
   '/matuenglish/login': ['Iniciar sesión', 'Entra a MatuEnglish y sigue donde ibas: lecciones, juegos y conversación con Lori.'],
   '/matuenglish/lista-de-espera': ['Lista de espera', 'Aparta tu lugar en MatuEnglish: lecciones cortas, juegos y conversación con Lori para aprender inglés desde cero. Te avisamos cuando puedas entrar.'],
   '/matienda/login': ['Iniciar sesión', 'Entra a MaTienda con tu cuenta de Matubyte: productos, inventario, pedidos y mensajes de tu tienda.'],
+  '/matienda/ayuda': ['Ayuda y contacto', 'Respuestas sobre tu tienda, pedidos, pagos y retiros en MaTienda. También puedes abrir un caso o escribirnos por WhatsApp o correo.'],
+  '/matienda/terminos': ['Términos y condiciones', 'Reglas para vender y comprar con MaTienda en Colombia: cuentas, pagos en línea, retiros, comisiones, devoluciones y cierre de tiendas.'],
+  '/matienda/privacidad': ['Política de privacidad', 'Qué datos usa MaTienda de tiendas, equipos y clientes, para qué, con quién se comparten y cómo pedir que se corrijan o se borren.'],
   '/matienda/registro': ['Crear cuenta gratis', 'Crea tu cuenta y abre tu catálogo digital en MaTienda: productos, inventario, enlace, QR y pedidos.'],
 };
 
@@ -147,6 +155,8 @@ export function seoFor(pathname, page = {}) {
     robots: page.noindex || !open ? ROBOTS.none : ROBOTS.index,
     url: absoluteUrl(path),
     category: LANDINGS[path] ? app.category : null,
+    icon: app.icon || ICON,
+    touchIcon: app.touchIcon || TOUCH_ICON,
   };
 }
 
@@ -211,5 +221,7 @@ const BLOCK = /<!--seo-->[\s\S]*?<!--\/seo-->/;
 
 /** Cambia el bloque de SEO del index.html por el de esta página. */
 export function injectSeo(html, seo) {
-  return html.replace(BLOCK, () => `<!--seo-->\n    ${renderSeo(seo)}\n    <!--/seo-->`);
+  return html.replace(BLOCK, () => `<!--seo-->\n    ${renderSeo(seo)}\n    <!--/seo-->`)
+    .replace(`href="${ICON}"`, `href="${seo.icon || ICON}"`)
+    .replace(`href="${TOUCH_ICON}"`, `href="${seo.touchIcon || TOUCH_ICON}"`);
 }

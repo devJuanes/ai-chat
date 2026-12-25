@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { BellRing, Check, CircleX, Gift, KeyRound, MessageCircle, Package, PackageSearch, ReceiptText, Store, Truck, Users, Wallet } from 'lucide-react';
+import { BellRing, Check, CircleX, Gift, KeyRound, LifeBuoy, MessageCircle, Package, PackageSearch, ReceiptText, Store, Truck, Users, Wallet } from 'lucide-react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
@@ -33,6 +33,7 @@ const CARDS = {
   mensaje: ['#13b9cc', '#58d5e2', 'Tienes un<br>mensaje', MessageCircle, ['chat', 'phone']],
   equipo: ['#7b45f5', '#976bff', 'Únete al<br>equipo', Users, ['team', 'box'], '#fff'],
   compras: ['#35d07a', '#6fe3a2', 'Tus compras', PackageSearch, ['bag', 'shoe']],
+  soporte: ['#7b45f5', '#976bff', 'Estamos<br>para ayudarte', LifeBuoy, ['chat', 'phone'], '#fff'],
   retiro: ['#13b9cc', '#58d5e2', 'Tu dinero', Wallet, ['phone', 'bag']],
 };
 const PAPER = ['#ffffff', '#ffb400', '#ff6a13', '#35d07a', '#2470f5', '#ff5c94', '#7b45f5'];
@@ -43,13 +44,13 @@ const page = ([bg, soft, title, Icon, art, ink = DARK]) => `<!doctype html><meta
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@800&display=block" rel="stylesheet">
 <style>*{box-sizing:border-box;margin:0}body{width:1120px;height:440px;overflow:hidden;position:relative;background:${bg};font:800 40px Urbanist;color:${ink}}
 i{position:absolute}.blob{position:absolute;right:-60px;top:-90px;width:620px;height:620px;border-radius:50%;background:${soft}}
-.brand{position:absolute;left:60px;top:46px;font-size:32px;letter-spacing:-.03em}.brand span{display:flex;align-items:center;gap:14px}.brand svg{width:54px;height:54px}
+.brand{position:absolute;left:60px;top:46px;font-size:32px;letter-spacing:-.03em}.brand>span{display:flex;align-items:center;gap:16px}.brand>span>span{display:grid;place-items:center;width:64px;height:64px;border-radius:19px;background:#fff}.brand>span>span svg{width:47px}.brand>span>svg{width:190px;height:34px}
 h1{position:absolute;left:60px;bottom:62px;font-size:92px;line-height:.98;letter-spacing:-.045em}
 .card{position:absolute;display:grid;place-items:center;background:#fff;border-radius:54px;box-shadow:0 30px 60px rgb(20 20 26/.22)}
 .main{right:214px;top:92px;width:250px;height:250px;transform:rotate(-7deg);color:${bg === '#ffb400' ? '#c77800' : bg}}
 .a{right:62px;top:52px;width:168px;height:168px;border-radius:42px;transform:rotate(10deg)}.b{right:86px;bottom:44px;width:186px;height:186px;border-radius:46px;transform:rotate(-4deg)}
 .card svg{width:72%;height:72%}.main svg{width:56%;height:56%}</style>
-<div class="blob"></div>${Icon === CircleX ? '' : confetti(bg)}<div class="brand">${html(Brand, {})}</div><h1>${title}</h1>
+<div class="blob"></div>${Icon === CircleX ? '' : confetti(bg)}<div class="brand">${html(Brand, { tile: true })}</div><h1>${title}</h1>
 <div class="card a">${html(Garment, { kind: art[0] })}</div><div class="card main">${html(Icon, { strokeWidth: 2.3 })}</div><div class="card b">${html(Garment, { kind: art[1] })}</div>`;
 
 const out = new URL('server/matienda/mail/', root);
