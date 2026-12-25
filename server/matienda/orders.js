@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import { SignatureVerificationError } from 'landapay';
 import { newId } from '../db.js';
 import { ratingsOf } from './reviews.js';
-import { CODE_CHARS, MAX_UNITS, ORDER_STATUS, PAYMENT_STATUS, PAY_METHODS, canMove, cleanCode, cleanWhatsapp, emailOk, freeShipping, shippingFor, toCents } from '../../src/core/matienda.js';
-import { assign, fail, insert, insertAll, join, one, query, sql } from './sql.js';
+import { CODE_CHARS, MAX_UNITS, ONLINE_METHODS, ORDER_STATUS, PAYMENT_STATUS, PAY_METHODS, canMove, cleanCode, cleanWhatsapp, emailOk, freeShipping, payPath, shippingFor, toCents } from '../../src/core/matienda.js';
+import { assign, fail, insert, insertAll, isDuplicate, join, one, query, sql } from './sql.js';
 import { moveOrderStock, variantName } from './products.js';
 import { closeLinks, linkOf, onlineReady, payUrl, readEvent, readPayment, recordPayment } from './landa.js';
 import { notify, payMethods } from './stores.js';
@@ -115,12 +115,17 @@ export async function placeOrder(store, body) {
   const total = subtotal - discount + shipping;
   if (kind === 'pedido' && body.total !== undefined && Number(body.total) !== total) throw fail('Un precio cambió mientras comprabas. Revisa el total y confirma otra vez.', 409, 'price');
 
-  const { last_order: number } = await one(sql`UPDATE matienda_stores SET last_order = last_order + 1 WHERE id = ${store.id} RETURNING last_order`);
   const order = {
-    id: newId(), store_id: store.id, number, code: newCode(), token: newToken(), kind, ...customer,
+    id: newId(), store_id: store.id, code: newCode(), token: newToken(), kind, ...customer,
     payment_method: method?.id || (kind === 'pedido' ? 'acordar' : ''), currency: store.currency, subtotal, discount, coupon: coupon?.code || '', shipping, total,
     status: 'nuevo', payment_status: 'pendiente', stock_taken: kind === 'pedido',
   };
+  // En línea primero se paga: el pedido nace cuando la pasarela aprueba el pago.
+  if (method?.id === 'landapay' && total > 0) return openCheckout(store, order, items);
+  // Un cupón cubrió todo: no hay nada que cobrar.
+  if (method?.id === 'landapay') Object.assign(order, { status: 'confirmado', payment_status: 'pagado' });
+  order.number = await nextNumber(store.id);
+  const { number } = order;
   if (coupon) await takeCoupon(coupon);
   try {
     if (kind === 'pedido') await moveOrderStock(store, order, items, -1);
@@ -138,13 +143,112 @@ export async function placeOrder(store, body) {
     throw err;
   }
   tellOrder(order);
-  const units = items.reduce((sum, item) => sum + item.quantity, 0);
-  await notify(store.id, 'pedidos', kind, kind === 'pedido' ? `Pedido #${number}` : `Cotización #${number}`, `${order.customer_name} · ${units} ${units === 1 ? 'unidad' : 'unidades'}`, `/matienda/pedidos/${order.id}`);
+  await notify(store.id, 'pedidos', kind, kind === 'pedido' ? `Pedido #${number}` : `Cotización #${number}`, `${order.customer_name} · ${unitsOf(items)}`, `/matienda/pedidos/${order.id}`);
   post(store.email, orderStoreMail({ store, order, items }));
   post(order.customer_email, orderClientMail({ store, order, items, payInfo: method?.text }));
   if (kind === 'pedido') warnLow(store, items).catch((err) => console.warn('[matienda] aviso de existencias', err.message));
-  return { token: order.token, number, pay: method?.id === 'landapay' };
+  return { token: order.token, number };
 }
+const nextNumber = async (storeId) => (await one(sql`UPDATE matienda_stores SET last_order = last_order + 1 WHERE id = ${storeId} RETURNING last_order`)).last_order;
+const unitsOf = (items) => { const units = items.reduce((sum, item) => sum + item.quantity, 0); return `${units} ${units === 1 ? 'unidad' : 'unidades'}`; };
+
+/* ---------- Pago en línea: primero se paga, después existe el pedido ---------- */
+
+const HOLD = 24 * 60 * 60 * 1000;
+/** Antes de cobrar se mira que haya unidades. Se descuentan cuando el pago se aprueba. */
+async function checkStock(store, items) {
+  const ids = join(items.map((item) => item.product_id));
+  const [products, variants] = await Promise.all([query(sql`SELECT id, stock FROM matienda_products WHERE store_id = ${store.id} AND track_stock AND id IN (${ids})`), query(sql`SELECT id, stock FROM matienda_variants WHERE store_id = ${store.id} AND product_id IN (${ids})`)]);
+  for (const item of items) {
+    const product = products.find((row) => row.id === item.product_id);
+    const left = product && (item.variant_id ? variants.find((row) => row.id === item.variant_id) : product)?.stock;
+    if (product && Number(left) < item.quantity) throw fail(`No quedan suficientes unidades de ${item.name}${item.variant ? ` (${item.variant})` : ''}.`, 409, 'stock');
+  }
+}
+async function openCheckout(store, order, items) {
+  await checkStock(store, items);
+  const url = await payUrl(store, order, { back: payPath(store.slug, order.token), until: new Date(Date.now() + HOLD) });
+  await query(insert('matienda_checkouts', { id: order.id, store_id: store.id, token: order.token, data: JSON.stringify({ order, items }) }));
+  // Los datos de quien no terminó de pagar no se guardan para siempre.
+  query(sql`DELETE FROM matienda_checkouts WHERE created_at < NOW() - INTERVAL '15 days'`).catch(() => {});
+  return { token: order.token, url };
+}
+
+async function checkoutBy(token) {
+  const row = TOKEN.test(String(token)) && await one(sql`SELECT * FROM matienda_checkouts WHERE token = ${token}`);
+  if (!row) throw fail('No encontramos esa compra. Vuelve a hacer tu pedido.', 404);
+  return row;
+}
+/** Cómo va el pago: abierto, proceso, rechazado o pagado. Con "pagado" ya existe el pedido, con el mismo token. */
+export async function checkoutState(token) {
+  const row = await checkoutBy(token);
+  if (await one(sql`SELECT 1 AS yes FROM matienda_orders WHERE id = ${row.id}`)) return { state: 'pagado' };
+  return { state: row.status, reason: row.reason, total: readJson(row.data, {}).order?.total || 0, late: Date.now() - new Date(row.created_at).getTime() > HOLD };
+}
+/** Al volver de la pasarela. Se le pregunta a ella; lo que diga la dirección no se cree. */
+export async function verifyCheckout(token, paymentId) {
+  const row = await checkoutBy(token);
+  if (!/^pay_[\w-]{4,80}$/.test(String(paymentId))) throw fail('No reconocemos ese pago.');
+  const payment = await readPayment(paymentId).catch(() => null);
+  if (!payment) return { ...await checkoutState(token), state: 'proceso' };
+  const link = payment.paymentLink && await linkOf(payment.paymentLink);
+  if (link?.order_id !== row.id) throw fail('Ese pago no es de esta compra.');
+  await settle(payment);
+  const now = await checkoutState(token);
+  return payment.status === 'pending' && now.state !== 'pagado' ? { ...now, state: 'proceso' } : now;
+}
+/** Intentar otra vez con los mismos datos. */
+export async function payCheckout(token) {
+  const row = await checkoutBy(token);
+  const now = await checkoutState(token);
+  if (now.state === 'pagado') throw fail('Esta compra ya está pagada.', 409, 'paid');
+  if (now.late) throw fail('Este pago venció. Revisa tu pedido y vuelve a intentarlo.', 409, 'late');
+  const { order, items } = JSON.parse(row.data);
+  const store = await one(sql`SELECT * FROM matienda_stores WHERE id = ${row.store_id}`);
+  if (!store.published || !openMethods(store).some((item) => item.id === 'landapay')) throw fail('La tienda no está recibiendo pagos en línea.', 409);
+  await checkStock(store, items);
+  const url = await payUrl(store, order, { back: payPath(store.slug, order.token), until: new Date(new Date(row.created_at).getTime() + HOLD) });
+  await query(sql`UPDATE matienda_checkouts SET status = 'abierto', reason = '' WHERE id = ${row.id}`);
+  return { url };
+}
+
+/** El pago de una compra en espera fue aprobado: aquí nace su pedido. Si dos avisos llegan a la vez, solo uno lo crea. */
+async function createPaid(row, payment) {
+  const { order: draft, items } = JSON.parse(row.data);
+  const store = await one(sql`SELECT * FROM matienda_stores WHERE id = ${row.store_id}`);
+  const exact = payment.amountCop === draft.total;
+  const order = {
+    ...draft, number: await nextNumber(store.id), stock_taken: false, payment_ref: line(payment.id, 80), paid_with: line(payment.paymentMethod?.type, 40),
+    ...(exact ? { status: 'confirmado', payment_status: 'pagado' } : null),
+  };
+  try {
+    // En una sola orden: o queda el pedido con todos sus productos, o no queda nada.
+    await query(sql`WITH new_order AS (${insert('matienda_orders', order)}) ${insertAll('matienda_order_items', items.map((item) => ({ id: newId(), order_id: order.id, ...item })))}`);
+  } catch (err) {
+    if (isDuplicate(err)) return null;
+    throw err;
+  }
+  if (order.coupon) await query(sql`UPDATE matienda_coupons SET uses = uses + 1 WHERE store_id = ${store.id} AND code = ${order.coupon}`);
+  let short = '';
+  try {
+    await moveOrderStock(store, order, items, -1);
+    await query(sql`UPDATE matienda_orders SET stock_taken = TRUE WHERE id = ${order.id}`);
+  } catch (err) {
+    // Ya pagó: el pedido entra igual y la tienda decide si repone o devuelve el dinero.
+    if (!err.status) console.warn('[matienda] existencias de un pedido pagado', err.message);
+    short = err.status ? err.message : 'Revisa las existencias.';
+    await query(sql`UPDATE matienda_orders SET status = 'nuevo' WHERE id = ${order.id}`);
+    order.status = 'nuevo';
+  }
+  await say(order, 'sistema', '', exact ? PAID_NOTE : 'Recibimos tu pago. La tienda lo está revisando.');
+  await notify(store.id, 'pedidos', 'pedido', `Pedido #${order.number} pagado`, short ? `${order.customer_name} ya pagó. ${short}` : `${order.customer_name} · ${unitsOf(items)}`, `/matienda/pedidos/${order.id}`);
+  if (!exact) await notify(store.id, 'pedidos', 'pago', `Revisa el pago del pedido #${order.number}`, `${order.customer_name} pagó un valor distinto al total`, `/matienda/pedidos/${order.id}`);
+  post(store.email, orderStoreMail({ store, order, items }));
+  post(order.customer_email, orderClientMail({ store, order, items }));
+  warnLow(store, items).catch((err) => console.warn('[matienda] aviso de existencias', err.message));
+  return order;
+}
+const PAID_NOTE = 'Recibimos tu pago y tu pedido quedó confirmado.';
 
 /** Avisa a bodega cuando una venta deja un producto por debajo de su mínimo. Un aviso por producto cada doce horas. */
 async function warnLow(store, items) {
@@ -207,7 +311,7 @@ const hidesPrices = (order, store, ref) => order.kind === 'cotizacion' && !store
  * Una forma que se desactivó sigue saliendo mientras haya pedidos con ella, marcada con `off`.
  */
 async function orderFilters(store) {
-  const used = await query(sql`SELECT DISTINCT kind, payment_status, payment_method FROM matienda_orders WHERE store_id = ${store.id}`);
+  const used = await query(sql`SELECT DISTINCT kind, payment_status, payment_method, paid_with FROM matienda_orders WHERE store_id = ${store.id}`);
   const paid = used.filter((row) => row.kind === 'pedido');
   const open = new Set(openMethods(store).map((item) => item.id));
   if (!open.size) open.add('acordar'); // Sin ninguna activa, los pedidos entran así.
@@ -216,6 +320,7 @@ async function orderFilters(store) {
     kinds: ['pedido', 'cotizacion'].filter((kind) => used.some((row) => row.kind === kind)),
     pays: Object.keys(PAYMENT_STATUS).filter((id) => paid.some((row) => row.payment_status === id)),
     methods: Object.keys(PAY_METHODS).filter((id) => open.has(id) || seen.has(id)).map((id) => ({ id, off: !open.has(id) })),
+    paid: Object.keys(ONLINE_METHODS).filter((id) => used.some((row) => row.paid_with === id)),
   };
 }
 
@@ -225,6 +330,7 @@ export async function listOrders({ store }, params) {
   if (params.kind === 'pedido' || params.kind === 'cotizacion') where.push(sql`kind = ${params.kind}`);
   if (Object.hasOwn(PAYMENT_STATUS, String(params.pay))) where.push(sql`kind = 'pedido' AND payment_status = ${params.pay}`);
   if (Object.hasOwn(PAY_METHODS, String(params.method))) where.push(sql`kind = 'pedido' AND payment_method = ${params.method}`);
+  if (Object.hasOwn(ONLINE_METHODS, String(params.with))) where.push(sql`paid_with = ${params.with}`);
   // El día empieza donde está quien mira: la fecha llega ya calculada.
   const since = new Date(String(params.since || ''));
   if (!Number.isNaN(since.getTime())) where.push(sql`created_at >= ${since.toISOString()}::timestamptz`);
@@ -417,18 +523,32 @@ async function settle(payment) {
   const link = payment?.paymentLink && await linkOf(payment.paymentLink);
   if (!link) return null;
   const { store_id: storeId, order_id: id } = link;
-  const row = await one(sql`SELECT * FROM matienda_orders WHERE id = ${id}`);
+  let row = await one(sql`SELECT * FROM matienda_orders WHERE id = ${id}`);
+  const draft = row ? null : await one(sql`SELECT * FROM matienda_checkouts WHERE id = ${id}`);
   const seen = `/matienda/pedidos/${id}`;
   if (payment.status === 'approved') {
-    const fresh = await recordPayment(link, row, payment, 'aprobado');
+    const { fresh, good } = await recordPayment(link, row || (draft && { number: 0, customer_name: readJson(draft.data, {}).order?.customer_name }), payment, 'aprobado');
     if (fresh) tell(storeId, 'billetera');
-    if (!row) return id;
+    if (draft) {
+      // Un pago que ya se devolvió no crea pedidos.
+      const order = good ? await createPaid(draft, payment) : null;
+      if (order) {
+        await query(sql`UPDATE matienda_payments SET order_number = ${order.number} WHERE order_id = ${id}`);
+        closeLinks(id).catch(() => {});
+        tellOrder(order);
+        tell(storeId, 'billetera');
+        return id;
+      }
+      row = good && await one(sql`SELECT * FROM matienda_orders WHERE id = ${id}`);
+    }
+    if (!row || row.payment_ref === payment.id) return id;
     const exact = payment.amountCop === Number(row.total);
     // Si llega tarde y ese pago ya se había devuelto, el pedido no vuelve a quedar pagado.
-    const first = exact && await one(sql`UPDATE matienda_orders SET payment_status = 'pagado', payment_ref = ${line(payment.id, 80)}, updated_at = NOW() WHERE id = ${id} AND payment_status IN ('pendiente', 'rechazado')
+    const first = exact && await one(sql`UPDATE matienda_orders SET payment_status = 'pagado', payment_ref = ${line(payment.id, 80)}, paid_with = ${line(payment.paymentMethod?.type, 40)},
+      status = CASE WHEN kind = 'pedido' AND status = 'nuevo' THEN 'confirmado' ELSE status END, updated_at = NOW() WHERE id = ${id} AND payment_status IN ('pendiente', 'rechazado')
       AND EXISTS (SELECT 1 FROM matienda_payments WHERE id = ${payment.id} AND status = 'aprobado') RETURNING id`);
     if (first) {
-      await say(row, 'sistema', '', 'Recibimos tu pago.');
+      await say(row, 'sistema', '', row.kind === 'pedido' && row.status === 'nuevo' ? PAID_NOTE : 'Recibimos tu pago.');
       await notify(storeId, 'pedidos', 'pago', `Pago del pedido #${row.number}`, row.status === 'cancelado' ? `${row.customer_name} pagó, pero el pedido está cancelado` : `${row.customer_name} pagó en línea`, seen);
     } else if (fresh) {
       await notify(storeId, 'pedidos', 'pago', `Revisa el pago del pedido #${row.number}`, exact ? `${row.customer_name} pagó otra vez` : `${row.customer_name} pagó un valor distinto al total`, seen);
@@ -442,6 +562,8 @@ async function settle(payment) {
       await say(row, 'sistema', '', 'Tu pago fue devuelto.');
       await notify(storeId, 'pedidos', 'pago', `Pago devuelto del pedido #${row.number}`, `Se le devolvió el dinero a ${row.customer_name}`, seen);
     }
+  } else if (['declined', 'error'].includes(payment.status) && draft) {
+    await query(sql`UPDATE matienda_checkouts SET status = 'rechazado', reason = ${line(payment.failure?.message, 160)} WHERE id = ${id}`);
   } else if (['declined', 'error'].includes(payment.status) && row) {
     await query(sql`UPDATE matienda_orders SET payment_status = 'rechazado', updated_at = NOW() WHERE id = ${id} AND payment_status = 'pendiente'`);
     tellOrder(row);

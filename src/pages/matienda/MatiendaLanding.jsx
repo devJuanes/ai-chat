@@ -24,7 +24,7 @@ const FAQ = [
   { q: '¿Cuánto cuesta?', a: 'Crear tu tienda, subir productos y recibir pedidos es gratis. Si cobras en línea, la pasarela Landa Pay descuenta su comisión de cada pago.' },
   { q: '¿Tengo que vender en línea?', a: 'No. Puedes dejar solo el catálogo para que te escriban, recibir cotizaciones o vender con carrito y pagos. Lo cambias cuando quieras.' },
   { q: '¿Cómo me llegan los pedidos?', a: 'Te suena un aviso en el panel y te llega un correo. Tu cliente también recibe el resumen y un enlace para ver cómo va y escribirte.' },
-  { q: '¿El dinero pasa por MaTienda?', a: 'Solo el de los pagos en línea: queda en tu Billetera y lo retiras cuando quieras. Lo que te paguen por tu Nequi, Daviplata, transferencia o contra entrega te llega directo.' },
+  { q: '¿El dinero pasa por MaTienda?', a: 'Solo el de los pagos en línea: queda en tu Billetera y lo retiras cuando quieras. Lo que te paguen contra entrega o acuerdes con el cliente te llega directo.' },
   { q: '¿Mis clientes necesitan una cuenta?', a: 'No. Abren tu enlace o escanean tu QR, eligen y piden con su nombre, WhatsApp y correo.' },
 ];
 
@@ -79,7 +79,7 @@ function Hero({ start, inside }) {
 const WAYS = {
   catalogo: { tab: 'Solo catálogo', title: 'Que miren y te escriban', text: 'Cada producto tiene un botón que abre WhatsApp con el nombre del producto ya escrito.', button: 'Preguntar por WhatsApp', price: 'Consultar precio' },
   cotizacion: { tab: 'Cotizaciones', title: 'Que armen su lista', text: 'Te piden varios productos a la vez. Tú ajustas el precio y el envío, y les llega el total para aceptar.', button: 'Agregar a mi cotización', price: money(11900000) },
-  venta: { tab: 'Venta en línea', title: 'Que compren ahí mismo', text: 'Carrito, envío y pago por Nequi, Daviplata, transferencia, contra entrega o en línea con tarjeta y PSE.', button: 'Agregar al carrito', price: money(11900000) },
+  venta: { tab: 'Venta en línea', title: 'Que compren ahí mismo', text: 'Carrito, envío y pago en línea con tarjeta, PSE, Nequi o Bancolombia, o contra entrega.', button: 'Agregar al carrito', price: money(11900000) },
 };
 function Ways() {
   const [way, setWay] = useState('venta');

@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, TicketPercent, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, CreditCard, TicketPercent, X } from 'lucide-react';
 import SeoHead from '../../../components/seo/SeoHead';
 import { PAY_METHODS, couponCode, couponValue, freeShipping, money, orderPath, shippingFor, storePath } from '../../../core/matienda';
 import { splitPhone } from '../../../core/countries';
 import { shopApi } from '../api';
 import PhoneField from '../PhoneField';
-import { Button, Empty, Field, IconButton, Notice, Photo } from '../ui';
-import { keepOrder, useShop, variantName } from './shop';
+import { Button, Empty, Field, IconButton, Modal, Notice, Photo } from '../ui';
+import { Presence } from '../stage';
+import { dropForm, keepForm, keepOrder, readForm, useShop, variantName } from './shop';
 
 function Choice({ legend, name, value, onChange, options }) {
   return (
@@ -38,25 +39,62 @@ function Coupon({ store, items, form, value, onChange }) {
   );
 }
 
+/** El pago no pasó. No hay pedido ni cobro: se intenta otra vez o se cambia la forma de pago. */
+function PayFailed({ pay, home, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const rejected = pay.state === 'rechazado';
+  async function again() {
+    setBusy(true);
+    setError('');
+    try { window.location.assign((await shopApi(`/checkouts/${pay.token}/pay`, { method: 'POST' })).url); } catch (err) {
+      setBusy(false);
+      if (err.code === 'paid') window.location.assign(`${home}/pago/${pay.token}`);
+      else setError(err.message);
+    }
+  }
+  return (
+    <Modal title={rejected ? 'Pago rechazado' : 'No terminaste el pago'} onClose={onClose} footer={<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button onClick={onClose}>Revisar mi pedido</Button><Button variant="shop" icon={CreditCard} busy={busy} onClick={again}>Intentar otra vez</Button></div>}>
+      <p className="m-0 text-[17px] leading-snug">{rejected ? 'Tu pago no fue aprobado, así que el pedido no se hizo.' : 'El pedido se hace cuando el pago queda aprobado.'}</p>
+      {rejected && pay.reason ? <p className="m-0 mt-3 rounded-[14px] bg-ti-soft p-3.5 text-[16px] leading-snug"><span className="block text-[14px] text-ti-dim">Motivo</span>{pay.reason}</p> : null}
+      <p className="m-0 mt-3 text-[15px] leading-snug text-ti-dim">Guardamos tus productos y tus datos. Puedes intentar de nuevo o pagar con otro medio.</p>
+      <div aria-live="polite">{error ? <div className="mt-3"><Notice>{error}</Notice></div> : null}</div>
+    </Modal>
+  );
+}
+
 export default function ShopCheckout() {
   const { store, lines, subtotal, clear, reload } = useShop();
   const navigate = useNavigate();
   const quote = store.mode === 'cotizacion';
-  const [form, setForm] = useState({ name: '', email: '', phone: '', city: '', address: '', notes: '', website: '' });
-  const [delivery, setDelivery] = useState(store.delivery_on ? 'envio' : 'recoger');
-  const [method, setMethod] = useState(store.methods[0]?.id || '');
+  // Si vuelve de pagar, encuentra todo como lo dejó.
+  const [old] = useState(() => readForm(store.slug));
+  const { state: from } = useLocation();
+  const [failed, setFailed] = useState(from?.pay || null);
+  const [form, setForm] = useState({ name: '', email: '', phone: '', city: '', address: '', notes: '', ...old.form, website: '' });
+  const [delivery, setDelivery] = useState((old.delivery === 'recoger' ? store.pickup_on : store.delivery_on) ? old.delivery || 'envio' : store.delivery_on ? 'envio' : 'recoger');
+  const [method, setMethod] = useState(store.methods.some((item) => item.id === old.method) ? old.method : store.methods[0]?.id || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (key) => (event) => setForm((old) => ({ ...old, [key]: event.target.value }));
   const shipping = subtotal === null ? 0 : shippingFor(store, subtotal, delivery);
-  const [coupon, setCoupon] = useState(null);
+  const [coupon, setCoupon] = useState(old.coupon || null);
   const off = subtotal === null || quote ? 0 : couponValue(coupon, subtotal, shipping);
   const total = subtotal === null ? null : subtotal - off + shipping;
   const items = lines.map((line) => ({ product_id: line.product.id, variant_id: line.variant?.id, quantity: line.quantity }));
   const home = storePath(store.slug);
-  const action = quote ? 'Pedir cotización' : method === 'landapay' ? 'Ir a pagar' : 'Hacer pedido';
+  const online = !quote && method === 'landapay' && total !== 0;
+  const action = quote ? 'Pedir cotización' : online ? 'Ir a pagar' : 'Hacer pedido';
+  // Con el botón de atrás el navegador muestra la página tal como estaba: el botón no puede quedar cargando.
+  useEffect(() => {
+    const wake = (event) => { if (event.persisted) setBusy(false); };
+    window.addEventListener('pageshow', wake);
+    return () => window.removeEventListener('pageshow', wake);
+  }, []);
+  const closeFailed = () => { setFailed(null); navigate('.', { replace: true, state: null }); };
+  const notice = <Presence>{failed ? <PayFailed pay={failed} home={home} onClose={closeFailed} /> : null}</Presence>;
 
-  if (!busy && !lines.length) return <main className="py-10"><SeoHead path={`${home}/pedir`} site={store.name} title="Tu pedido" noindex /><Empty art="bag" title="Tu lista está vacía" text="Agrega productos para hacer tu pedido."><Button to={home} variant="dark">Ver el catálogo</Button></Empty></main>;
+  if (!busy && !lines.length) return <main className="py-10"><SeoHead path={`${home}/pedir`} site={store.name} title="Tu pedido" noindex />{notice}<Empty art="bag" title="Tu lista está vacía" text="Agrega productos para hacer tu pedido."><Button to={home} variant="dark">Ver el catálogo</Button></Empty></main>;
 
   async function send(event) {
     event.preventDefault();
@@ -65,12 +103,16 @@ export default function ShopCheckout() {
     setError('');
     try {
       const order = await shopApi(`/stores/${store.slug}/orders`, { method: 'POST', body: { ...form, delivery, payment_method: method, total: quote ? undefined : total, coupon: coupon?.code, items } });
+      // En línea todavía no hay pedido: el carrito se queda hasta que el pago se apruebe.
+      if (order.url) {
+        keepForm(store.slug, { form, delivery, method, coupon });
+        window.location.assign(order.url);
+        return;
+      }
       keepOrder(store.slug, order.token);
-      // El pedido ya existe: si la página de pago no abre, se paga desde la página del pedido.
-      const pay = order.pay ? await shopApi(`/orders/${order.token}/pay`, { method: 'POST' }).catch(() => null) : null;
+      dropForm(store.slug);
       clear();
-      if (pay?.url) window.location.assign(pay.url);
-      else navigate(orderPath(store.slug, order.token), { replace: true });
+      navigate(orderPath(store.slug, order.token), { replace: true });
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -82,6 +124,7 @@ export default function ShopCheckout() {
   return (
     <main className="mx-auto max-w-[1240px] px-4 pt-3 md:px-6 md:pb-16">
       <SeoHead path={`${home}/pedir`} site={store.name} title={quote ? 'Pedir cotización' : 'Hacer pedido'} noindex />
+      {notice}
       <Button to={home} variant="ghost" size="sm" icon={ArrowLeft} className="-ml-3">Seguir mirando</Button>
       <h1 className="m-0 mb-5 mt-1 text-[32px] font-bold leading-tight tracking-[-0.03em]">{quote ? 'Pide tu cotización' : 'Haz tu pedido'}</h1>
       <form onSubmit={send} className="grid items-start gap-8 md:grid-cols-[1.3fr_1fr] lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
@@ -108,6 +151,7 @@ export default function ShopCheckout() {
           </dl>
           {error ? <div className="mt-3 max-md:hidden"><Notice>{error}</Notice></div> : null}
           <Button type="submit" variant="shop" size="lg" busy={busy} className="mt-4 w-full max-md:!hidden">{action}</Button>
+          {online ? <p className="m-0 mt-3 text-[15px] leading-snug">Tu pedido queda confirmado cuando el pago sea aprobado.</p> : null}
           <p className="m-0 mt-3 text-[14px] leading-snug text-ti-dim">{store.name} recibe estos datos para atender tu {quote ? 'cotización' : 'pedido'}.</p>
         </section>
         <div className="sticky bottom-0 z-20 -mx-4 border-t border-ti-line bg-white/92 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden">

@@ -118,7 +118,7 @@ export default function Wallet() {
   if (!data) return error ? <Notice>{error}</Notice> : <Skeleton kind="page" />;
   const { account, sums, waiting, owner } = data;
   const page = data.page;
-  const stats = [['Vendiste en línea', sums.gross, `${sums.sales} ${sums.sales === 1 ? 'pago' : 'pagos'}`], ['Comisión', sums.fee, 'La cobra Landa Pay'], ['Entró a tu billetera', sums.net, 'Después de la comisión'], ['Te pagaron directo', data.direct, 'Nequi, efectivo y más']];
+  const stats = [['Vendiste en línea', sums.gross, `${sums.sales} ${sums.sales === 1 ? 'pago' : 'pagos'}`], ['Comisión', sums.fee, 'La cobra la pasarela'], ['Entró a tu billetera', sums.net, 'Después de la comisión'], ['Te pagaron directo', data.direct, 'Contra entrega o acordado']];
   const blocked = !data.available || waiting;
 
   return (
@@ -131,7 +131,7 @@ export default function Wallet() {
           <section aria-label="Saldo" className="ti-rise flex flex-col justify-between gap-5 rounded-[26px] bg-[linear-gradient(135deg,#ff7a1f,#e8306f)] p-5 text-white sm:p-6 lg:col-span-2">
             <div><p className="m-0 text-[16px] font-semibold">Disponible para retirar</p><p className="m-0 mt-1 text-[clamp(34px,9vw,52px)] font-bold leading-none tracking-[-0.035em] tabular-nums">{cash(data.available)}</p>
               {data.balance < 0 ? <p className="m-0 mt-2 text-[15px] leading-snug">Se devolvió un pago que ya habías retirado. Tus próximas ventas cubren {cash(-data.balance)}.</p> : null}
-              {data.coming ? <p className="m-0 mt-2 text-[15px] leading-snug">{cash(data.coming)} más por entrar, apenas Landa Pay confirme su comisión.</p> : null}</div>
+              {data.coming ? <p className="m-0 mt-2 text-[15px] leading-snug">{cash(data.coming)} más por entrar, apenas la pasarela confirme su comisión.</p> : null}</div>
             {owner ? <button type="button" disabled={Boolean(blocked)} onClick={() => setOpen(account.label ? 'retiro' : 'cuenta')} className="ti-press inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-[15px] bg-white px-7 text-[17px] font-bold text-ti-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white sm:self-start"><Banknote size={20} aria-hidden="true" />Retirar</button> : <p className="m-0 text-[15px]">Solo el dueño de la tienda puede retirar.</p>}
           </section>
           <Card className="ti-rise flex flex-col justify-center divide-y divide-ti-line px-4 py-1.5 sm:px-5">
@@ -143,6 +143,10 @@ export default function Wallet() {
         <dl className={`m-0 grid grid-cols-2 gap-3 transition-opacity md:gap-4 lg:grid-cols-4 ${loading ? 'opacity-55' : ''}`}>
           {stats.map(([name, value, text]) => <Card key={name} className="min-w-0 p-3.5 sm:p-4"><dt className="text-[14px] font-semibold leading-snug">{name}</dt><dd className="m-0 mt-1 whitespace-nowrap text-[clamp(17px,5vw,24px)] font-bold leading-tight tracking-[-0.02em] tabular-nums">{cash(value)}</dd><dd className="m-0 text-[13px] leading-snug text-ti-dim">{text}</dd></Card>)}
         </dl>
+        {data.methods.length ? <Card className={`p-4 transition-opacity sm:p-5 ${loading ? 'opacity-55' : ''}`}>
+          <h2 className="m-0 text-[17px] font-semibold">Con qué te pagan</h2>
+          <ul className="m-0 mt-2 grid list-none gap-x-8 gap-y-3 p-0 md:grid-cols-2">{data.methods.map((row) => <li key={row.method}><span className="flex items-baseline justify-between gap-3 text-[15px]"><span className="min-w-0 truncate"><b>{ONLINE_METHODS[row.method] || 'Otro medio'}</b> <span className="text-ti-dim">{row.n} {row.n === 1 ? 'pago' : 'pagos'}</span></span><span className="whitespace-nowrap font-semibold tabular-nums">{cash(row.total)}</span></span><span aria-hidden="true" className="mt-1.5 block h-2 overflow-hidden rounded-full bg-ti-soft"><span style={{ width: `${Math.max(2, (row.total / sums.gross) * 100)}%` }} className="block h-full rounded-full bg-ti-accent" /></span></li>)}</ul>
+        </Card> : null}
         <Card className="overflow-hidden">
           <div className="border-b border-ti-line px-2"><Tabs label="Movimientos" value={get('type')} onChange={(value) => set('type', value)} items={[['', 'Todo'], ['ventas', 'Ventas'], ['retiros', 'Retiros']]} /></div>
           {data.items.length ? <ul className={`m-0 list-none p-0 transition-opacity ${loading ? 'opacity-55' : ''}`}>{data.items.map((row) => <Movement key={row.id} row={row} />)}</ul>

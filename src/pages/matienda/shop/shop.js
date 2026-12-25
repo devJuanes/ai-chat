@@ -17,6 +17,17 @@ export function readLocal(key, fallback) {
 export function writeLocal(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* navegación privada: el carrito dura lo que dure la página */ }
 }
+const formKey = (slug) => `matienda_datos_${slug}`;
+/** Lo escrito al comprar, mientras el cliente va a pagar y vuelve. Vive solo en esta pestaña. */
+export function readForm(slug) {
+  try { return JSON.parse(sessionStorage.getItem(formKey(slug))) || {}; } catch { return {}; }
+}
+export function keepForm(slug, value) {
+  try { sessionStorage.setItem(formKey(slug), JSON.stringify(value)); } catch { /* navegación privada: tocaría escribirlo otra vez */ }
+}
+export function dropForm(slug) {
+  try { sessionStorage.removeItem(formKey(slug)); } catch { /* no había nada */ }
+}
 const buysKey = (slug) => `matienda_compras_${slug}`;
 /** Pedidos que se hicieron o se abrieron en este navegador, el más nuevo primero. */
 export function myOrders(slug) {

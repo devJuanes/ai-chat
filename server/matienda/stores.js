@@ -185,7 +185,6 @@ export async function updatePayments(ctx, body) {
     for (const id of Object.keys(PAY_METHODS)) {
       const given = body.pay_methods[id];
       if (given) saved[id] = { on: given.on === true, text: text(given.text, 300) };
-      if (saved[id].on && ['nequi', 'daviplata', 'transferencia'].includes(id) && !saved[id].text) throw fail(`Escribe los datos para pagar por ${PAY_METHODS[id].name}.`);
     }
     next.pay_methods = JSON.stringify(saved);
   }

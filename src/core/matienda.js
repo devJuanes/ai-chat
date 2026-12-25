@@ -47,7 +47,7 @@ export const PRODUCT_STATUS = { activo: 'Publicado', borrador: 'Borrador', archi
 /** Estados de un pedido y a cuáles puede pasar desde cada uno. */
 export const ORDER_STATUS = {
   nuevo: { name: 'Nuevo', tone: 'orange', next: ['confirmado', 'cancelado'], client: 'La tienda ya recibió tu solicitud.' },
-  confirmado: { name: 'Confirmado', tone: 'blue', next: ['preparando', 'enviado', 'entregado', 'cancelado'], client: 'La tienda confirmó tu pedido.' },
+  confirmado: { name: 'Confirmado', tone: 'blue', next: ['preparando', 'enviado', 'entregado', 'cancelado'], client: 'Tu pedido está confirmado.' },
   preparando: { name: 'Preparando', tone: 'blue', next: ['enviado', 'entregado', 'cancelado'], client: 'Están preparando tu pedido.' },
   enviado: { name: 'Enviado', tone: 'violet', next: ['entregado', 'cancelado'], client: 'Tu pedido va en camino.' },
   entregado: { name: 'Entregado', tone: 'green', next: [], client: 'Tu pedido fue entregado.' },
@@ -57,17 +57,17 @@ export const canMove = (from, to) => Boolean(ORDER_STATUS[from]?.next.includes(t
 
 export const PAYMENT_STATUS = { pendiente: 'Pago pendiente', pagado: 'Pagado', rechazado: 'Pago rechazado', devuelto: 'Pago devuelto' };
 
-/** Formas de pago. Las manuales solo muestran las instrucciones de la tienda. */
+/** Formas de pago. En línea se paga antes de crear el pedido; las otras dos se arreglan con la tienda. */
 export const PAY_METHODS = {
   landapay: { name: 'Pago en línea', text: 'Tarjeta, PSE, Nequi y Bancolombia', hint: '' },
-  nequi: { name: 'Nequi', text: 'Transferencia a Nequi', hint: 'Número y nombre. Ej: 300 123 4567, Ana Gómez' },
-  daviplata: { name: 'Daviplata', text: 'Transferencia a Daviplata', hint: 'Número y nombre' },
-  transferencia: { name: 'Transferencia', text: 'Cuenta bancaria', hint: 'Banco, tipo, número y titular de la cuenta' },
   contraentrega: { name: 'Contra entrega', text: 'Pagas al recibir', hint: 'Ej: solo en Cali y con efectivo' },
   acordar: { name: 'Acordar con la tienda', text: 'La tienda te escribe para coordinar', hint: 'Ej: te escribimos en menos de una hora' },
 };
 
-/** Con qué pagó el cliente en Landa Pay. */
+/** Lo que cobra la pasarela por cada pago, según landapay.co: porcentaje, valor fijo en centavos e IVA sobre los dos. */
+export const ONLINE_FEE = { rate: 0.0267, fixed: 75000, tax: 0.19 };
+export const onlineFee = (cents) => Math.round((cents * ONLINE_FEE.rate + ONLINE_FEE.fixed) * (1 + ONLINE_FEE.tax));
+/** Con qué pagó el cliente en la pasarela. */
 export const ONLINE_METHODS = { card: 'Tarjeta', nequi: 'Nequi', bancolombia_transfer: 'Bancolombia', pse: 'PSE' };
 /** A dónde se envían los retiros. bank: además pide el banco. */
 export const PAYOUT_KINDS = {
@@ -221,6 +221,8 @@ export const orderMessage = (hello, order, currency, url) => [
   (order.items || []).length > 6 ? `y ${order.items.length - 6} más` : null,
   order.blind || !order.total ? null : `Total: ${money(order.total, currency)}`, '', url,
 ].filter((line) => line !== null).join('\n');
+/** A dónde vuelve el cliente después de pagar en línea. */
+export const payPath = (slug, token) => `/t/${slug}/pago/${token}`;
 export const orderPath = (slug, token) => `/t/${slug}/pedido/${token}`;
 /** Buscar un pedido sin cuenta: número y correo o celular. */
 export const purchasesPath = (slug) => `/t/${slug}/compras`;

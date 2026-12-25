@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Ban, Check, Mail, MapPin, MessageCircle, MessagesSquare, Package, PackageCheck, Phone, SlidersHorizontal, TicketPercent, Truck, X } from 'lucide-react';
 import { TIENDA_ORDERS } from '../../lib/matiendaPaths';
-import { ORDER_STATUS, PAYMENT_STATUS, PAY_METHODS, money, orderMessage, orderPath, showCode, toCents, whatsappUrl } from '../../core/matienda';
+import { ONLINE_METHODS, ORDER_STATUS, PAYMENT_STATUS, PAY_METHODS, money, orderMessage, orderPath, showCode, toCents, whatsappUrl } from '../../core/matienda';
 import { prettyPhone } from '../../core/countries';
 import Conversation, { ChatDock, ChatHead } from './Conversation';
 import { Presence } from './stage';
@@ -25,15 +25,19 @@ function filtersOf(has, params) {
   const kinds = pick('kind', has.kinds.map((id) => [id, KINDS[id]]));
   const pays = pick('pay', has.pays.map((id) => [id, PAYMENT_STATUS[id]]));
   const methods = pick('method', has.methods.map(({ id, off }) => [id, `${PAY_METHODS[id].name}${off ? ' (desactivada)' : ''}`]));
+  const paid = pick('with', (has.paid || []).map((id) => [id, ONLINE_METHODS[id]]));
   return {
     ...(kinds.length > 1 || params.get('kind') ? { kind: ['Tipo', [['', 'Pedidos y cotizaciones'], ...kinds]] } : null),
     date: ['Fecha', DATES],
     ...(pays.length > 1 || params.get('pay') ? { pay: ['Estado del pago', [['', 'Cualquier pago'], ...pays]] } : null),
     ...(methods.length > 1 || params.get('method') ? { method: ['Forma de pago', [['', 'Todas las formas'], ...methods]] } : null),
+    ...(paid.length ? { with: ['Pagó en línea con', [['', 'Cualquier medio'], ...paid]] } : null),
     sort: ['Ordenar por', SORTS],
   };
 }
-const ALL = { kind: (id) => KINDS[id], pay: (id) => PAYMENT_STATUS[id], method: (id) => PAY_METHODS[id]?.name };
+const ALL = { kind: (id) => KINDS[id], pay: (id) => PAYMENT_STATUS[id], method: (id) => PAY_METHODS[id]?.name, with: (id) => ONLINE_METHODS[id] };
+/** "Pago en línea con Nequi", "Contra entrega". */
+const payName = (order) => [PAY_METHODS[order.payment_method]?.name || (order.paid_with ? 'Pago en línea' : ''), ONLINE_METHODS[order.paid_with]].filter(Boolean).join(' con ');
 const SORTS = [['', 'Más recientes'], ['viejos', 'Más antiguos'], ['valor', 'Mayor valor']];
 /** Desde qué momento cuenta la fecha elegida, con la hora de quien mira. */
 function sinceOf(id) {
@@ -85,7 +89,7 @@ export default function Orders() {
   const active = Object.keys(filters).filter((key) => key !== 'sort' && params.get(key));
   if (params.get('unread')) active.push('unread');
   const labelOf = (key) => (key === 'unread' ? 'Mensajes sin leer' : filters[key][1].find(([id]) => id === params.get(key))?.[1] || '');
-  const clear = () => set({ ...Object.fromEntries(['kind', 'date', 'pay', 'method', 'sort'].map((key) => [key, ''])), unread: '' });
+  const clear = () => set({ ...Object.fromEntries(['kind', 'date', 'pay', 'method', 'with', 'sort'].map((key) => [key, ''])), unread: '' });
   const total = data ? Object.values(data.counts).reduce((sum, n) => sum + n, 0) : undefined;
 
   return (
@@ -121,7 +125,7 @@ export default function Orders() {
                   <span className="max-md:row-span-2"><Avatar name={row.customer_name} /></span>
                   <span className="min-w-0 max-md:row-span-2"><span className="flex items-center gap-2 text-[16px] font-semibold"><span className="truncate"><Hit text={row.customer_name} q={q} /></span>{row.unread ? <span title="Mensajes sin leer" className="shrink-0"><Count n={row.unread} /><span className="sr-only">sin leer</span></span> : null}</span><span className="block truncate text-[14px] text-ti-dim"><span className={row.kind === 'pedido' ? 'max-md:sr-only' : ''}>{kindName(row)} </span>#{row.number}, {row.units} {row.units === 1 ? 'unidad' : 'unidades'}<span className="max-md:hidden">, {when(row.created_at)}</span></span><span className="block truncate text-[14px] text-ti-dim md:hidden">{when(row.created_at)}<span>{row.kind === 'pedido' ? `, ${PAYMENT_STATUS[row.payment_status].toLowerCase()}` : row.city ? `, ${row.city}` : ''}</span></span>{why ? <span className="mt-0.5 block truncate text-[14px] font-medium text-ti-ink"><Hit text={why} q={q} /></span> : null}</span>
                   <span className="justify-self-end max-md:order-last md:justify-self-start"><Tag tone={ORDER_STATUS[row.status].tone}>{ORDER_STATUS[row.status].name}</Tag></span>
-                  <span className="text-[14px] text-ti-dim max-md:hidden">{row.kind === 'pedido' ? <>{PAY_METHODS[row.payment_method]?.name}<br />{PAYMENT_STATUS[row.payment_status]}</> : row.city}</span>
+                  <span className="text-[14px] text-ti-dim max-md:hidden">{row.kind === 'pedido' ? <>{ONLINE_METHODS[row.paid_with] || PAY_METHODS[row.payment_method]?.name}<br />{PAYMENT_STATUS[row.payment_status]}</> : row.city}</span>
                   <b className="text-right text-[17px] tabular-nums">{money(row.total, row.currency)}</b>
                 </Link>
                 <span className="hidden w-[150px] shrink-0 pr-4 lg:block">{next ? <Button icon={NEXT_ICON[next]} aria-label={`${ACTION[next]} el ${kindName(row).toLowerCase()} #${row.number}`} className="w-full !px-2" onClick={() => forward(row, next)}>{SHORT[next]}</Button> : null}</span>
@@ -250,7 +254,7 @@ export function OrderPage() {
                 {order.notes ? <p className="m-0 mt-2 whitespace-pre-line rounded-[14px] bg-ti-tint p-3.5 text-[16px]"><b className="block text-[14px]">Nota del cliente</b>{order.notes}</p> : null}
               </> : null}
               {tab === 'pago' ? <>
-                <div className="flex items-center justify-between gap-3 pb-4"><span><span className="block text-[14px] text-ti-dim">{PAY_METHODS[order.payment_method]?.name || 'Sin forma de pago'}</span><b className="text-[26px] tracking-[-0.02em]">{money(order.total, order.currency)}</b></span>{paid}</div>
+                <div className="flex items-center justify-between gap-3 pb-4"><span><span className="block text-[14px] text-ti-dim">{payName(order) || 'Sin forma de pago'}</span><b className="text-[26px] tracking-[-0.02em]">{money(order.total, order.currency)}</b></span>{paid}</div>
                 {manage ? <Select label="Estado del pago" tall value={order.payment_status} onChange={(event) => act('payment', { payment_status: event.target.value }, { key: 'payment', done: 'Pago actualizado' })} options={Object.entries(PAYMENT_STATUS)} /> : null}
                 {order.payment_ref && order.payment_ref !== 'cotizada' ? <p className="m-0 mt-3 break-all text-[14px] text-ti-dim">Referencia: {order.payment_ref}</p> : null}
               </> : null}

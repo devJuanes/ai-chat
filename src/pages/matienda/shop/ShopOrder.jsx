@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Ban, CircleCheckBig, ClipboardCheck, Copy, CreditCard, Link as LinkIcon, MapPin, MessagesSquare, Package, PackageCheck, ShoppingBag, Star, TicketPercent, Truck } from 'lucide-react';
 import SeoHead from '../../../components/seo/SeoHead';
-import { ORDER_STATUS, PAYMENT_STATUS, PAY_METHODS, money, orderMessage, orderPath, showCode, storePath, whatsappUrl } from '../../../core/matienda';
+import { ONLINE_METHODS, ORDER_STATUS, PAYMENT_STATUS, PAY_METHODS, money, orderMessage, orderPath, showCode, storePath, whatsappUrl } from '../../../core/matienda';
 import { copyText, shopApi, uploadOrderImage, when } from '../api';
 import { ChatDock, ChatHead, Thread } from '../Conversation';
 import { useOrderLive } from '../live';
@@ -27,7 +27,8 @@ function OrderView() {
   const [params, setParams] = useSearchParams();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
-  const [note, setNote] = useState('');
+  const { state: from } = useLocation();
+  const [note, setNote] = useState(from?.paid ? 'Recibimos tu pago. ¡Gracias!' : '');
   const [busy, setBusy] = useState('');
   const [tab, setTab] = useState('productos');
   const [typing, setTyping] = useState(false);
@@ -130,7 +131,7 @@ function OrderView() {
                     {pay ? <div className="mt-3">{pay}</div> : null}
                   </> : null}
                   {tab === 'pago' ? <>
-                    <div className="flex items-center justify-between gap-3"><span><span className="block text-[14px] text-ti-dim">{PAY_METHODS[order.payment_method]?.name || 'Pago en línea'}</span><b className="text-[26px] tracking-[-0.02em]">{money(order.total, order.currency)}</b></span><Tag tone={{ pagado: 'green', rechazado: 'red' }[order.payment_status] || 'orange'}>{PAYMENT_STATUS[order.payment_status]}</Tag></div>
+                    <div className="flex items-center justify-between gap-3"><span><span className="block text-[14px] text-ti-dim">{[PAY_METHODS[order.payment_method]?.name || 'Pago en línea', ONLINE_METHODS[order.paid_with]].filter(Boolean).join(' con ')}</span><b className="text-[26px] tracking-[-0.02em]">{money(order.total, order.currency)}</b></span><Tag tone={{ pagado: 'green', rechazado: 'red' }[order.payment_status] || 'orange'}>{PAYMENT_STATUS[order.payment_status]}</Tag></div>
                     {order.pay_text && order.payment_status !== 'pagado' ? <><p className="m-0 mt-3 whitespace-pre-line rounded-[16px] bg-ti-soft p-4 text-[17px]">{order.pay_text}</p><p className="m-0 mt-2.5 text-[15px] text-ti-dim">Cuando pagues, manda la foto del comprobante por Mensajes.</p></> : null}
                     {pay ? <div className="mt-4">{pay}</div> : null}
                   </> : null}

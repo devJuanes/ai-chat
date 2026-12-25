@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Banknote, Camera, ChevronRight, Copy, CreditCard, ExternalLink, GalleryHorizontalEnd, ImagePlus, Landmark, LoaderCircle, MessageCircle, Palette, Pencil, Phone, ShoppingBag, Smartphone, Store, TicketPercent, Trash2, Truck, Wallet } from 'lucide-react';
-import { KINDS, ONLINE_METHODS, PAY_METHODS, USES, inkOn, storePath } from '../../core/matienda';
+import { ArrowLeft, Banknote, Camera, ChevronRight, Copy, CreditCard, ExternalLink, GalleryHorizontalEnd, ImagePlus, LoaderCircle, MessageCircle, Palette, Pencil, Phone, ReceiptText, ShoppingBag, Smartphone, Store, TicketPercent, Trash2, Truck, Wallet } from 'lucide-react';
+import { KINDS, ONLINE_FEE, ONLINE_METHODS, PAY_METHODS, USES, inkOn, money, onlineFee, storePath } from '../../core/matienda';
 import { prettyPhone } from '../../core/countries';
 import { TIENDA_COUPONS, TIENDA_SETTINGS, TIENDA_WALLET } from '../../lib/matiendaPaths';
 import { LivePhone } from './StorePhone';
@@ -171,37 +171,60 @@ function PagePart({ part, form, set, upload, busy }) {
   return <Delivery form={form} set={set} />;
 }
 
-const PAY_LOOK = { nequi: [Smartphone, 'pink'], daviplata: [Smartphone, 'red'], transferencia: [Landmark, 'blue'], contraentrega: [Banknote, 'green'], acordar: [MessageCircle, 'violet'] };
-/** Nequi, Daviplata y transferencia necesitan sus datos: sin ellos todavía no se le muestran al cliente. */
-const lacks = (id, item) => ['nequi', 'daviplata', 'transferencia'].includes(id) && item.on && !item.text.trim();
+const PAY_LOOK = { contraentrega: [Banknote, 'green'], acordar: [MessageCircle, 'violet'] };
+const PERCENT = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFractionDigits: 2 });
+
+/** Lo que descuenta la pasarela, con una cuenta que la persona puede cambiar. */
+function CostsModal({ onClose }) {
+  const [price, setPrice] = useState('50000');
+  const cents = Math.round(Number(price || 0) * 100);
+  const fee = onlineFee(cents);
+  const rows = [['Porcentaje de la venta', PERCENT.format(ONLINE_FEE.rate)], ['Valor fijo por venta', money(ONLINE_FEE.fixed, 'COP')], ['IVA sobre la comisión', PERCENT.format(ONLINE_FEE.tax)]];
+  return (
+    <Modal title="Costos del pago en línea" onClose={onClose} footer={<div className="flex justify-end"><Button variant="dark" onClick={onClose}>Entendido</Button></div>}>
+      <p className="m-0 text-[16px] leading-snug">La pasarela de pagos cobra una comisión por cada venta aprobada. Se descuenta sola y el resto entra a tu Billetera. No hay mensualidad.</p>
+      <dl className="m-0 mt-4 divide-y divide-ti-line">{rows.map(([name, value]) => <div key={name} className="flex items-center justify-between gap-3 py-2.5"><dt className="text-[16px]">{name}</dt><dd className="m-0 whitespace-nowrap text-[17px] font-bold tabular-nums">{value}</dd></div>)}</dl>
+      <div className="mt-3 rounded-[18px] bg-ti-soft p-4">
+        <MoneyField label="Si vendes por" currency="COP" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0" />
+        <div aria-live="polite" className="mt-3">{cents < 200000 ? <p className="m-0 text-[15px] text-ti-dim">El pago en línea recibe desde {money(200000, 'COP')}.</p> : <dl className="m-0"><div className="flex justify-between gap-3 py-0.5 text-[16px]"><dt className="text-ti-dim">Comisión aproximada</dt><dd className="m-0 whitespace-nowrap tabular-nums">−{money(fee, 'COP')}</dd></div><div className="flex justify-between gap-3 py-0.5 text-[19px] font-bold"><dt>Te quedan</dt><dd className="m-0 whitespace-nowrap tabular-nums text-ti-ok">{money(cents - fee, 'COP')}</dd></div></dl>}</div>
+      </div>
+      <p className="m-0 mt-3 text-[14px] leading-snug text-ti-dim">La pasarela puede cambiar su tarifa. La comisión exacta de cada venta sale en tu Billetera.</p>
+    </Modal>
+  );
+}
 
 function PayPart({ put }) {
   const { store, can } = useStore();
   const [methods, setMethods] = useState(store.pay_methods);
-  const setMethod = (id, change, now) => { const next = { ...methods, [id]: { ...methods[id], ...change } }; setMethods(next); put({ pay_methods: Object.fromEntries(Object.entries(next).map(([key, item]) => [key, { ...item, on: item.on && !lacks(key, item) }])) }, now); };
+  const [costs, setCosts] = useState(false);
+  const setMethod = (id, change, now) => { const next = { ...methods, [id]: { ...methods[id], ...change } }; setMethods(next); put({ pay_methods: next }, now); };
   const cop = store.currency === 'COP';
   const able = store.online_ready && cop;
   return (
     <div className="ti-rise flex flex-col gap-4">
       {store.mode !== 'venta' ? <Notice tone="warn">Tu tienda no está en modo Venta en línea. Las formas de pago se ven cuando lo actives.</Notice> : null}
       <div className={TWO}>
-      <Block title="Pago en línea" text="Con Landa Pay. No tienes que configurar nada.">
-        <div className="[&>label]:py-0"><Toggle label="Cobrar en línea" text={able ? 'Tu cliente paga al hacer el pedido.' : cop ? 'Todavía no está disponible. Te sale aquí apenas lo esté.' : 'Solo funciona en pesos colombianos.'} checked={able && methods.landapay.on} disabled={!able} onChange={(on) => setMethod('landapay', { on }, true)} /></div>
+      <Block title="Pago en línea" text="El cliente paga primero. El pedido te llega cuando el pago queda aprobado.">
+        <div className="[&>label]:py-0"><Toggle label="Cobrar en línea" text={able ? 'Para domicilio y para recoger en la tienda.' : cop ? 'Todavía no está disponible. Te sale aquí apenas lo esté.' : 'Solo funciona en pesos colombianos.'} checked={able && methods.landapay.on} disabled={!able} onChange={(on) => setMethod('landapay', { on }, true)} /></div>
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">{Object.values(ONLINE_METHODS).map((name) => <li key={name} className="rounded-[10px] bg-ti-soft px-3 py-1.5 text-[15px] font-semibold">{name}</li>)}</ul>
-        <div className="flex items-start gap-3 rounded-[16px] bg-ti-soft p-3.5"><Tile icon={Wallet} tone="violet" /><p className="m-0 min-w-0 flex-1 text-[15px] leading-snug"><b className="block">El dinero queda en tu Billetera</b><span className="text-ti-dim">Landa Pay descuenta su comisión de cada pago. El resto lo retiras cuando quieras.</span></p></div>
-        {can('billetera') ? <Button to={TIENDA_WALLET} iconEnd={ChevronRight} className="sm:self-start">Ver mi billetera</Button> : null}
+        <div className="divide-y divide-ti-line border-t border-ti-line">
+          <button type="button" onClick={() => setCosts(true)} className={PAY_ROW}><Tile icon={ReceiptText} tone="blue" /><span className="min-w-0 flex-1 leading-snug"><b className="block text-[16px]">Costos y comisión</b><span className="block text-[14px] text-ti-dim">Cuánto se descuenta de cada venta</span></span><ChevronRight size={18} aria-hidden="true" className="shrink-0 text-ti-dim" /></button>
+          {can('billetera') ? <Link to={TIENDA_WALLET} className={PAY_ROW}><Tile icon={Wallet} tone="violet" /><span className="min-w-0 flex-1 leading-snug"><b className="block text-[16px]">Mi billetera</b><span className="block text-[14px] text-ti-dim">Ahí queda tu dinero para retirarlo</span></span><ChevronRight size={18} aria-hidden="true" className="shrink-0 text-ti-dim" /></Link> : null}
+        </div>
       </Block>
-      <Block title="Pago directo a ti" text="El cliente elige una y ve tus instrucciones. No pasa por la Billetera.">
+      <Block title="Pago con la tienda" text="El pedido te llega sin pagar y tú lo coordinas con el cliente.">
         <div className="divide-y divide-ti-line">
           {Object.entries(PAY_METHODS).filter(([id]) => id !== 'landapay').map(([id, method]) => (
-            <div key={id} className="py-1.5"><div className="flex items-center gap-3"><Tile icon={PAY_LOOK[id][0]} tone={PAY_LOOK[id][1]} /><div className="min-w-0 flex-1 [&>label]:items-center [&>label]:py-2"><Toggle label={method.name} text={method.text} checked={methods[id].on} onChange={(on) => setMethod(id, { on }, true)} /></div></div>{methods[id].on ? <Field area aria-label={`Instrucciones para ${method.name}`} value={methods[id].text} onChange={(event) => setMethod(id, { text: event.target.value })} placeholder={method.hint} hint={lacks(id, methods[id]) ? 'Se activa apenas escribas los datos.' : undefined} maxLength={300} className="ti-rise mb-2 mt-1 [&_textarea]:!min-h-16" /> : null}</div>
+            <div key={id} className="py-1.5"><div className="flex items-center gap-3"><Tile icon={PAY_LOOK[id][0]} tone={PAY_LOOK[id][1]} /><div className="min-w-0 flex-1 [&>label]:items-center [&>label]:py-2"><Toggle label={method.name} text={method.text} checked={methods[id].on} onChange={(on) => setMethod(id, { on }, true)} /></div></div>{methods[id].on ? <Field area aria-label={`Instrucciones para ${method.name}`} value={methods[id].text} onChange={(event) => setMethod(id, { text: event.target.value })} placeholder={method.hint} maxLength={300} className="ti-rise mb-2 mt-1 [&_textarea]:!min-h-16" /> : null}</div>
           ))}
         </div>
       </Block>
       </div>
+      <Presence>{costs ? <CostsModal onClose={() => setCosts(false)} /> : null}</Presence>
     </div>
   );
 }
+const PAY_ROW = 'flex min-h-16 w-full cursor-pointer items-center gap-3 border-x-0 bg-transparent px-0 py-2.5 text-left text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink';
 
 function DeletePart({ className = '' }) {
   const { store, call, dropStore } = useStore();

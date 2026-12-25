@@ -59,7 +59,7 @@ const base = { brand: 'matienda' };
 export function orderClientMail({ store, order, items, payInfo }) {
   const href = trackUrl(store, order);
   const quote = order.kind === 'cotizacion';
-  const lead = quote ? 'Recibimos tu solicitud. La tienda revisa los productos y te responde con el precio final.' : 'Recibimos tu pedido. Te avisamos por aquí cuando la tienda lo confirme.';
+  const lead = quote ? 'Recibimos tu solicitud. La tienda revisa los productos y te responde con el precio final.' : order.payment_status === 'pagado' ? (order.status === 'confirmado' ? 'Recibimos tu pago y tu pedido quedó confirmado. Te avisamos por aquí cuando vaya en camino.' : 'Recibimos tu pago. La tienda está revisando tu pedido y te escribe pronto.') : 'Recibimos tu pedido. Te avisamos por aquí cuando la tienda lo confirme.';
   return {
     ...base, fromName: `${store.name} en MaTienda`, replyTo: store.email || undefined,
     subject: `${quote ? 'Tu cotización' : 'Tu pedido'} ${ref(order)} en ${store.name}`,
@@ -81,9 +81,9 @@ export function orderStoreMail({ store, order, items }) {
   const contact = [order.customer_name, order.customer_phone && `+${order.customer_phone}`, order.customer_email, order.city, order.address].filter(Boolean);
   return {
     ...base,
-    subject: `${order.kind === 'cotizacion' ? 'Nueva cotización' : 'Nuevo pedido'} #${order.number} de ${order.customer_name}`,
+    subject: `${order.kind === 'cotizacion' ? 'Nueva cotización' : order.payment_status === 'pagado' ? 'Pedido pagado' : 'Nuevo pedido'} #${order.number} de ${order.customer_name}`,
     ...letter({
-      image: 'nuevo', brand: store.name, color: ACCENT, title: `${order.kind === 'cotizacion' ? 'Te pidieron una cotización' : 'Tienes un pedido nuevo'}`,
+      image: 'nuevo', brand: store.name, color: ACCENT, title: `${order.kind === 'cotizacion' ? 'Te pidieron una cotización' : order.payment_status === 'pagado' ? 'Tienes un pedido pagado' : 'Tienes un pedido nuevo'}`,
       body: para(`${esc(store.name)} · Pedido #${order.number} · Código ${ref(order)}`) + itemsTable(order, items, { ...store, show_prices: true })
         + para(contact.map(esc).join('<br />'), INK) + (order.notes ? para(`Nota: ${esc(order.notes)}`) : ''),
       button: { href, label: 'Atender ahora' },

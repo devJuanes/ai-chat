@@ -21,8 +21,8 @@ export const isLive = () => gateway.livemode;
 export const readEvent = (raw, signature) => gateway.webhooks.constructEvent(raw, signature);
 export const readPayment = (id) => gateway.payments.retrieve(id, { timeout: 12000, maxRetries: 1 });
 
-/** Página de pago de un pedido. Si ya tiene una abierta por el mismo valor, se usa esa. */
-export async function payUrl(store, order) {
+/** Página de pago de un pedido o de una compra en espera. Si ya tiene una abierta por el mismo valor, se usa esa. */
+export async function payUrl(store, order, { back = orderPath(store.slug, order.token), until } = {}) {
   const links = await query(sql`SELECT * FROM matienda_pay_links WHERE order_id = ${order.id} AND live = ${isLive()} ORDER BY created_at DESC`);
   const same = links.find((item) => item.open && Number(item.amount) === order.total);
   if (same) return same.url;
@@ -32,7 +32,8 @@ export async function payUrl(store, order) {
       title: line(`Pedido ${showCode(order.code)} en ${store.name}`, 80),
       amount: order.total,
       currency: 'COP',
-      redirectUrl: publicBase() + orderPath(store.slug, order.token),
+      redirectUrl: publicBase() + back,
+      ...(until ? { expiresAt: until } : null),
       metadata: { app: 'matienda', orderId: order.id, storeId: store.id },
     }, { idempotencyKey: `matienda-${order.id}-${order.total}-${links.length}`, timeout: 15000 });
     await query(sql`INSERT INTO matienda_pay_links (id, store_id, order_id, amount, url, live) VALUES (${link.id}, ${store.id}, ${order.id}, ${order.total}, ${link.url}, ${link.livemode}) ON CONFLICT (id) DO NOTHING`);
@@ -40,6 +41,8 @@ export async function payUrl(store, order) {
   } catch (err) {
     if (!(err instanceof LandapayError)) throw err;
     console.warn('[matienda] Landa Pay', err.code, err.message, err.requestId || '');
+    // El valor se sale de lo que recibe la pasarela: su mensaje dice cuál es el límite.
+    if (err.code === 'parameter_invalid' && err.param === 'amount') throw fail(`${line(err.message, 120).replace(/\.$/, '')} para pagar en línea.`, 409, 'amount');
     throw fail('No pudimos abrir el pago en línea. Inténtalo de nuevo en un momento.', 502);
   }
 }
@@ -51,13 +54,14 @@ export async function closeLinks(orderId) {
 }
 export const linkOf = (id) => one(sql`SELECT * FROM matienda_pay_links WHERE id = ${id}`);
 
-/** Anota un pago en el libro. Devuelve true solo la primera vez. Uno devuelto nunca vuelve a contar como aprobado. */
+/** Anota un pago en el libro. fresh: es la primera vez que llega. good: cuenta como aprobado. Uno devuelto nunca vuelve a contar como aprobado. */
 export async function recordPayment(link, order, payment, status) {
   const row = await one(sql`INSERT INTO matienda_payments (id, store_id, order_id, order_number, customer, amount, net, method, status, live, paid_at)
     VALUES (${payment.id}, ${link.store_id}, ${link.order_id}, ${order?.number || 0}, ${order?.customer_name || line(payment.payer?.name, 80)}, ${payment.amountCop}, ${payment.netAmountCop}, ${payment.paymentMethod?.type || ''}, ${status}, ${payment.livemode === true}, ${payment.paidAt || payment.createdAt})
-    ON CONFLICT (id) DO UPDATE SET net = COALESCE(EXCLUDED.net, matienda_payments.net), status = CASE WHEN matienda_payments.status = 'devuelto' THEN 'devuelto' ELSE EXCLUDED.status END
-    RETURNING (xmax = 0) AS fresh`);
-  return row.fresh === true || row.fresh === 't' || row.fresh === 'true';
+    ON CONFLICT (id) DO UPDATE SET net = COALESCE(EXCLUDED.net, matienda_payments.net), status = CASE WHEN matienda_payments.status = 'devuelto' THEN 'devuelto' ELSE EXCLUDED.status END,
+      order_number = GREATEST(matienda_payments.order_number, EXCLUDED.order_number)
+    RETURNING status, (xmax = 0) AS fresh`);
+  return { fresh: [true, 't', 'true'].includes(row.fresh), good: row.status === 'aprobado' };
 }
 
 /** Lo que la tienda puede retirar: lo recibido menos lo ya retirado o pedido. */

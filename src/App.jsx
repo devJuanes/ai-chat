@@ -149,6 +149,7 @@ const ShopHome = lazy(() => import('./pages/matienda/shop/ShopHome'));
 const ShopProduct = lazy(() => import('./pages/matienda/shop/ShopProduct'));
 const ShopCheckout = lazy(() => import('./pages/matienda/shop/ShopCheckout'));
 const ShopPurchases = lazy(() => import('./pages/matienda/shop/ShopPurchases'));
+const ShopPay = lazy(() => import('./pages/matienda/shop/ShopPay'));
 const ShopOrder = lazy(() => import('./pages/matienda/shop/ShopOrder'));
 
 function BotsIndexRedirect() {
@@ -253,6 +254,7 @@ export default function App() {
           <Route index element={<ShopHome />} />
           <Route path="p/:productId" element={<ShopProduct />} />
           <Route path="pedir" element={<ShopCheckout />} />
+          <Route path="pago/:token" element={<ShopPay />} />
         </Route>
         <Route element={<EnglishLayout />}>
           <Route path="/matuenglish/hoy" element={<EnglishHome />} />

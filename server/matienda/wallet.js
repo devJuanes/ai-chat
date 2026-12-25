@@ -37,11 +37,12 @@ export async function wallet({ store, owner, member }, params) {
   const sales = sql`SELECT 'venta' AS type, id, order_id, order_number, customer AS name, amount, net, method, status, '' AS note, paid_at AS at FROM matienda_payments WHERE ${own} ${since(sql`paid_at`)}`;
   const outs = sql`SELECT 'retiro' AS type, id, '' AS order_id, 0 AS order_number, account_label AS name, amount, amount AS net, '' AS method, status, note, created_at AS at FROM matienda_payouts WHERE ${own} ${since(sql`created_at`)}`;
   const rows = params.type === 'ventas' ? sales : params.type === 'retiros' ? outs : sql`${sales} UNION ALL ${outs}`;
-  const [now, sums, direct, waiting, items] = await Promise.all([
+  const [now, sums, direct, methods, waiting, items] = await Promise.all([
     one(sql`SELECT ${balanceSql(store.id, live)} AS balance, (SELECT COALESCE(SUM(amount), 0) FROM matienda_payments WHERE ${own} AND status = 'aprobado' AND net IS NULL) AS coming`),
     one(sql`SELECT COUNT(*) AS sales, COALESCE(SUM(amount), 0) AS gross, COALESCE(SUM(net), 0) AS net, COALESCE(SUM(amount - net), 0) AS fee FROM matienda_payments WHERE ${own} AND status = 'aprobado' ${since(sql`paid_at`)}`),
-    // Lo que pagaron por Nequi, contra entrega y demás no pasa por aquí: le llega directo a la tienda.
+    // Lo que pagaron contra entrega o acordado no pasa por aquí: le llega directo a la tienda.
     one(sql`SELECT COALESCE(SUM(total), 0) AS total FROM matienda_orders o WHERE store_id = ${store.id} AND currency = 'COP' AND payment_status = 'pagado' AND NOT EXISTS (SELECT 1 FROM matienda_payments p WHERE p.order_id = o.id AND p.status = 'aprobado') ${since(sql`created_at`)}`),
+    query(sql`SELECT method, COUNT(*) AS n, SUM(amount) AS total FROM matienda_payments WHERE ${own} AND status = 'aprobado' ${since(sql`paid_at`)} GROUP BY method ORDER BY total DESC`),
     one(sql`SELECT id, amount, account_label, created_at FROM matienda_payouts WHERE ${own} AND status = 'pendiente'`),
     query(sql`SELECT * FROM (${rows}) m ORDER BY at DESC, id LIMIT ${SIZE + 1} OFFSET ${(page - 1) * SIZE}`),
   ]);
@@ -51,6 +52,7 @@ export async function wallet({ store, owner, member }, params) {
     ready: onlineReady(), live, days, page, owner, admin: await isAdmin(member.user_id),
     balance, available: Math.max(0, whole(balance)), coming: Number(now.coming), direct: Number(direct.total),
     sums: Object.fromEntries(Object.entries(sums).map(([key, value]) => [key, Number(value)])),
+    methods: methods.map((row) => ({ method: row.method, n: Number(row.n), total: Number(row.total) })),
     waiting: waiting && { ...waiting, amount: Number(waiting.amount) },
     account: { label: store.payout_label, data: owner ? readJson(unseal(store.payout_enc), null) : null },
     items: items.slice(0, SIZE).map((row) => ({ ...row, order_number: Number(row.order_number), amount: Number(row.amount), net: row.net === null ? null : Number(row.net) })),

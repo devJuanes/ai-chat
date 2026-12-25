@@ -78,6 +78,9 @@ export function registerPublicStoreRoutes(app) {
   app.post(`${base}/orders/:token/images`, express.raw({ type: ['image/*', 'application/octet-stream'], limit: '6mb' }), reply(async (req) => { photoLimit(req); await orders.orderIdOf(req.params.token); return saveImage(req.body); }, 201));
   app.post(`${base}/orders/:token/pay`, reply((req) => { writeLimit(req); return orders.payOrder(req.params.token); }));
   app.post(`${base}/orders/:token/verify`, reply((req) => { writeLimit(req); return orders.verifyPayment(req.params.token, req.body?.id); }));
+  app.get(`${base}/checkouts/:token`, reply((req) => orders.checkoutState(req.params.token)));
+  app.post(`${base}/checkouts/:token/verify`, reply((req) => { writeLimit(req); return orders.verifyCheckout(req.params.token, req.body?.id); }));
+  app.post(`${base}/checkouts/:token/pay`, reply((req) => { writeLimit(req); return orders.payCheckout(req.params.token); }));
   // Aviso de Landa Pay. La firma se calcula sobre el cuerpo crudo, que guarda server/index.js.
   app.post(`${base}/landapay`, reply((req) => orders.landaEvent(req.rawBody, req.get('Landa-Signature'))));
   app.post(`${base}/invite`, reply((req) => { writeLimit(req); return team.readInvite(String(req.body?.token || '')); }));

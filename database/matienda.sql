@@ -405,3 +405,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS matienda_payouts_one_idx ON matienda_payouts (
 
 ALTER TABLE matienda_stores ADD COLUMN IF NOT EXISTS payout_enc TEXT NOT NULL DEFAULT '';
 ALTER TABLE matienda_stores ADD COLUMN IF NOT EXISTS payout_label TEXT NOT NULL DEFAULT '';
+
+-- Compras que esperan el pago en línea. Todavía no son pedidos: la tienda no las ve ni descuentan existencias.
+-- id y token pasan al pedido cuando el pago se aprueba. data: el pedido y sus productos tal como se cobraron.
+CREATE TABLE IF NOT EXISTS matienda_checkouts (
+  id TEXT PRIMARY KEY,
+  store_id TEXT NOT NULL REFERENCES matienda_stores(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'abierto' CHECK (status IN ('abierto', 'rechazado')),
+  reason TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS matienda_checkouts_age_idx ON matienda_checkouts (created_at);
+
+-- Con qué pagó en la pasarela: card, nequi, pse o bancolombia_transfer.
+ALTER TABLE matienda_orders ADD COLUMN IF NOT EXISTS paid_with TEXT NOT NULL DEFAULT '';
+UPDATE matienda_orders o SET paid_with = p.method FROM matienda_payments p WHERE o.paid_with = '' AND p.id = o.payment_ref AND p.method <> '';
