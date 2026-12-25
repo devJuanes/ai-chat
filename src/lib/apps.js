@@ -54,6 +54,17 @@ export const APPS = [
     color: '#e85d04',
     ink: '#fff',
   },
+  {
+    id: 'matienda',
+    name: 'MaTienda',
+    tag: 'Catálogo y ventas',
+    blurb: 'Sube tus productos, comparte tu enlace o tu QR y recibe pedidos.',
+    extra: 'Inventario, pedidos, pagos y equipo.',
+    href: '/matienda/panel',
+    from: '/matienda/panel',
+    color: '#1a1a1a',
+    ink: '#fff',
+  },
 ];
 
 export function parseAppId(value) {
@@ -70,6 +81,7 @@ export function appFromPath(from) {
     return 'magrook';
   if (path.startsWith('/matutrade') || path.includes('matutrade')) return 'matutrade';
   if (path.startsWith('/matuenglish') || path.includes('matuenglish')) return 'matuenglish';
+  if (path.startsWith('/matienda')) return 'matienda';
   return 'matu';
 }
 
@@ -79,6 +91,7 @@ export function appLoginPath(id) {
   if (app === 'magrook') return '/magrook/login';
   if (app === 'matutrade') return '/matutrade/login';
   if (app === 'matuenglish') return '/matuenglish/login';
+  if (app === 'matienda') return '/matienda/login';
   return '/login';
 }
 
@@ -88,6 +101,7 @@ export function appRegisterPath(id) {
   if (app === 'magrook') return '/magrook/registro';
   if (app === 'matutrade') return '/matutrade/registro';
   if (app === 'matuenglish') return '/matuenglish/lista-de-espera';
+  if (app === 'matienda') return '/matienda/registro';
   return '/register';
 }
 

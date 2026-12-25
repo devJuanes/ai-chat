@@ -25,6 +25,9 @@ import { registerEnglishRoutes } from './english/routes.js';
 import { ensureEnglishSchema } from './english/schema.js';
 import { startInvites } from './english/invites.js';
 import { registerWaitlistRoutes } from './english/waitlist.js';
+import { registerMatiendaRoutes, registerPublicStoreRoutes } from './matienda/routes.js';
+import { rememberGate } from './matienda/gate.js';
+import { ensureMatiendaSchema } from './matienda/schema.js';
 import { buildTradeChatContext } from './matutrade/context.js';
 import { ensureEduSchema } from './edu/schema.js';
 import { startEduPulse } from './edu/hub.js';
@@ -65,7 +68,7 @@ import { zonedParts } from './sports/time.js';
 const app = express();
 app.use(cors({ origin: true, credentials: true }));
 const captureRawBody = (req, _res, buf) => {
-  if (req.originalUrl?.startsWith('/api/meta/webhook')) {
+  if (req.originalUrl?.startsWith('/api/meta/webhook') || req.originalUrl?.startsWith('/api/matienda/public/landapay')) {
     req.rawBody = buf;
   }
 };
@@ -87,8 +90,10 @@ const skipEduGate = (path) =>
   path.startsWith('/api/edu/coins/wompi');
 const skipMagrookGate = (path) => path.startsWith('/api/mg/hook/');
 
-// Pública: va antes del control de acceso.
+// Públicas: van antes del control de acceso.
 registerWaitlistRoutes(app, { sendMail: sendAppMail });
+registerPublicStoreRoutes(app);
+app.use('/api/matienda', rememberGate(appAccessGate('matienda', { authMiddleware, ensureWorkspace })));
 app.use('/api/matuenglish', appAccessGate('matuenglish', { authMiddleware, ensureWorkspace }));
 app.use('/api/matutrade', appAccessGate('matutrade', { authMiddleware, ensureWorkspace, skip: skipTradeGate }));
 app.use('/api/edu', appAccessGate('edu', { authMiddleware, ensureWorkspace, skip: skipEduGate }));
@@ -160,6 +165,7 @@ registerEduRoutes(app, { authMiddleware, ensureWorkspace });
 registerMagrookFlowRoutes(app, { authMiddleware, ensureWorkspace });
 registerMatuTradeRoutes(app, { authMiddleware, ensureWorkspace });
 registerEnglishRoutes(app, { authMiddleware, ensureWorkspace });
+registerMatiendaRoutes(app, { sendMail: sendAppMail });
 
 app.post('/api/auth/register', (_req, res) => {
   res.status(400).json({
@@ -1006,6 +1012,9 @@ ensureLiveSupportSchema().catch((err) => {
 });
 ensureMatuTradeSchema().catch((err) => {
   console.warn('[matutrade] schema', err?.message || err);
+});
+ensureMatiendaSchema().catch((err) => {
+  console.warn('[matienda] schema', err?.message || err);
 });
 ensureEnglishSchema().catch((err) => {
   console.warn('[matuenglish] schema', err?.message || err);

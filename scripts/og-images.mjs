@@ -53,6 +53,12 @@ const CARDS = {
     sides: at(56, 90, -4, 'background:#ffb703;', 'Hello!') + at(44, 285, 3, 'background:#6cc6ff;', 'How are you?') + at(60, 492, -3, 'background:#48dca0;', 'I love music')
       + at(960, 80, 4, 'background:#fff;', '¡Hola!') + at(925, 280, -3, 'background:#ff8a8a;', '¿Cómo estás?') + at(950, 492, 3, 'background:#ff7a1f;', 'Amo la música'),
   },
+  matienda: {
+    bg: '#f2f2f1', ink: '#191918', sub: '#66645f', name: 'MATIENDA', line: 'Tu catálogo, listo para vender',
+    art: '<svg width="230" height="250" viewBox="0 0 230 250"><path d="M72 84V66a43 43 0 0 1 86 0v18" stroke="#191918" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M28 78h174l18 148a16 16 0 0 1-16 18H26a16 16 0 0 1-16-18Z" fill="#cf4500"/><path d="M76 134c6 56 72 56 78 0" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/></svg>',
+    sides: at(44, 86, -4, 'background:#fff;', 'Pedido nuevo') + at(56, 285, 3, 'background:#cf4500;color:#fff;', 'Comparte tu QR') + at(40, 480, -3, 'background:#dff5e6;', 'En stock (24)')
+      + at(950, 86, 4, 'background:#dff5e6;', 'Pago recibido') + at(925, 285, -3, 'background:#fff;', 'Tu enlace propio') + at(935, 480, 3, 'background:#ffeee3;', 'Cotización lista'),
+  },
 };
 
 const page = ({ bg, ink, sub, name, line, art, sides }) => `<!doctype html><meta charset="utf-8">

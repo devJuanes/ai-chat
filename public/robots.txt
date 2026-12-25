@@ -11,6 +11,8 @@ Allow: /register
 Allow: /educreator
 Allow: /magrook
 Allow: /matuenglish
+Allow: /matienda
+Allow: /t/
 Allow: /matutrade
 Allow: /matutrade/glosario
 Allow: /matutrade/blog
@@ -27,7 +29,11 @@ Disallow: /bots
 Disallow: /inbox
 Disallow: /pronosticos
 Disallow: /s/
+Disallow: /t/*/pedido/
 Disallow: /conectar-sizor
 Disallow: /api/
+Allow: /api/matienda/img/
+Allow: /api/matienda/public/og/
 
 Sitemap: https://ai.matubyte.com/sitemap.xml
+Sitemap: https://ai.matubyte.com/tiendas-sitemap.xml

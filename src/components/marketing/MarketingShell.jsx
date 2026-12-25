@@ -173,6 +173,9 @@ export function MarketingHeader({ onContact, variant }) {
             <Link to="/matuenglish" className={item}>
               MatuEnglish
             </Link>
+            <Link to="/matienda" className={item}>
+              MaTienda
+            </Link>
             <Link to="/modelos" className={item}>
               Modelos
             </Link>
@@ -473,6 +476,11 @@ export function MarketingFooter({ variant } = {}) {
                 <li>
                   <Link to="/matuenglish" className="link-underline">
                     MatuEnglish
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/matienda" className="link-underline">
+                    MaTienda
                   </Link>
                 </li>
               </>

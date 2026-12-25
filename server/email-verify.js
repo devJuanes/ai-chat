@@ -10,6 +10,7 @@ import { getDb, newId } from './db.js';
 import { matudbLogin, matudbRegister } from './matudb-auth.js';
 import { listAppsByEmail, parseAppId } from './apps.js';
 import { codeMail, welcomeMail } from './english/mails.js';
+import { tiendaCodeMail, tiendaHelloMail } from './matienda/mails.js';
 import { assertInvited } from './english/waitlist.js';
 import { publicBase } from './public-base.js';
 
@@ -93,6 +94,20 @@ const MAIL_BRANDS = {
   },
   // Sus correos tienen diseño propio en english/mails.js.
   matuenglish: { id: 'matuenglish', name: 'MatuEnglish', fromName: 'MatuEnglish', accent: '#e85d04' },
+  // Los correos de pedidos y equipo están en matienda/mails.js.
+  matienda: {
+    id: 'matienda',
+    name: 'MaTienda',
+    fromName: 'MaTienda',
+    mark: 'MATIENDA',
+    accent: '#cf4500',
+    ctaBg: '#cf4500',
+    ctaInk: '#ffffff',
+    href: '/matienda/panel',
+    cta: 'CREAR MI TIENDA',
+    welcomeTitle: 'Te damos la bienvenida a MaTienda',
+    welcomeLead: 'Crea tu tienda, sube tus productos y comparte tu catálogo con un enlace o un QR.',
+  },
 };
 
 function mailBrand(id) {
@@ -100,10 +115,10 @@ function mailBrand(id) {
 }
 
 /** Remitente visible en la bandeja: "EduCreator" <SMTP_USER> */
-function mailFrom(brand) {
+function mailFrom(brand, given) {
   const product = mailBrand(brand);
   const addr = config.mail.user;
-  const name = String(product.fromName || product.name || 'Matubyte')
+  const name = String(given || product.fromName || product.name || 'Matubyte')
     .replace(/[\r\n"<>]/g, '')
     .trim();
   return `"${name}" <${addr}>`;
@@ -344,14 +359,13 @@ function mailSendMessage(err) {
   return 'No pudimos enviar el correo. Inténtalo de nuevo en un momento.';
 }
 
-export async function sendAppMail({ to, subject, html, text, attachments, brand }) {
-  return sendMail({ to, subject, html, text, attachments, brand });
+export async function sendAppMail({ to, subject, html, text, attachments, brand, fromName, replyTo }) {
+  return sendMail({ to, subject, html, text, attachments, brand, fromName, replyTo });
 }
 
-async function sendMail({ to, subject, html, text, attachments = [], brand, otp }) {
+async function sendMail({ to, subject, html, text, attachments = [], brand, otp, fromName, replyTo = config.mail.contact }) {
   const product = mailBrand(brand);
-  const from = mailFrom(product.id);
-  const replyTo = config.mail.contact;
+  const from = mailFrom(product.id, fromName);
   const headers = {
     'Content-Language': 'es-CO',
     'Accept-Language': 'es-CO, es',
@@ -502,6 +516,7 @@ async function issueOtp({ email, purpose, name, password, app }) {
 
   const letter = appId === 'matuenglish'
     ? codeMail({ name, code, signup: purpose === 'signup' })
+    : appId === 'matienda' ? { brand: 'matienda', otp: code, ...tiendaCodeMail({ name, code, signup: purpose === 'signup' }) }
     : codeEmail({ name, code, app: appId });
   try {
     await sendMail({ to: email, ...letter });
@@ -666,7 +681,7 @@ export async function confirmSignupCode({ email, code }, deps) {
 
   try {
     const who = { name: profile.display_name || name, app };
-    const letter = app === 'matuenglish' ? welcomeMail(who) : welcomeEmail(who);
+    const letter = app === 'matuenglish' ? welcomeMail(who) : app === 'matienda' ? tiendaHelloMail(who.name) : welcomeEmail(who);
     await sendMail({ to: clean, ...letter });
   } catch (err) {
     console.warn('[email] welcome', err?.message || err);
