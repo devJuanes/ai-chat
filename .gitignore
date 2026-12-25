@@ -20,6 +20,8 @@ dist-ssr
 storage/generated-images/
 storage/magrook/
 storage/english-voice/
+# Fotos que suben las tiendas de MaTienda
+storage/matienda/
 
 # Editor directories and files
 .vscode/*

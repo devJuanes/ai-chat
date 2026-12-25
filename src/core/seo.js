@@ -59,11 +59,20 @@ export const SEO_APPS = {
     themeColor: '#0f1f33',
     category: 'EducationalApplication',
   },
+  matienda: {
+    name: 'MaTienda',
+    title: 'Catálogo digital y tienda en línea con QR · MaTienda',
+    description: 'Crea tu catálogo digital en minutos: sube productos, controla el inventario, comparte tu enlace o tu QR y recibe pedidos y cotizaciones en un solo lugar.',
+    keywords: 'MaTienda, catálogo digital, tienda en línea, catálogo con QR, vender por WhatsApp, control de inventario, tienda virtual, pedidos en línea, Matubyte, Colombia',
+    imageAlt: 'MaTienda: tu catálogo digital con enlace, QR y pedidos',
+    themeColor: '#f3f2ef',
+    category: 'BusinessApplication',
+  },
 };
 
 /** Páginas públicas con texto propio. El título lleva después el nombre de su aplicación. */
 const PAGES = {
-  '/productos': ['Productos de Matubyte', 'Matu AI, EduCreator, MaGrook, MatuTrade y MatuEnglish: activa la que necesites con la misma cuenta de Matubyte.'],
+  '/productos': ['Productos de Matubyte', 'Matu AI, EduCreator, MaGrook, MatuTrade, MatuEnglish y MaTienda: activa la que necesites con la misma cuenta de Matubyte.'],
   '/acerca': ['Quiénes hacen Matu AI', 'MatByte S.A.S. (Matubyte) desarrolla Matu AI en Colombia: chat con modelos propios para negocio, diseño, comercio y agentes.'],
   '/contacto': ['Contacto', 'Escríbele a Matubyte, el equipo de Matu AI, por correo o por WhatsApp al +57 333 277 1764.'],
   '/modelos': ['Modelos de IA por sector', 'Conoce los modelos de Matu AI: negocio, estrategia, diseño web, ingeniería, e-commerce, marketing, deportes, educación y agentes MatuBot.'],
@@ -83,9 +92,11 @@ const PAGES = {
   '/matutrade/blog': ['Blog', 'Notas de MatuTrade sobre riesgo, semáforo y lectura del mercado.'],
   '/matuenglish/login': ['Iniciar sesión', 'Entra a MatuEnglish y sigue donde ibas: lecciones, juegos y conversación con Lori.'],
   '/matuenglish/lista-de-espera': ['Lista de espera', 'Aparta tu lugar en MatuEnglish: lecciones cortas, juegos y conversación con Lori para aprender inglés desde cero. Te avisamos cuando puedas entrar.'],
+  '/matienda/login': ['Iniciar sesión', 'Entra a MaTienda con tu cuenta de Matubyte: productos, inventario, pedidos y mensajes de tu tienda.'],
+  '/matienda/registro': ['Crear cuenta gratis', 'Crea tu cuenta y abre tu catálogo digital en MaTienda: productos, inventario, enlace, QR y pedidos.'],
 };
 
-const LANDINGS = { '/': 'matu', '/educreator': 'educreator', '/magrook': 'magrook', '/matutrade': 'matutrade', '/matuenglish': 'matuenglish' };
+const LANDINGS = { '/': 'matu', '/educreator': 'educreator', '/magrook': 'magrook', '/matutrade': 'matutrade', '/matuenglish': 'matuenglish', '/matienda': 'matienda' };
 
 const cleanPath = (pathname) => String(pathname || '/').replace(/\/+$/, '') || '/';
 
@@ -93,6 +104,7 @@ export function seoAppFor(pathname) {
   const root = cleanPath(pathname).split('/')[1];
   if (root === 'edu' || root === 'educreator') return 'educreator';
   if (root === 'grok') return 'magrook';
+  if (root === 't') return 'matienda';
   return SEO_APPS[root] ? root : 'matu';
 }
 
@@ -105,6 +117,7 @@ export function publicSeoPaths() {
 /**
  * Datos de SEO de una ruta. `page` reemplaza el texto cuando la página lo trae
  * (un artículo o un mercado): { title, description, keywords, image, imageAlt, type, noindex }.
+ * Las tiendas de MaTienda pasan además `site`: el nombre que va en lugar del de la aplicación.
  */
 export function seoFor(pathname, page = {}) {
   const path = cleanPath(pathname);
@@ -119,13 +132,17 @@ export function seoFor(pathname, page = {}) {
   const open = Boolean(LANDINGS[path] || PAGES[path] || model || page.title);
   return {
     app: key,
-    name: app.name,
-    title: title ? `${title} · ${app.name}` : app.title,
+    name: page.site || app.name,
+    title: page.site ? page.title : title ? `${title} · ${app.name}` : app.title,
     description: page.description || known?.[1] || app.description,
     keywords: page.keywords || app.keywords,
-    image: page.image || `${absoluteUrl(`/og/${key}.jpg`)}?v=${OG_VERSION}`,
+    image: (page.image?.startsWith('/') ? absoluteUrl(page.image) : page.image) || `${absoluteUrl(`/og/${key}.jpg`)}?v=${OG_VERSION}`,
     imageAlt: page.imageAlt || app.imageAlt,
-    themeColor: app.themeColor,
+    // `sized`: la imagen es una tarjeta nuestra de 1200 × 630.
+    ownImage: Boolean(page.image) && !page.sized,
+    extra: page.extra || [],
+    jsonLd: page.jsonLd || null,
+    themeColor: page.themeColor || app.themeColor,
     type: page.type || 'website',
     robots: page.noindex || !open ? ROBOTS.none : ROBOTS.index,
     url: absoluteUrl(path),
@@ -153,10 +170,14 @@ export function seoMetas(seo) {
     ['property', 'og:description', seo.description],
     ['property', 'og:url', seo.url],
     ['property', 'og:image', seo.image],
-    ['property', 'og:image:type', 'image/jpeg'],
-    ['property', 'og:image:width', '1200'],
-    ['property', 'og:image:height', '630'],
+    // Las medidas solo se saben de nuestras imágenes.
+    ...(seo.ownImage ? [] : [
+      ['property', 'og:image:type', 'image/jpeg'],
+      ['property', 'og:image:width', '1200'],
+      ['property', 'og:image:height', '630'],
+    ]),
     ['property', 'og:image:alt', seo.imageAlt],
+    ...seo.extra,
     ['name', 'twitter:card', 'summary_large_image'],
     ['name', 'twitter:title', seo.title],
     ['name', 'twitter:description', seo.description],
@@ -166,7 +187,7 @@ export function seoMetas(seo) {
 }
 
 export function renderSeo(seo) {
-  const ld = {
+  const ld = seo.jsonLd || {
     '@context': 'https://schema.org',
     '@type': seo.category ? 'SoftwareApplication' : seo.type === 'article' ? 'Article' : 'WebPage',
     name: seo.category ? seo.name : seo.title,

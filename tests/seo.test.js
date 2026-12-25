@@ -19,7 +19,7 @@ test('cada aplicación tiene su título, su texto y su imagen', () => {
     assert.ok(file.length < 300_000, 'WhatsApp no muestra imágenes pesadas');
     assert.equal(file.readUInt16BE(0), 0xffd8, 'debe ser JPG');
   }
-  for (const set of Object.values(seen)) assert.equal(set.size, 5);
+  for (const set of Object.values(seen)) assert.equal(set.size, Object.keys(SEO_APPS).length);
 });
 
 test('el HTML sale con las etiquetas de su aplicación y sin repetir', () => {

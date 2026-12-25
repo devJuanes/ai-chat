@@ -1,0 +1,165 @@
+import { config } from '../config.js';
+import { newId } from '../db.js';
+import { BANKS, PAYOUT_KINDS, toCents } from '../../src/core/matienda.js';
+import { log } from './activity.js';
+import { balanceSql, isLive, onlineReady, readPayment } from './landa.js';
+import { tell } from './live.js';
+import { payoutAccountMail, payoutAskMail, payoutMail } from './mails.js';
+import { fail, isDuplicate, one, query, sql } from './sql.js';
+import { notify } from './stores.js';
+import { int, line, readJson, seal, unseal } from './util.js';
+
+const SIZE = 20;
+const DAYS = [7, 30, 90];
+const WALLET = '/matienda/billetera';
+/** Las transferencias van en pesos enteros: los centavos sueltos se quedan para el próximo retiro. */
+const whole = (cents) => Math.floor(Number(cents) / 100) * 100;
+
+/** Landa Pay a veces confirma primero el pago y después la comisión. */
+async function fillNets(store, live) {
+  const rows = await query(sql`SELECT id FROM matienda_payments WHERE store_id = ${store.id} AND live = ${live} AND status = 'aprobado' AND net IS NULL ORDER BY paid_at LIMIT 5`);
+  let found = false;
+  for (const { id } of rows) {
+    const payment = await readPayment(id).catch(() => null);
+    if (typeof payment?.netAmountCop !== 'number') continue;
+    await query(sql`UPDATE matienda_payments SET net = ${payment.netAmountCop} WHERE id = ${id} AND net IS NULL`);
+    found = true;
+  }
+  if (found) tell(store.id, 'billetera');
+}
+
+export async function wallet({ store, owner, member }, params) {
+  const live = isLive();
+  const days = DAYS.includes(Number(params.days)) ? Number(params.days) : 0;
+  const page = int(params.page, 1, 1000);
+  const since = (column) => (days ? sql`AND (${column} AT TIME ZONE 'America/Bogota')::date > (NOW() AT TIME ZONE 'America/Bogota')::date - ${days}` : sql``);
+  const own = sql`store_id = ${store.id} AND live = ${live}`;
+  const sales = sql`SELECT 'venta' AS type, id, order_id, order_number, customer AS name, amount, net, method, status, '' AS note, paid_at AS at FROM matienda_payments WHERE ${own} ${since(sql`paid_at`)}`;
+  const outs = sql`SELECT 'retiro' AS type, id, '' AS order_id, 0 AS order_number, account_label AS name, amount, amount AS net, '' AS method, status, note, created_at AS at FROM matienda_payouts WHERE ${own} ${since(sql`created_at`)}`;
+  const rows = params.type === 'ventas' ? sales : params.type === 'retiros' ? outs : sql`${sales} UNION ALL ${outs}`;
+  const [now, sums, direct, waiting, items] = await Promise.all([
+    one(sql`SELECT ${balanceSql(store.id, live)} AS balance, (SELECT COALESCE(SUM(amount), 0) FROM matienda_payments WHERE ${own} AND status = 'aprobado' AND net IS NULL) AS coming`),
+    one(sql`SELECT COUNT(*) AS sales, COALESCE(SUM(amount), 0) AS gross, COALESCE(SUM(net), 0) AS net, COALESCE(SUM(amount - net), 0) AS fee FROM matienda_payments WHERE ${own} AND status = 'aprobado' ${since(sql`paid_at`)}`),
+    // Lo que pagaron por Nequi, contra entrega y demás no pasa por aquí: le llega directo a la tienda.
+    one(sql`SELECT COALESCE(SUM(total), 0) AS total FROM matienda_orders o WHERE store_id = ${store.id} AND currency = 'COP' AND payment_status = 'pagado' AND NOT EXISTS (SELECT 1 FROM matienda_payments p WHERE p.order_id = o.id AND p.status = 'aprobado') ${since(sql`created_at`)}`),
+    one(sql`SELECT id, amount, account_label, created_at FROM matienda_payouts WHERE ${own} AND status = 'pendiente'`),
+    query(sql`SELECT * FROM (${rows}) m ORDER BY at DESC, id LIMIT ${SIZE + 1} OFFSET ${(page - 1) * SIZE}`),
+  ]);
+  fillNets(store, live).catch((err) => console.warn('[matienda] comisión', err.message));
+  const balance = Number(now.balance);
+  return {
+    ready: onlineReady(), live, days, page, owner, admin: await isAdmin(member.user_id),
+    balance, available: Math.max(0, whole(balance)), coming: Number(now.coming), direct: Number(direct.total),
+    sums: Object.fromEntries(Object.entries(sums).map(([key, value]) => [key, Number(value)])),
+    waiting: waiting && { ...waiting, amount: Number(waiting.amount) },
+    account: { label: store.payout_label, data: owner ? readJson(unseal(store.payout_enc), null) : null },
+    items: items.slice(0, SIZE).map((row) => ({ ...row, order_number: Number(row.order_number), amount: Number(row.amount), net: row.net === null ? null : Number(row.net) })),
+    more: items.length > SIZE,
+  };
+}
+
+/** Mover dinero es solo de quien creó la tienda, aunque haya más gente en el equipo. */
+const onlyOwner = (ctx) => { if (!ctx.owner) throw fail('Solo el dueño de la tienda puede manejar los retiros.', 403); };
+
+function readAccount(body) {
+  const kind = String(body.kind);
+  if (!Object.hasOwn(PAYOUT_KINDS, kind)) throw fail('Elige a dónde te enviamos el dinero.');
+  const type = PAYOUT_KINDS[kind];
+  const number = String(body.number || '').replace(/\D/g, '');
+  const bank = type.bank ? line(body.bank, 60) : '';
+  if (type.bank && bank.length < 2) throw fail('Elige tu banco.');
+  if (type.bank ? !/^\d{6,20}$/.test(number) : !/^3\d{9}$/.test(number)) throw fail(type.bank ? 'Revisa el número de la cuenta.' : `Revisa el número de ${type.name}: son 10 dígitos y empieza por 3.`);
+  const holder = line(body.holder, 80);
+  const document = String(body.document || '').replace(/[^\dA-Za-z-]/g, '').slice(0, 20);
+  if (holder.length < 5) throw fail('Escribe el nombre completo del titular.');
+  if (document.length < 5) throw fail('Escribe el documento del titular.');
+  return { kind, bank: BANKS.find((name) => name.toLowerCase() === bank.toLowerCase()) || bank, number, holder, document };
+}
+const labelOf = (account) => `${PAYOUT_KINDS[account.kind].bank ? account.bank : PAYOUT_KINDS[account.kind].name} terminada en ${account.number.slice(-4)}`;
+
+export async function saveAccount(ctx, body) {
+  onlyOwner(ctx);
+  const { store, member } = ctx;
+  const account = readAccount(body);
+  const label = labelOf(account);
+  await query(sql`UPDATE matienda_stores SET payout_enc = ${seal(JSON.stringify(account))}, payout_label = ${label}, updated_at = NOW() WHERE id = ${store.id}`);
+  log(ctx, 'pago', `Cambió la cuenta de los retiros: ${label}`, WALLET);
+  // Si no fue la persona dueña, así se entera antes de que salga dinero.
+  send(member.email, payoutAccountMail({ store, label }));
+  tell(store.id, 'billetera');
+  return { label, data: account };
+}
+
+let send = () => {};
+export function setWalletMailer(mailer) {
+  send = (to, mail) => { if (to) mailer({ to, ...mail })?.catch?.((err) => console.warn('[matienda] correo', err?.message || err)); };
+}
+
+export async function askPayout(ctx, body) {
+  onlyOwner(ctx);
+  const { store, member } = ctx;
+  if (!store.payout_enc) throw fail('Primero dinos a qué cuenta te enviamos el dinero.', 409, 'account');
+  const cents = toCents(body.amount, 'COP');
+  if (!cents) throw fail('Escribe cuánto quieres retirar.');
+  const live = isLive();
+  const row = { id: newId(), amount: cents, store_name: store.name, account_label: store.payout_label, person: member.name, live };
+  let saved;
+  try {
+    // El saldo se revisa en la misma orden que guarda el retiro.
+    saved = await one(sql`INSERT INTO matienda_payouts (id, store_id, store_name, amount, account_enc, account_label, person, person_email, live)
+      SELECT ${row.id}, ${store.id}, ${store.name}, ${cents}, ${store.payout_enc}, ${store.payout_label}, ${member.name}, ${member.email}, ${live} WHERE ${cents} <= ${balanceSql(store.id, live)} RETURNING id`);
+  } catch (err) {
+    if (isDuplicate(err)) throw fail('Ya tienes un retiro en camino. Cuando llegue puedes pedir otro.', 409);
+    throw err;
+  }
+  if (!saved) throw fail('Ese valor es más de lo que tienes disponible.', 409);
+  log(ctx, 'pago', 'Pidió un retiro de la billetera', WALLET);
+  send(member.email, payoutMail({ store, payout: { ...row, status: 'pendiente' } }));
+  send(config.mail.alertTo, payoutAskMail({ store, payout: row }));
+  tell(store.id, 'billetera');
+  return { ok: true, id: row.id };
+}
+
+/* ---------- Administración de la plataforma ---------- */
+
+export async function isAdmin(userId) {
+  const row = await one(sql`SELECT is_admin FROM profiles WHERE id::text = ${userId}`).catch(() => null);
+  return [true, 'true', 't', 1, '1'].includes(row?.is_admin);
+}
+async function onlyAdmin(profile) {
+  if (!(await isAdmin(profile.id))) throw fail('Esta sección es solo para la administración de MaTienda.', 403);
+}
+
+/** Retiros de todas las tiendas. Aquí sí va la cuenta completa: hace falta para enviar el dinero. */
+export async function listPayouts(profile, params) {
+  await onlyAdmin(profile);
+  const live = isLive();
+  const done = params.view === 'listos';
+  const page = int(params.page, 1, 1000);
+  const rows = await query(sql`SELECT p.*, s.slug, ${balanceSql(sql`p.store_id`, live)} AS balance FROM matienda_payouts p LEFT JOIN matienda_stores s ON s.id = p.store_id
+    WHERE p.live = ${live} AND p.status ${done ? sql`<>` : sql`=`} 'pendiente' ORDER BY ${done ? sql`p.done_at DESC` : sql`p.created_at`} LIMIT ${SIZE + 1} OFFSET ${(page - 1) * SIZE}`);
+  const sums = await one(sql`SELECT COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM matienda_payouts WHERE live = ${live} AND status = 'pendiente'`);
+  return {
+    live, page, more: rows.length > SIZE, waiting: { n: Number(sums.n), total: Number(sums.total) },
+    // short: le devolvieron un pago después de pedir el retiro y ya no le alcanza.
+    items: rows.slice(0, SIZE).map(({ account_enc: account, balance, ...row }) => ({ ...row, amount: Number(row.amount), short: !done && Number(balance) < 0, account: readJson(unseal(account), {}) })),
+  };
+}
+
+export async function closePayout(profile, id, body) {
+  await onlyAdmin(profile);
+  const status = body.status === 'pagado' ? 'pagado' : body.status === 'rechazado' ? 'rechazado' : '';
+  if (!status) throw fail('Elige si lo pagaste o lo rechazas.');
+  const note = line(body.note, 160);
+  if (status === 'rechazado' && note.length < 4) throw fail('Escribe por qué lo rechazas: la tienda lo va a leer.');
+  const row = await one(sql`UPDATE matienda_payouts SET status = ${status}, note = ${note}, done_at = NOW() WHERE id = ${id} AND status = 'pendiente' RETURNING *`);
+  if (!row) throw fail('Ese retiro ya se había cerrado.', 409);
+  const payout = { ...row, amount: Number(row.amount) };
+  const store = await one(sql`SELECT * FROM matienda_stores WHERE id = ${row.store_id}`);
+  if (store) {
+    await notify(store.id, 'billetera', 'retiro', status === 'pagado' ? 'Tu retiro ya salió' : 'No pudimos enviar tu retiro', status === 'pagado' ? `A ${row.account_label}` : note, WALLET);
+    send(row.person_email, payoutMail({ store, payout }));
+    tell(store.id, 'billetera');
+  }
+  return { ok: true };
+}

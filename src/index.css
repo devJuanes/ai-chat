@@ -50,6 +50,27 @@
   --color-en-bad-edge: #b84a4a;
   --color-en-bad-tint: #472a37;
   --font-en: 'DM Sans', Inter, system-ui, sans-serif;
+
+  /* MaTienda: gris claro, tarjetas blancas, negro para lo activo y naranja para la acción (hot: naranja que se lee como texto) */
+  --color-ti-canvas: #f3f3f5;
+  --color-ti-card: #ffffff;
+  --color-ti-soft: #f7f7f9;
+  --color-ti-line: #e4e4e9;
+  --color-ti-ink: #17171b;
+  --color-ti-dim: #62626b;
+  --color-ti-accent: #f55a0a;
+  --color-ti-hot: #c24100;
+  --color-ti-press: #df4d00;
+  --color-ti-tint: #fff0e6;
+  --color-ti-ok: #0b7a3b;
+  --color-ti-ok-tint: #dcf8e6;
+  --color-ti-bad: #c81e2b;
+  --color-ti-bad-tint: #ffe8ea;
+  --color-ti-blue: #1d5bd8;
+  --color-ti-blue-tint: #e2edff;
+  --color-ti-violet: #6a34d1;
+  --color-ti-violet-tint: #f0e8ff;
+  --font-ti: Urbanist, 'Segoe UI', system-ui, sans-serif;
 }
 
 @layer base {

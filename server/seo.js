@@ -1,12 +1,13 @@
 /** SEO que sale del servidor: WhatsApp, Facebook y otros leen el HTML sin ejecutar la app. */
 import { injectSeo, publicSeoPaths, seoFor } from '../src/core/seo.js';
 import { absoluteUrl } from '../src/lib/site.js';
+import { storeMeta } from './matienda/public.js';
 import { metaFor, publicPaths } from './matutrade/seo.js';
 
 /** Si la base falla, la página sale con el SEO general de su aplicación. */
 export async function pageHtml(html, pathname, hostname = '') {
   const path = pathname === '/' && hostname.startsWith('educreator.') ? '/educreator' : pathname;
-  const page = await metaFor(path).catch(() => null);
+  const page = await (path.startsWith('/t/') ? storeMeta(path) : metaFor(path)).catch(() => null);
   return injectSeo(html, seoFor(path, page || {}));
 }
 

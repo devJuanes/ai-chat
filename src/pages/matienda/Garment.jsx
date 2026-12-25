@@ -1,0 +1,25 @@
+/** Dibujos propios para la portada, las pantallas vacías y los productos sin foto. */
+const SHAPES = {
+  tee: (c) => <><path d="M34 22 14 34l8 20 10-5v49h56V49l10 5 8-20-20-12c-4 8-13 11-26 11s-22-3-26-11Z" fill={c[0]} /><path d="M34 22c4 8 13 11 26 11s22-3 26-11l-6-3c-4 5-11 7-20 7s-16-2-20-7Z" fill={c[1]} /><path d="M32 49v49M88 49v49" stroke={c[1]} strokeWidth="2" fill="none" /></>,
+  hoodie: (c) => <><path d="M38 24 18 38 8 92l14 4 8-34v40h60V62l8 34 14-4-10-54-20-14Z" fill={c[0]} /><path d="M38 24c2-12 12-18 22-18s20 6 22 18c-4 11-12 17-22 17s-18-6-22-17Z" fill={c[1]} /><path d="M47 22c2-7 7-10 13-10s11 3 13 10c-3 7-7 10-13 10s-10-3-13-10Z" fill={c[2]} /><path d="M42 70h36l6 20H36Z" fill={c[1]} /><path d="M54 38v16M66 38v16" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" /></>,
+  pants: (c) => <><path d="M34 12h52l6 94H66l-6-62-6 62H28Z" fill={c[0]} /><path d="M34 12h52l.8 11H33.2Z" fill={c[1]} /><path d="M60 23v21M41 23c0 9-3 12-8 13M79 23c0 9 3 12 8 13" stroke={c[1]} strokeWidth="2.5" fill="none" /></>,
+  shoe: (c) => <><path d="M12 48c8 4 16 3 22-6l10-8c8 16 22 25 40 28 14 2 24 7 24 18v6H12Z" fill={c[0]} /><path d="M10 82h98v5a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8Z" fill={c[2]} /><path d="m48 46 10-7M56 54l9-8M66 60l7-9" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" /><path d="M12 48v20h20c8 0 10-10 2-26-6 9-14 10-22 6Z" fill={c[1]} /></>,
+  bag: (c) => <><path d="M42 44V32a18 18 0 0 1 36 0v12" stroke={c[1]} strokeWidth="6" fill="none" /><path d="M22 40h76l8 62a5 5 0 0 1-5 6H19a5 5 0 0 1-5-6Z" fill={c[0]} /><path d="M44 58c0 20 32 20 32 0" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" /></>,
+  mug: (c) => <><path d="M84 46h10a15 15 0 0 1 0 38H82" stroke={c[1]} strokeWidth="8" fill="none" /><path d="M22 34h64v52a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16Z" fill={c[0]} /><path d="M22 34h64v9H22Z" fill={c[1]} /><path d="M42 24c-4-5 4-8 0-14M58 24c-4-5 4-8 0-14" stroke={c[2]} strokeWidth="4" strokeLinecap="round" fill="none" /></>,
+  bottle: (c) => <><rect x="46" y="8" width="28" height="22" rx="6" fill={c[1]} /><path d="M40 34h40a10 10 0 0 1 10 10v56a12 12 0 0 1-12 12H42a12 12 0 0 1-12-12V44a10 10 0 0 1 10-10Z" fill={c[0]} /><rect x="42" y="56" width="36" height="32" rx="8" fill={c[2]} /></>,
+  phone: (c) => <><rect x="30" y="6" width="60" height="108" rx="15" fill={c[1]} /><rect x="36" y="13" width="48" height="94" rx="9" fill={c[0]} /><rect x="50" y="17" width="20" height="6" rx="3" fill={c[1]} /><circle cx="60" cy="58" r="13" fill={c[2]} /></>,
+  headset: (c) => <><path d="M22 72V60a38 38 0 0 1 76 0v12" stroke={c[1]} strokeWidth="9" fill="none" /><rect x="12" y="62" width="25" height="42" rx="11" fill={c[0]} /><rect x="83" y="62" width="25" height="42" rx="11" fill={c[0]} /></>,
+  lamp: (c) => <><path d="M40 12h40l20 48H20Z" fill={c[0]} /><path d="M60 60v38" stroke={c[1]} strokeWidth="7" /><path d="M36 98h48a6 6 0 0 1 6 10H30a6 6 0 0 1 6-10Z" fill={c[1]} /></>,
+  plant: (c) => <><path d="M60 70C34 66 24 46 26 22c24 4 36 22 34 48ZM60 70c0-24 12-38 36-42 0 24-12 40-36 42Z" fill={c[0]} /><path d="M34 70h52l-7 38a6 6 0 0 1-6 5H47a6 6 0 0 1-6-5Z" fill={c[1]} /></>,
+  box: (c) => <><path d="m60 10 46 22-46 22L14 32Z" fill={c[2]} /><path d="M14 32v52l46 24V54Z" fill={c[0]} /><path d="M106 32v52l-46 24V54Z" fill={c[1]} /></>,
+  burger: (c) => <><path d="M16 52c0-24 20-36 44-36s44 12 44 36Z" fill={c[0]} /><rect x="12" y="56" width="96" height="12" rx="6" fill={c[2]} /><rect x="16" y="72" width="88" height="13" rx="6" fill={c[1]} /><path d="M16 89h88c0 12-8 17-18 17H34c-10 0-18-5-18-17Z" fill={c[0]} /></>,
+  chat: (c) => <><path d="M22 20h76a12 12 0 0 1 12 12v40a12 12 0 0 1-12 12H56L34 102V84H22a12 12 0 0 1-12-12V32a12 12 0 0 1 12-12Z" fill={c[0]} /><path d="M32 42h56M32 58h34" stroke="#fff" strokeWidth="6" strokeLinecap="round" /></>,
+  star: (c) => <path d="m60 12 14.500 30.500 33.500 4.500-24.500 23 6.200 33.200L60 87l-29.700 16.200L36.500 70 12 47l33.500-4.500Z" fill={c[0]} />,
+  team: (c) => <><circle cx="82" cy="42" r="15" fill={c[1]} /><path d="M58 100c0-20 10-32 24-32s26 12 26 32Z" fill={c[1]} /><circle cx="46" cy="38" r="19" fill={c[0]} /><path d="M12 102c0-25 14-39 34-39s34 14 34 39Z" fill={c[0]} /></>,
+};
+const COLORS = { bottle: ['#ff7aa8', '#c22f66', '#fff'], phone: ['#2b7bff', '#1c2434', '#fff'], headset: ['#8650ff', '#4d25ab'], lamp: ['#ffb400', '#5f4a2c'], plant: ['#1fae54', '#d3622b'], box: ['#e39a52', '#c47a35', '#f3bd80'], burger: ['#f2a03d', '#7a3a1d', '#4cb04f'], tee: ['#ff6a13', '#d94f00', '#ffc7a3'], hoodie: ['#8f1d2c', '#741522', '#4d0c15'], pants: ['#6d5746', '#4f3e31', '#caa'], shoe: ['#1f4fbf', '#173c93', '#e6e5e2'], bag: ['#0f6f3a', '#0a4f29', '#fff'], mug: ['#f0a000', '#c17f00', '#cfcdc8'], chat: ['#ff6a13', '#d94f00', '#fff'], star: ['#f0a000'], team: ['#191918', '#8d8a84'] };
+
+export default function Garment({ kind = 'tee', colors, muted, className }) {
+  const shape = SHAPES[kind] || SHAPES.tee;
+  return <svg viewBox="0 0 120 120" className={className} aria-hidden="true">{shape(muted ? ['#dcdce2', '#c9c9d1', '#ebebf0'] : colors || COLORS[kind] || COLORS.tee)}</svg>;
+}

@@ -6,6 +6,7 @@ import GoogleAnalytics from './components/seo/GoogleAnalytics';
 import ScrollToTop from './components/ScrollToTop';
 import { magrookFromGrok } from './lib/magrookPaths';
 import { isEnglishPath } from './lib/englishPaths';
+import { isTiendaPath } from './lib/matiendaPaths';
 import { EDU_LANDING, isEduCreatorHost } from './lib/eduPaths';
 
 const AppLayout = lazy(() => import('./layouts/AppLayout'));
@@ -122,6 +123,33 @@ const EnglishChat = lazy(() => import('./pages/english/EnglishChat').then((mod) 
 const EnglishProfile = lazy(() => import('./pages/english/EnglishProfile').then((mod) => ({ default: mod.EnglishProfile })));
 const EnglishCourses = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishCourses })));
 const EnglishAbout = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishAbout })));
+const MatiendaLanding = lazy(() => import('./pages/matienda/MatiendaLanding'));
+const MatiendaAuth = lazy(() => import('./pages/matienda/MatiendaAuth'));
+const MatiendaInvite = lazy(() => import('./pages/matienda/Invite'));
+const MatiendaPanel = lazy(() => import('./pages/matienda/PanelLayout'));
+const MatiendaDashboard = lazy(() => import('./pages/matienda/Dashboard'));
+const MatiendaProducts = lazy(() => import('./pages/matienda/Products'));
+const MatiendaProductForm = lazy(() => import('./pages/matienda/ProductForm'));
+const MatiendaOrders = lazy(() => import('./pages/matienda/Orders'));
+const MatiendaOrder = lazy(() => import('./pages/matienda/Orders').then((mod) => ({ default: mod.OrderPage })));
+const MatiendaMessages = lazy(() => import('./pages/matienda/Messages'));
+const MatiendaReviews = lazy(() => import('./pages/matienda/Reviews'));
+const MatiendaTeam = lazy(() => import('./pages/matienda/Team'));
+const MatiendaActivity = lazy(() => import('./pages/matienda/Activity'));
+const MatiendaSettings = lazy(() => import('./pages/matienda/StoreSettings'));
+const MatiendaStock = lazy(() => import('./pages/matienda/Inventory'));
+const MatiendaCustomers = lazy(() => import('./pages/matienda/Customers'));
+const MatiendaProfits = lazy(() => import('./pages/matienda/Profits'));
+const MatiendaWallet = lazy(() => import('./pages/matienda/Wallet'));
+const MatiendaPayouts = lazy(() => import('./pages/matienda/Payouts'));
+const MatiendaCoupons = lazy(() => import('./pages/matienda/Coupons'));
+const MatiendaShare = lazy(() => import('./pages/matienda/Share'));
+const ShopLayout = lazy(() => import('./pages/matienda/shop/ShopLayout'));
+const ShopHome = lazy(() => import('./pages/matienda/shop/ShopHome'));
+const ShopProduct = lazy(() => import('./pages/matienda/shop/ShopProduct'));
+const ShopCheckout = lazy(() => import('./pages/matienda/shop/ShopCheckout'));
+const ShopPurchases = lazy(() => import('./pages/matienda/shop/ShopPurchases'));
+const ShopOrder = lazy(() => import('./pages/matienda/shop/ShopOrder'));
 
 function BotsIndexRedirect() {
   const { search } = useLocation();
@@ -154,6 +182,7 @@ function RootEntry() {
 /** Mientras carga una pantalla de MatuEnglish se ve su fondo, no un destello blanco. */
 function RouteFallback() {
   const { pathname } = useLocation();
+  if (isTiendaPath(pathname)) return <div className="h-dvh bg-ti-canvas" />;
   return isEnglishPath(pathname) ? <div className="h-dvh bg-en-bg" /> : null;
 }
 
@@ -192,6 +221,39 @@ export default function App() {
         <Route path="/magrook" element={<MagrookLanding />} />
         <Route path="/matutrade" element={<MatuTradeLanding />} />
         <Route path="/matuenglish" element={<MatuEnglishLanding />} />
+        <Route path="/matienda" element={<MatiendaLanding />} />
+        <Route path="/matienda/login" element={<MatiendaAuth key="login" />} />
+        <Route path="/matienda/registro" element={<MatiendaAuth key="registro" register />} />
+        <Route path="/matienda/invitacion" element={<MatiendaInvite />} />
+        <Route element={<MatiendaPanel />}>
+          <Route path="/matienda/panel" element={<MatiendaDashboard />} />
+          <Route path="/matienda/productos" element={<MatiendaProducts />} />
+          <Route path="/matienda/productos/nuevo" element={<MatiendaProductForm />} />
+          <Route path="/matienda/productos/:productId" element={<MatiendaProductForm />} />
+          <Route path="/matienda/pedidos" element={<MatiendaOrders />} />
+          <Route path="/matienda/pedidos/:orderId" element={<MatiendaOrder />} />
+          <Route path="/matienda/mensajes/:orderId?" element={<MatiendaMessages />} />
+          <Route path="/matienda/resenas" element={<MatiendaReviews />} />
+          <Route path="/matienda/equipo" element={<MatiendaTeam />} />
+          <Route path="/matienda/equipo/actividad" element={<MatiendaActivity />} />
+          <Route path="/matienda/tienda" element={<MatiendaSettings />} />
+          <Route path="/matienda/inventario" element={<MatiendaStock />} />
+          <Route path="/matienda/clientes" element={<MatiendaCustomers />} />
+          <Route path="/matienda/ganancias" element={<MatiendaProfits />} />
+          <Route path="/matienda/billetera" element={<MatiendaWallet />} />
+          <Route path="/matienda/retiros" element={<MatiendaPayouts />} />
+          <Route path="/matienda/cupones" element={<MatiendaCoupons />} />
+          <Route path="/matienda/compartir" element={<MatiendaShare />} />
+          <Route path="/matienda/*" element={<Navigate to="/matienda/panel" replace />} />
+        </Route>
+        {/* Tienda pública de cada negocio */}
+        <Route path="/t/:slug/pedido/:token" element={<ShopOrder />} />
+        <Route path="/t/:slug" element={<ShopLayout />}>
+          <Route path="compras" element={<ShopPurchases />} />
+          <Route index element={<ShopHome />} />
+          <Route path="p/:productId" element={<ShopProduct />} />
+          <Route path="pedir" element={<ShopCheckout />} />
+        </Route>
         <Route element={<EnglishLayout />}>
           <Route path="/matuenglish/hoy" element={<EnglishHome />} />
           <Route path="/matuenglish/ruta" element={<EnglishPath />} />
