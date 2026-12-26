@@ -218,6 +218,15 @@ export function cleanWhatsapp(value) {
 export const whatsappUrl = (phone, text = '') => `https://wa.me/${phone}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 
 export const storePath = (slug) => `/t/${slug}`;
+/** Dirección propia de cada categoría: /t/tienda/c/zapatos. */
+export const categoryLink = (category) => category.link || slugify(category.name, 60) || category.id;
+export const categoryPath = (slug, category) => `/t/${slug}/c/${categoryLink(category)}`;
+/** Pone el enlace a cada categoría. Si dos quedan iguales ("Niños" y "Ninos"), la segunda usa su id. */
+export function linkCategories(list) {
+  const used = new Set();
+  return list.map((item) => { const link = categoryLink({ name: item.name, id: item.id }); const mine = used.has(link) ? item.id : link; used.add(mine); return { ...item, link: mine }; });
+}
+export const categoryOf = (list, link) => list.find((item) => item.link === link) || list.find((item) => item.id === link) || null;
 /** Recibe el producto (sale con su nombre) o solo su id, que también abre. */
 export const productPath = (slug, product) => `/t/${slug}/p/${typeof product === 'string' ? product : product.link || product.id}`;
 

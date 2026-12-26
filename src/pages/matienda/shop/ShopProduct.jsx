@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-r
 import { ArrowLeft, ChevronRight, CreditCard, FileText, Layers, ListChecks, Share2, ShoppingCart, Sparkles, Star, Store as StoreIcon, Truck, Zap } from 'lucide-react';
 import SeoHead from '../../../components/seo/SeoHead';
 import { productSeo } from '../../../core/matiendaSeo';
-import { MAX_UNITS, PAY_METHODS, askMessage, badgeOf, discount, money, productPath, sizeName, stockState, storePath, whatsappUrl } from '../../../core/matienda';
+import { MAX_UNITS, PAY_METHODS, askMessage, badgeOf, categoryPath, discount, money, productPath, sizeName, stockState, storePath, whatsappUrl } from '../../../core/matienda';
 import { copyText, shopApi, when } from '../api';
 import { useToast } from '../toast';
 import { Presence } from '../stage';
@@ -101,8 +101,8 @@ function Product({ product }) {
     <main className="bg-[#f4f4f6]"><div className="mx-auto max-w-[1440px] md:px-8 md:pb-16 md:pt-4">
       <SeoHead path={productPath(store.slug, product)} {...seo} />
       <div className="flex min-h-13 items-center gap-2 bg-white px-1.5 md:mb-3 md:min-h-11 md:bg-transparent md:px-0">
-        <Link to={category ? `${storePath(store.slug)}?categoria=${category.id}` : storePath(store.slug)} className="ti-press inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[13px] px-2.5 text-[16px] font-semibold text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink md:hidden"><ArrowLeft size={20} aria-hidden="true" className="shrink-0" /><span className="truncate">{category?.name || 'Catálogo'}</span></Link>
-        <nav aria-label="Dónde estás" className="flex min-w-0 items-center gap-1.5 text-[14px] text-ti-dim max-md:hidden"><Link to={storePath(store.slug)} className="py-1.5 text-ti-dim hover:text-ti-ink">Inicio</Link>{category ? <><ChevronRight size={14} aria-hidden="true" className="shrink-0" /><Link to={`${storePath(store.slug)}?categoria=${category.id}`} className="shrink-0 py-1.5 text-ti-dim hover:text-ti-ink">{category.name}</Link></> : null}<ChevronRight size={14} aria-hidden="true" className="shrink-0" /><span className="truncate text-ti-ink">{product.name}</span></nav>
+        <Link to={category ? categoryPath(store.slug, category) : storePath(store.slug)} className="ti-press inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[13px] px-2.5 text-[16px] font-semibold text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink md:hidden"><ArrowLeft size={20} aria-hidden="true" className="shrink-0" /><span className="truncate">{category?.name || 'Catálogo'}</span></Link>
+        <nav aria-label="Dónde estás" className="flex min-w-0 items-center gap-1.5 text-[14px] text-ti-dim max-md:hidden"><Link to={storePath(store.slug)} className="py-1.5 text-ti-dim hover:text-ti-ink">Inicio</Link>{category ? <><ChevronRight size={14} aria-hidden="true" className="shrink-0" /><Link to={categoryPath(store.slug, category)} className="shrink-0 py-1.5 text-ti-dim hover:text-ti-ink">{category.name}</Link></> : null}<ChevronRight size={14} aria-hidden="true" className="shrink-0" /><span className="truncate text-ti-ink">{product.name}</span></nav>
         <button type="button" onClick={share} className="ti-press ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[13px] border-0 bg-transparent px-3 text-[15px] font-semibold text-ti-ink hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-ti-ink"><Share2 size={18} aria-hidden="true" />Compartir</button>
       </div>
       <div className="grid gap-4 bg-white md:grid-cols-[1.1fr_1fr] md:gap-10 md:rounded-[26px] md:p-6">

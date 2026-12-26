@@ -100,9 +100,9 @@ export async function createStore(profile, body, sendMail) {
 }
 
 const BOOLEANS = ['show_prices', 'show_stock', 'reviews_on', 'published', 'delivery_on', 'pickup_on', 'shipping_free'];
-const LINES = { tagline: 120, address: 160 };
+const LINES = { tagline: 120, address: 160, seo_title: 70, seo_text: 170 };
 
-const FIELDS = { perks: 'los avisos', shipping_free: 'el envío', name: 'el nombre', slug: 'el enlace', tagline: 'la frase', about: 'la descripción', logo: 'el logo', cover: 'la portada', color: 'el color', email: 'el correo', whatsapp: 'el WhatsApp', instagram: 'el Instagram', address: 'la dirección', currency: 'la moneda', mode: 'la forma de vender', inventory_only: 'la forma de vender', show_prices: 'los precios a la vista', show_stock: 'las unidades a la vista', reviews_on: 'las reseñas', published: 'si la tienda está abierta', delivery_on: 'los envíos', pickup_on: 'recoger en tienda', shipping_fee: 'el valor del envío', free_shipping_from: 'el envío gratis', trade: 'lo que vende', banners: 'los banners', promo_text: 'la franja de arriba', offers_end: 'la fecha de las ofertas' };
+const FIELDS = { perks: 'los avisos', shipping_free: 'el envío', name: 'el nombre', slug: 'el enlace', tagline: 'la frase', seo_title: 'el título para Google', seo_text: 'el texto para Google', about: 'la descripción', logo: 'el logo', cover: 'la portada', color: 'el color', email: 'el correo', whatsapp: 'el WhatsApp', instagram: 'el Instagram', address: 'la dirección', currency: 'la moneda', mode: 'la forma de vender', inventory_only: 'la forma de vender', show_prices: 'los precios a la vista', show_stock: 'las unidades a la vista', reviews_on: 'las reseñas', published: 'si la tienda está abierta', delivery_on: 'los envíos', pickup_on: 'recoger en tienda', shipping_fee: 'el valor del envío', free_shipping_from: 'el envío gratis', trade: 'lo que vende', banners: 'los banners', promo_text: 'la franja de arriba', offers_end: 'la fecha de las ofertas' };
 
 function cleanBanners(list) {
   if (!Array.isArray(list)) throw fail('No pudimos leer los banners.');

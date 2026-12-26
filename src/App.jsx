@@ -263,6 +263,7 @@ export default function App() {
         <Route path="/t/:slug" element={<ShopLayout />}>
           <Route path="compras" element={<ShopPurchases />} />
           <Route index element={<ShopHome />} />
+          <Route path="c/:categoryLink" element={<ShopHome />} />
           <Route path="p/:productId" element={<ShopProduct />} />
           <Route path="pedir" element={<ShopCheckout />} />
           <Route path="pago/:token" element={<ShopPay />} />

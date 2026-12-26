@@ -6,9 +6,9 @@ import { seoFor, seoMetas } from '../../core/seo';
  * Pone en la página el SEO de su ruta al navegar dentro de la app. Los textos de cada
  * aplicación están en core/seo.js; aquí solo se pasan los que dependen de datos.
  */
-export default function SeoHead({ path = '/', title, description, keywords, image, imageAlt, type, noindex, jsonLd, site, themeColor, sized, extra }) {
+export default function SeoHead({ path = '/', title, description, keywords, image, imageAlt, type, noindex, jsonLd, site, themeColor, sized, extra, icon, touchIcon }) {
   useEffect(() => {
-    const seo = seoFor(path, { title, description, keywords, image, imageAlt, type, noindex, site, themeColor, sized, extra });
+    const seo = seoFor(path, { title, description, keywords, image, imageAlt, type, noindex, site, themeColor, sized, extra, icon, touchIcon });
     document.title = seo.title;
 
     for (const [attr, name, content] of seoMetas(seo)) {
@@ -44,7 +44,7 @@ export default function SeoHead({ path = '/', title, description, keywords, imag
     } else if (script) {
       script.remove();
     }
-  }, [path, title, description, keywords, image, imageAlt, type, noindex, jsonLd, site, themeColor, sized, extra]);
+  }, [path, title, description, keywords, image, imageAlt, type, noindex, jsonLd, site, themeColor, sized, extra, icon, touchIcon]);
 
   return null;
 }

@@ -480,3 +480,7 @@ CREATE TABLE IF NOT EXISTS matienda_ticket_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS matienda_ticket_messages_idx ON matienda_ticket_messages (ticket_id, created_at);
+
+-- Título y texto para Google y WhatsApp. Vacío = el automático (src/core/matiendaSeo.js).
+ALTER TABLE matienda_stores ADD COLUMN IF NOT EXISTS seo_title TEXT NOT NULL DEFAULT '';
+ALTER TABLE matienda_stores ADD COLUMN IF NOT EXISTS seo_text TEXT NOT NULL DEFAULT '';

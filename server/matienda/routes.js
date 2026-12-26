@@ -43,7 +43,7 @@ export function registerPublicStoreRoutes(app) {
   const visitor = (req) => `${clientIp(req)}|${String(req.headers['user-agent'] || '').slice(0, 120)}`;
 
   app.get('/api/matienda/img/:file', sendImage);
-  app.get([`${base}/og/:slug.jpg`, `${base}/og/:slug/:id.jpg`], sendCard);
+  app.get([`${base}/og/:slug.jpg`, `${base}/og/:slug/:id.jpg`, `${base}/og/:slug/c/:category.jpg`], sendCard);
   // El mapa del sitio de todas las tiendas y el de cada una. Siempre al día: sale de la base.
   const map = (work) => async (req, res) => {
     try { res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(await work(req)); } catch (err) { res.status(err.status || 503).end(); }
@@ -197,6 +197,8 @@ export function registerMatiendaRoutes(app, { sendMail }) {
 
   app.get(`${mine}/profits`, guard('pedidos', (ctx, req) => listProfits(ctx, req.query)));
   app.get(`${mine}/products/:id/profit`, guard('pedidos', (ctx, req) => productProfit(ctx, req.params.id)));
+  // Categorías publicadas: con ellas se arma el texto automático para Google y WhatsApp.
+  app.get(`${mine}/seo`, guard('', async (ctx) => ({ categories: await shop.openCategories(ctx.store.id) })));
   app.get(`${mine}/customers`, guard('pedidos', (ctx, req) => listCustomers(ctx, req.query)));
   app.get(`${mine}/orders`, guard('pedidos', (ctx, req) => orders.listOrders(ctx, req.query)));
   app.get(`${mine}/orders/:id`, guard(['pedidos', 'mensajes'], (ctx, req) => orders.getOrder(ctx, req.params.id)));

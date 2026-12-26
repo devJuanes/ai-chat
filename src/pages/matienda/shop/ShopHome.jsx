@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { AtSign, ChevronRight, Flame, MapPin, Sparkles, Star, Zap } from 'lucide-react';
 import SeoHead from '../../../components/seo/SeoHead';
-import { shopSeo } from '../../../core/matiendaSeo';
-import { PAY_METHODS, discount, money, productPath, stockState, storePath, whatsappUrl } from '../../../core/matienda';
+import { categorySeo, shopSeo } from '../../../core/matiendaSeo';
+import { PAY_METHODS, categoryOf, categoryPath, discount, money, productPath, stockState, storePath, whatsappUrl } from '../../../core/matienda';
 import { Avatar, Button, Empty, Modal, Photo, Stars } from '../ui';
 import { useWide } from '../motion';
 import { when } from '../api';
@@ -64,7 +64,7 @@ function Circles({ store, products, categories }) {
   const shown = categories.map((item) => { const mine = products.filter((row) => row.category_id === item.id); return { ...item, photo: (mine.filter((row) => row.images[0]).toSorted((a, b) => b.sold - a.sold)[0] || mine[0]) }; });
   return (
     <Rail label="Categorías" gap="gap-1 md:gap-4" className="py-1 md:[justify-content:safe_center]">
-      {shown.map((item, index) => <li key={item.id} className="w-[84px] shrink-0 snap-start md:w-[116px]"><Link to={`${storePath(store.slug)}?categoria=${item.id}`} className="ti-press group flex flex-col items-center gap-1.5 rounded-[16px] text-center text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink"><span style={{ background: TINTS[index % TINTS.length] }} className="grid size-[70px] place-items-center overflow-hidden rounded-full md:size-[100px]"><Photo src={item.photo?.images[0]} name={item.photo?.name} fit="cover" className="size-full transition-[scale] duration-500 group-hover:scale-110 motion-reduce:scale-100" /></span><span className="line-clamp-2 text-[13.5px] font-semibold leading-[1.15] md:text-[15px]">{item.name}</span></Link></li>)}
+      {shown.map((item, index) => <li key={item.id} className="w-[84px] shrink-0 snap-start md:w-[116px]"><Link to={categoryPath(store.slug, item)} className="ti-press group flex flex-col items-center gap-1.5 rounded-[16px] text-center text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink"><span style={{ background: TINTS[index % TINTS.length] }} className="grid size-[70px] place-items-center overflow-hidden rounded-full md:size-[100px]"><Photo src={item.photo?.images[0]} name={item.photo?.name} fit="cover" className="size-full transition-[scale] duration-500 group-hover:scale-110 motion-reduce:scale-100" /></span><span className="line-clamp-2 text-[13.5px] font-semibold leading-[1.15] md:text-[15px]">{item.name}</span></Link></li>)}
     </Rail>
   );
 }
@@ -87,7 +87,7 @@ function Corners({ store, products, categories }) {
   if (boxes.length < 3) return null;
   return (
     <ul className="-mx-3 my-0 flex snap-x list-none gap-2.5 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:px-0">
-      {boxes.map((box, index) => <li key={box.id} style={{ background: TINTS[(index * 3 + 1) % TINTS.length] }} className="w-[78vw] max-w-[330px] shrink-0 snap-center rounded-[22px] p-3 text-ti-ink md:w-auto md:max-w-none md:p-4"><div className="flex items-center"><Title>{box.name}</Title><More to={`?categoria=${box.id}`} /></div><div className="mt-1 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2.5">{box.items.map((item) => <Link key={item.id} to={productPath(store.slug, item)} aria-label={item.name} className="group overflow-hidden rounded-[14px] bg-white text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink"><span className="block overflow-hidden"><Photo src={item.images[0]} fit="cover" className="aspect-square w-full transition-[scale] duration-500 group-hover:scale-106" /></span><b className="block truncate px-1.5 py-1.5 text-center text-[14px] font-extrabold tracking-[-0.03em]">{item.price === null ? 'Ver' : money(priceFrom(item).price, store.currency)}</b></Link>)}</div></li>)}
+      {boxes.map((box, index) => <li key={box.id} style={{ background: TINTS[(index * 3 + 1) % TINTS.length] }} className="w-[78vw] max-w-[330px] shrink-0 snap-center rounded-[22px] p-3 text-ti-ink md:w-auto md:max-w-none md:p-4"><div className="flex items-center"><Title>{box.name}</Title><More to={categoryPath(store.slug, box)} /></div><div className="mt-1 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-2.5">{box.items.map((item) => <Link key={item.id} to={productPath(store.slug, item)} aria-label={item.name} className="group overflow-hidden rounded-[14px] bg-white text-ti-ink no-underline focus-visible:outline-2 focus-visible:outline-ti-ink"><span className="block overflow-hidden"><Photo src={item.images[0]} fit="cover" className="aspect-square w-full transition-[scale] duration-500 group-hover:scale-106" /></span><b className="block truncate px-1.5 py-1.5 text-center text-[14px] font-extrabold tracking-[-0.03em]">{item.price === null ? 'Ver' : money(priceFrom(item).price, store.currency)}</b></Link>)}</div></li>)}
     </ul>
   );
 }
@@ -138,10 +138,13 @@ function StoreSheet({ store, reviews, chat, onClose }) {
 
 export default function ShopHome() {
   const { store, products, categories, reviews } = useShop();
-  const seo = useMemo(() => shopSeo(store, categories), [categories, store]);
   const [params, setParams] = useSearchParams();
   const wide = useWide(1100);
-  const q = params.get('q') || ''; const category = params.get('categoria') || ''; const only = params.get('ver') || ''; const sort = params.get('orden') || '';
+  const q = params.get('q') || ''; const only = params.get('ver') || ''; const sort = params.get('orden') || '';
+  const { categoryLink } = useParams();
+  const current = categoryLink ? categoryOf(categories, categoryLink) : null;
+  const category = current?.id || '';
+  const seo = useMemo(() => (current ? categorySeo(store, current, products.filter((item) => item.category_id === current.id)) : shopSeo(store, categories)), [categories, current, products, store]);
   const setSort = (value) => setParams((old) => { const next = new URLSearchParams(old); if (value) next.set('orden', value); else next.delete('orden'); return next; }, { replace: true });
   const offers = useMemo(() => offersOf(products), [products]);
   const top = useMemo(() => topOf(products), [products]);
@@ -159,13 +162,17 @@ export default function ShopHome() {
   }, [categories, category, offers, only, products, q, sort, top]);
 
   const filtered = Boolean(q || category || only);
-  const title = q ? `Resultados para “${q}”` : category ? categories.find((item) => item.id === category)?.name || 'Categoría' : only === 'ofertas' ? 'Ofertas' : only === 'vendidos' ? 'Los más vendidos' : only === 'nuevos' ? 'Recién llegados' : 'Todo el catálogo';
+  const title = q ? `Resultados para “${q}”` : category ? current.name : only === 'ofertas' ? 'Ofertas' : only === 'vendidos' ? 'Los más vendidos' : only === 'nuevos' ? 'Recién llegados' : 'Todo el catálogo';
   const boxes = [offers.length > 2 ? { title: 'Ofertas', to: '?ver=ofertas', icon: Zap, products: offers, className: 'bg-[#fbe7e6] text-[#a82b45]' } : null, top.length > 2 ? { title: 'Más vendidos', to: '?ver=vendidos', icon: Flame, products: top, className: 'bg-[#fbefcf] text-[#5f4512]' } : null, { title: 'Recién llegados', to: '?ver=nuevos', icon: Sparkles, products: fresh, className: 'bg-[#e6edfa] text-[#284a86]' }].filter((box) => box && box.products.length > 2).slice(0, 2);
   const sorts = SORTS.filter(([id]) => (store.show_prices || !['menor', 'mayor'].includes(id)) && !(only === 'vendidos' && id === 'vendidos') && !(id === 'vendidos' && !top.length) && !(id === 'notas' && !products.some((item) => item.rating_count)));
 
+  // Los enlaces viejos (?categoria=) y los banners pasan a la página de la categoría. Una que ya no existe vuelve al inicio.
+  const old = params.get('categoria');
+  if (old || (categoryLink && !current)) { const found = old && categoryOf(categories, old); return <Navigate replace to={found ? categoryPath(store.slug, found) : storePath(store.slug)} />; }
+
   return (
     <main className="bg-[#f4f4f6]">
-      <SeoHead path={storePath(store.slug)} {...seo} />
+      <SeoHead path={current ? categoryPath(store.slug, current) : storePath(store.slug)} {...seo} />
       {filtered ? null : (
         <div className="relative">
           <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[62%] max-h-72 bg-linear-to-b from-[var(--shop)] to-transparent opacity-90" />

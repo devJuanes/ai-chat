@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Banknote, Camera, ChevronRight, Copy, CreditCard, ExternalLink, GalleryHorizontalEnd, ImagePlus, LoaderCircle, MessageCircle, Palette, Pencil, Phone, ReceiptText, ShoppingBag, Smartphone, Store, TicketPercent, Trash2, Truck, Wallet } from 'lucide-react';
+import { ArrowLeft, Banknote, Camera, ChevronRight, Copy, CreditCard, ExternalLink, GalleryHorizontalEnd, ImagePlus, LoaderCircle, MessageCircle, Palette, Pencil, Phone, ReceiptText, Search, ShoppingBag, Smartphone, Store, TicketPercent, Trash2, Truck, Wallet } from 'lucide-react';
 import { KINDS, ONLINE_FEE, ONLINE_METHODS, PAY_METHODS, USES, feeOf, inkOn, money, onlineFee, rateText, storePath } from '../../core/matienda';
+import { autoSeo, shopSeo } from '../../core/matiendaSeo';
 import { prettyPhone } from '../../core/countries';
 import { TIENDA_COUPONS, TIENDA_SETTINGS, TIENDA_WALLET } from '../../lib/matiendaPaths';
 import { LivePhone } from './StorePhone';
+import { ChatPreview, SearchPreview } from './SharePreview';
 import PhoneField from './PhoneField';
 import BannerStudio from './BannerStudio';
 import { ColorPick, CurrencySelect, ModePick } from './pickers';
@@ -14,27 +16,30 @@ import { useLoad, useAutosave, useStore } from './store';
 import { useAction, useToast } from './toast';
 import { Button, Card, Field, IconButton, Modal, MoneyField, Notice, PageTitle, Photo, Saved, Select, Tabs, Tag, Tile, Toggle } from './ui';
 
-const KEYS = ['name', 'slug', 'tagline', 'about', 'logo', 'cover', 'color', 'email', 'whatsapp', 'instagram', 'address', 'currency', 'mode', 'show_prices', 'show_stock', 'reviews_on', 'published', 'delivery_on', 'pickup_on', 'shipping_fee', 'free_shipping_from', 'shipping_free', 'trade', 'banners', 'perks', 'offers_end'];
+const KEYS = ['name', 'slug', 'tagline', 'about', 'logo', 'cover', 'color', 'email', 'whatsapp', 'instagram', 'address', 'currency', 'mode', 'show_prices', 'show_stock', 'reviews_on', 'published', 'delivery_on', 'pickup_on', 'shipping_fee', 'free_shipping_from', 'shipping_free', 'trade', 'banners', 'perks', 'offers_end', 'seo_title', 'seo_text'];
 const Block = ({ title, text, className = '', children }) => <Card className={`p-4 sm:p-5 ${className}`}><h2 className="m-0 text-[19px] font-semibold tracking-[-0.01em]">{title}</h2>{text ? <p className="m-0 mt-0.5 text-[15px] leading-snug text-ti-dim">{text}</p> : null}<div className="mt-4 flex flex-col gap-4">{children}</div></Card>;
 
 const PARTS = [
   ['marca', 'Marca', Palette, 'pink', 'tienda'],
   ['portada', 'Banners', GalleryHorizontalEnd, 'red', 'tienda'],
+  ['compartir', 'Google y WhatsApp', Search, 'blue', 'tienda'],
   ['ventas', 'Ventas', ShoppingBag, 'orange', 'tienda'],
   ['contacto', 'Contacto', Phone, 'green', 'tienda'],
-  ['entregas', 'Entregas', Truck, 'blue', 'tienda'],
+  ['entregas', 'Entregas', Truck, 'yellow', 'tienda'],
   ['pagos', 'Pagos', CreditCard, 'violet', 'pagos'],
 ];
 /** Cómo está cada sección hoy, para saberlo sin entrar. */
 function summary(id, form, store) {
   if (id === 'marca') return 'Logo, portada y color';
   if (id === 'portada') return form.banners.length ? `${form.banners.length} ${form.banners.length === 1 ? 'banner' : 'banners'}` : 'Se arman solos';
+  if (id === 'compartir') return !form.logo ? 'Falta tu logo' : form.seo_title || form.seo_text ? 'Con tu texto' : 'Texto automático';
   if (id === 'ventas') return form.published || form.mode === 'inventario' ? USES[form.mode].name : 'Tienda cerrada';
   if (id === 'contacto') return prettyPhone(form.whatsapp) || 'Sin WhatsApp';
   if (id === 'entregas') return form.delivery_on && form.pickup_on ? 'Domicilio y recoger' : form.pickup_on ? 'Solo recoger' : 'Solo domicilio';
   const on = Object.keys(PAY_METHODS).filter((key) => store.pay_methods[key]?.on && (key !== 'landapay' || (store.online_ready && store.currency === 'COP')));
   return on.length === 1 ? PAY_METHODS[on[0]].name : on.length ? `${on.length} activas` : 'Ninguna activa';
 }
+const TRADE_OPTIONS = [['', 'De todo un poco'], ...Object.entries(KINDS).filter(([id]) => id !== 'otro').map(([id, item]) => [id, item.name])];
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' });
 const toForm = (store) => ({ ...Object.fromEntries(KEYS.map((key) => [key, store[key]])), whatsapp: store.whatsapp ? `+${store.whatsapp}` : '', offers_end: store.offers_end ? DAY.format(new Date(store.offers_end)) : '', shipping_fee: store.shipping_fee ? String(store.shipping_fee / 100) : '', free_shipping_from: store.free_shipping_from ? String(store.free_shipping_from / 100) : '' });
 
@@ -128,6 +133,40 @@ function Delivery({ form, set }) {
   );
 }
 
+/** Cómo sale la tienda en Google y al compartir el enlace. Los textos se escriben solos; aquí se pueden cambiar. */
+function Reach({ form, set, upload, busy }) {
+  const { store } = useStore();
+  const { data } = useLoad('/seo');
+  const now = { ...store, name: form.name.trim() || store.name, color: form.color, logo: form.logo, seo_title: form.seo_title.trim(), seo_text: form.seo_text.trim() };
+  const auto = autoSeo(now, data?.categories || []);
+  const seo = { ...shopSeo(now, data?.categories || []), image: shopSeo(store).image };
+  const url = window.location.origin + storePath(store.slug);
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+      <div className="flex min-w-0 flex-col gap-4">
+        {form.logo ? null : (
+          <Card className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+            <span aria-hidden="true" style={{ background: form.color, color: inkOn(form.color) }} className="grid size-16 shrink-0 place-items-center rounded-[18px] text-[28px] font-bold">{(form.name.trim()[0] || '?').toUpperCase()}</span>
+            <div className="min-w-0 flex-1 basis-48 leading-snug"><h2 className="m-0 text-[17px] font-semibold">Sube tu logo</h2><p className="m-0 text-[15px] text-ti-dim">Mientras tanto sale tu inicial al compartir.</p></div>
+            <PickPhoto icon={ImagePlus} busy={busy === 'logo'} onFiles={upload('logo')} label="Subir logo">Subir logo</PickPhoto>
+          </Card>
+        )}
+        <Block title="Texto de tu tienda" text="Se escribe solo con tu nombre y tus categorías. Cámbialo si quieres decirlo a tu manera.">
+          <Field label="Título" value={form.seo_title} onChange={set('seo_title')} placeholder={auto.title} maxLength={70} />
+          <Field area label="Descripción" value={form.seo_text} onChange={set('seo_text')} placeholder={auto.description} maxLength={170} rows={4} />
+          <Select tall label="Qué vendes" value={form.trade} onChange={set('trade', true)} options={TRADE_OPTIONS} />
+          {form.seo_title || form.seo_text ? <Button className="self-start" onClick={() => { set('seo_title', true)(''); set('seo_text', true)(''); }}>Volver al automático</Button> : null}
+        </Block>
+        <p className="m-0 px-1 text-[15px] leading-snug text-ti-dim">Cada categoría y cada producto también tiene su propia página para Google. Aparecer puede tardar días o semanas, y Google decide qué muestra.</p>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Block title="Al compartir por WhatsApp"><ChatPreview store={now} seo={seo} url={url} /></Block>
+        <Block title="En Google"><SearchPreview store={now} seo={seo} url={url} /></Block>
+      </div>
+    </div>
+  );
+}
+
 /** Marca, ventas, contacto y entregas. Todo se guarda solo. */
 function PagePart({ part, form, set, upload, busy }) {
   if (part === 'marca') return (
@@ -140,6 +179,7 @@ function PagePart({ part, form, set, upload, busy }) {
       </div>
     </Card>
   );
+  if (part === 'compartir') return <Reach form={form} set={set} upload={upload} busy={busy} />;
   if (part === 'portada') return <BannerStudio form={form} set={set} />;
   if (part === 'ventas') return (
     <div className="flex flex-col gap-4">
@@ -151,7 +191,7 @@ function PagePart({ part, form, set, upload, busy }) {
           <Toggle label="Mostrar cuántas unidades quedan" checked={form.show_stock} onChange={set('show_stock', true)} />
           <Toggle label="Recibir reseñas" text="La gente califica tus productos y tu tienda." checked={form.reviews_on} onChange={set('reviews_on', true)} />
         </div></Card>}
-        <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-1"><CurrencySelect tall value={form.currency} onChange={set('currency', true)} /><Select tall label="Qué vendes" value={form.trade} onChange={set('trade', true)} options={[['', 'De todo un poco'], ...Object.entries(KINDS).filter(([id]) => id !== 'otro').map(([id, item]) => [id, item.name])]} /></Card>
+        <Card className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-1"><CurrencySelect tall value={form.currency} onChange={set('currency', true)} /><Select tall label="Qué vendes" value={form.trade} onChange={set('trade', true)} options={TRADE_OPTIONS} /></Card>
       </div>
     </div>
   );
@@ -262,7 +302,7 @@ export default function StoreSettings() {
   const set = (key, now) => (value) => { const next = value?.target ? value.target.value : value; setForm((old) => ({ ...old, [key]: next })); putPage({ [key]: next }, now); };
   const upload = (key) => ([file]) => run(async () => set(key, true)(await uploadImage(token, store.id, file)), { key });
   const bare = form.mode === 'inventario';
-  const parts = PARTS.filter(([id, , , , need]) => can(need) && !(bare && ['entregas', 'pagos', 'portada'].includes(id)));
+  const parts = PARTS.filter(([id, , , , need]) => can(need) && !(bare && ['entregas', 'pagos', 'portada', 'compartir'].includes(id)));
   if (!parts.length) return <Notice>No tienes permiso para cambiar la tienda.</Notice>;
   const part = parts.some(([id]) => id === params.get('parte')) ? params.get('parte') : parts[0][0];
   const paying = part === 'pagos';

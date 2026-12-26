@@ -155,8 +155,8 @@ export function seoFor(pathname, page = {}) {
     robots: page.noindex || !open ? ROBOTS.none : ROBOTS.index,
     url: absoluteUrl(path),
     category: LANDINGS[path] ? app.category : null,
-    icon: app.icon || ICON,
-    touchIcon: app.touchIcon || TOUCH_ICON,
+    icon: page.icon || app.icon || ICON,
+    touchIcon: page.touchIcon || app.touchIcon || TOUCH_ICON,
   };
 }
 
@@ -222,6 +222,6 @@ const BLOCK = /<!--seo-->[\s\S]*?<!--\/seo-->/;
 /** Cambia el bloque de SEO del index.html por el de esta página. */
 export function injectSeo(html, seo) {
   return html.replace(BLOCK, () => `<!--seo-->\n    ${renderSeo(seo)}\n    <!--/seo-->`)
-    .replace(`href="${ICON}"`, `href="${seo.icon || ICON}"`)
-    .replace(`href="${TOUCH_ICON}"`, `href="${seo.touchIcon || TOUCH_ICON}"`);
+    .replace(`href="${ICON}"`, () => `href="${escapeHtml(seo.icon || ICON)}"`)
+    .replace(`href="${TOUCH_ICON}"`, () => `href="${escapeHtml(seo.touchIcon || TOUCH_ICON)}"`);
 }

@@ -19,7 +19,7 @@ const STEPS = [
   ['¿Cómo se llama tu tienda?', 'Es lo primero que ven tus clientes.'],
   ['¿Qué vendes?', 'Te dejamos unas categorías listas para empezar.'],
   ['¿Para qué la vas a usar?', 'Lo puedes cambiar cualquier día.'],
-  ['Dale tu estilo', 'Elige un color y sube tu logo si ya lo tienes.'],
+  ['Dale tu estilo', 'Tu color y tu logo salen en la tienda y al compartir el enlace.'],
   ['¿Dónde te escriben?', 'Tus clientes te contactan a este WhatsApp.'],
 ];
 const PIECES = ['#ff6a13', '#2b7bff', '#1fae54', '#ff3d7f', '#8650ff', '#ffb400'];
@@ -136,7 +136,7 @@ export default function CreateStore({ token, onDone, onClose, onSignOut }) {
                     {index === 3 ? (
                       <div className="flex flex-col gap-7">
                         <ColorPick value={form.color} onChange={set('color')} label="Color" />
-                        <div><p className="m-0 mb-2.5 text-[15px] font-semibold">Logo <span className="font-medium text-ti-dim">(opcional)</span></p><div className="flex items-center gap-4">{logo ? <img src={logo.url} alt="Tu logo" className="ti-pop-in size-24 shrink-0 rounded-[24px] border border-ti-line object-cover" /> : null}<PhotoInput label={logo ? 'Cambiar logo' : 'Subir logo'} onFiles={([file]) => { if (file.type.startsWith('image/')) setLogo({ file, url: URL.createObjectURL(file) }); else setError('Ese archivo no es una imagen.'); }} className="h-24 flex-1 !rounded-[24px]" /></div></div>
+                        <div><p className="m-0 mb-2.5 text-[15px] font-semibold">Tu logo</p><div className="flex items-center gap-4">{logo ? <img src={logo.url} alt="Tu logo" className="ti-pop-in size-24 shrink-0 rounded-[24px] border border-ti-line object-cover" /> : <span aria-hidden="true" style={{ background: form.color, color: ink }} className="grid size-24 shrink-0 place-items-center rounded-[24px] text-[44px] font-bold transition-colors duration-500">{(form.name.trim()[0] || 'T').toUpperCase()}</span>}<PhotoInput label={logo ? 'Cambiar logo' : 'Subir logo'} onFiles={([file]) => { if (file.type.startsWith('image/')) setLogo({ file, url: URL.createObjectURL(file) }); else setError('Ese archivo no es una imagen.'); }} className="h-24 flex-1 !rounded-[24px]" /></div>{logo ? null : <p className="m-0 mt-2.5 text-[15px] text-ti-dim">Si todavía no tienes, usamos tu inicial. Lo cambias cuando quieras.</p>}</div>
                       </div>
                     ) : null}
                     {index === 4 ? (

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_PERMISSIONS, canMove, cleanWhatsapp, discount, inkOn, money, parsePermissions, shippingFor, slugOk, slugify, stockState, toCents, couponCode, couponValue, guessKind, sizeName, skuFrom, cleanCode, showCode, defaultPerks, askMessage, orderMessage, productPath } from '../src/core/matienda.js';
+import { ALL_PERMISSIONS, askMessage, canMove, categoryOf, categoryPath, cleanCode, cleanWhatsapp, couponCode, couponValue, defaultPerks, discount, guessKind, inkOn, linkCategories, money, orderMessage, parsePermissions, productPath, shippingFor, showCode, sizeName, skuFrom, slugify, slugOk, stockState, toCents } from '../src/core/matienda.js';
 import { COLUMNS, planSheet, sheetRows } from '../src/core/inventorySheet.js';
 import { bucketsOf, priceFor, unitProfit } from '../src/core/profits.js';
 import { COUNTRIES, prettyPhone, splitPhone } from '../src/core/countries.js';
 import { insert, join, sql } from '../server/matienda/sql.js';
 import { schemaStatements } from '../server/matienda/schema.js';
-import { productSeo } from '../src/core/matiendaSeo.js';
+import { autoSeo, categorySeo, productSeo, shopKind, shopSeo } from '../src/core/matiendaSeo.js';
 import { cartLines, findProducts } from '../src/pages/matienda/shop/shop.js';
 
 const textOf = (query) => String(query.text ?? query);
@@ -174,4 +174,30 @@ test('las barras de ganancias cubren todo el periodo sin perder ventas', () => {
   assert.equal(weeks.bars.reduce((sum, bar) => sum + bar.profit, 0), 120);
   const months = bucketsOf([sale('2025-11-30'), sale('2026-12-01')], '2026-12-25');
   assert.deepEqual([months.by, months.bars.length, months.bars[0].profit, months.bars.at(-1).to], ['mes', 14, 60, '2026-12-25']);
+});
+
+test('SEO de la tienda: se arma solo, no usa la frase corta y respeta el texto del dueño', () => {
+  const store = { slug: 'luna', name: 'Luna', tagline: 'Desarrollo de software', mode: 'venta', trade: 'ropa', currency: 'COP', delivery_on: true, pickup_on: false };
+  const seo = shopSeo(store, [{ name: 'Buzos' }, { name: 'Zapatos' }]);
+  assert.equal(seo.title, 'Luna · Tienda de ropa en línea');
+  assert.match(seo.description, /^Compra en Luna: buzos y zapatos\./);
+  assert.doesNotMatch(seo.title + seo.description, /software/);
+  assert.match(seo.image, /^\/api\/matienda\/public\/og\/luna\.jpg\?v=/, 'hay tarjeta aunque no tenga logo ni portada');
+  assert.equal(shopKind({ mode: 'catalogo' }), 'Catálogo en línea');
+  assert.ok(autoSeo({ ...store, name: 'N'.repeat(60) }, Array.from({ length: 9 }, () => ({ name: 'Categoría larga' }))).description.length <= 158);
+  const mine = shopSeo({ ...store, seo_title: 'Ropa Luna', seo_text: 'Hecha en Cali' }, []);
+  assert.deepEqual([mine.title, mine.description], ['Ropa Luna', 'Hecha en Cali']);
+});
+
+test('página y SEO de cada categoría', () => {
+  const [a, b] = linkCategories([{ id: 'x1', name: 'Niños y niñas' }, { id: 'x2', name: 'Ninos y ninas' }]);
+  assert.equal(categoryPath('luna', a), '/t/luna/c/ninos-y-ninas');
+  assert.equal(categoryPath('luna', b), '/t/luna/c/x2');
+  assert.equal(categoryOf([a, b], 'ninos-y-ninas').id, 'x1');
+  assert.equal(categoryOf([a, b], 'nada'), null);
+  const store = { slug: 'luna', name: 'Luna', mode: 'venta', currency: 'COP' };
+  const seo = categorySeo(store, a, [{ id: 'p1', link: 'buzo', name: 'Buzo' }]);
+  assert.equal(seo.title, 'Niños y niñas | Luna');
+  assert.equal(seo.noindex, undefined);
+  assert.equal(categorySeo(store, a, [{ id: 'demo-1', name: 'Muestra' }]).noindex, true);
 });

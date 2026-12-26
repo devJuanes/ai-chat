@@ -1,5 +1,5 @@
-import { productPath, storePath } from '../../src/core/matienda.js';
-import { productSeo, shopSeo } from '../../src/core/matiendaSeo.js';
+import { categoryOf, categoryPath, linkCategories, productPath, storePath } from '../../src/core/matienda.js';
+import { categorySeo, productSeo, shopSeo } from '../../src/core/matiendaSeo.js';
 import { absoluteUrl } from '../../src/lib/site.js';
 import { fail, one, query, sql } from './sql.js';
 import { productView, variantView } from './products.js';
@@ -15,8 +15,11 @@ export async function openStore(slug) {
   return store;
 }
 
+/** Las categorías que tienen algo publicado, con su enlace. */
+export const openCategories = async (storeId) => linkCategories(await query(sql`SELECT c.id, c.name FROM matienda_categories c WHERE c.store_id = ${storeId} AND EXISTS (SELECT 1 FROM matienda_products p WHERE p.category_id = c.id AND p.status = 'activo') ORDER BY c.position, LOWER(c.name)`));
+
 const storeView = (store) => ({
-  id: store.id, slug: store.slug, name: store.name, tagline: store.tagline, about: store.about, logo: store.logo, cover: store.cover, color: store.color,
+  id: store.id, slug: store.slug, name: store.name, tagline: store.tagline, about: store.about, trade: store.trade, seo_title: store.seo_title || '', seo_text: store.seo_text || '', logo: store.logo, cover: store.cover, color: store.color,
   whatsapp: store.whatsapp, instagram: store.instagram, address: store.address, currency: store.currency, mode: store.mode,
   show_prices: store.show_prices, show_stock: store.show_stock, reviews_on: store.reviews_on, rating_avg: Number(store.rating_avg || 0), rating_count: Number(store.rating_count || 0), delivery_on: store.delivery_on, pickup_on: store.pickup_on,
   shipping_fee: Number(store.shipping_fee), free_shipping_from: Number(store.free_shipping_from),
@@ -51,7 +54,7 @@ export async function storefront(slug, visitor) {
   if (visitor && !tooMany(`visit:${store.id}:${visitor}`, 1, HALF_HOUR)) {
     query(sql`INSERT INTO matienda_visits (store_id, day, visits) VALUES (${store.id}, (NOW() AT TIME ZONE 'America/Bogota')::date, 1) ON CONFLICT (store_id, day) DO UPDATE SET visits = matienda_visits.visits + 1`).then(() => tell(store.id, 'visitas'), () => {});
   }
-  return { store: { ...storeView(store), coupons: Boolean(coupon) }, reviews, categories: categories.filter((item) => products.some((row) => row.category_id === item.id)), products: products.map((row) => shelf(store, row, variants)) };
+  return { store: { ...storeView(store), coupons: Boolean(coupon) }, reviews, categories: linkCategories(categories.filter((item) => products.some((row) => row.category_id === item.id))), products: products.map((row) => shelf(store, row, variants)) };
 }
 
 export async function productPage(slug, id, visitor) {
@@ -63,20 +66,25 @@ export async function productPage(slug, id, visitor) {
   return { specs: readJson(row.specs, []), description: row.description, materials: row.materials, care: row.care, views: row.views, reviews };
 }
 
-/** SEO de una tienda o un producto: lo que se ve al compartir el enlace. null si no es una de esas rutas. */
+/** SEO de una tienda, una categoría o un producto: lo que se ve al compartir el enlace. null si no es una de esas rutas. */
 export async function storeMeta(pathname) {
-  const match = String(pathname || '').match(/^\/t\/([a-z0-9-]+)(?:\/p\/([\w-]+))?\/?$/);
+  const match = String(pathname || '').match(/^\/t\/([a-z0-9-]+)(?:\/(.*?))?\/?$/i);
   if (!match) return null;
   const store = await openStore(match[1]).catch((err) => { if (err.status === 404) return null; throw err; });
   if (!store) return null;
-  if (!match[2]) {
-    const categories = await query(sql`SELECT name FROM matienda_categories WHERE store_id = ${store.id} ORDER BY position LIMIT 12`);
-    return shopSeo(store, categories);
+  const [, part, link] = (match[2] || '').match(/^([pc])\/([\w-]+)$/) || [];
+  if (part === 'p') {
+    const row = await one(sql`SELECT p.*, c.name AS category FROM matienda_products p LEFT JOIN matienda_categories c ON c.id = p.category_id WHERE (p.link = ${link} OR p.id = ${link}) AND p.store_id = ${store.id} AND p.status = 'activo'`);
+    if (row) {
+      const product = productView(row);
+      return productSeo(store, { ...product, price: store.show_prices ? product.price : null, compare_price: store.show_prices ? product.compare_price : 0 }, row.category || '');
+    }
   }
-  const row = await one(sql`SELECT p.*, c.name AS category FROM matienda_products p LEFT JOIN matienda_categories c ON c.id = p.category_id WHERE (p.link = ${match[2]} OR p.id = ${match[2]}) AND p.store_id = ${store.id} AND p.status = 'activo'`);
-  if (!row) return { ...shopSeo(store), noindex: true };
-  const product = productView(row);
-  return productSeo(store, { ...product, price: store.show_prices ? product.price : null, compare_price: store.show_prices ? product.compare_price : 0 }, row.category || '');
+  const categories = await openCategories(store.id);
+  const category = part === 'c' ? categoryOf(categories, link) : null;
+  if (category) return categorySeo(store, category, await query(sql`SELECT id, link, name FROM matienda_products WHERE store_id = ${store.id} AND category_id = ${category.id} AND status = 'activo' ORDER BY created_at DESC LIMIT 200`));
+  // El carrito, un pedido o algo que ya no existe: se comparte con la cara de la tienda, sin salir en buscadores.
+  return { ...shopSeo(store, categories), ...(match[2] ? { noindex: true } : null) };
 }
 
 /* ---------- Mapa del sitio: se arma solo con lo que hay publicado ---------- */
@@ -91,12 +99,17 @@ export async function shopsSitemap() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.map((row) => `  <sitemap><loc>${xml(absoluteUrl(`${storePath(row.slug)}/sitemap.xml`))}</loc><lastmod>${day(row.changed)}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>\n`;
 }
 
-/** La portada de una tienda y todos sus productos, con sus fotos. */
+/** La portada de una tienda, sus categorías y todos sus productos, con sus fotos. */
 export async function shopSitemap(slug) {
   const store = await openStore(slug);
-  const rows = await query(sql`SELECT id, link, name, images, updated_at FROM matienda_products p WHERE store_id = ${store.id} AND ${REAL} ORDER BY created_at DESC LIMIT 40000`);
+  const [rows, categories] = await Promise.all([
+    query(sql`SELECT id, link, name, images, category_id, updated_at FROM matienda_products p WHERE store_id = ${store.id} AND ${REAL} ORDER BY created_at DESC LIMIT 40000`),
+    openCategories(store.id),
+  ]);
   if (!rows.length) throw fail('Esta tienda todavía no tiene productos.', 404);
   const pics = (list) => list.filter(Boolean).map((src) => `<image:image><image:loc>${xml(src.startsWith('/') ? absoluteUrl(src) : src)}</image:loc></image:image>`).join('');
-  const url = (path, changed, images) => `  <url><loc>${xml(absoluteUrl(path))}</loc><lastmod>${day(changed)}</lastmod>${pics(images)}</url>`;
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[url(storePath(store.slug), store.updated_at, [store.cover || store.logo]), ...rows.map((row) => url(productPath(store.slug, row), row.updated_at, readJson(row.images, [])))].join('\n')}\n</urlset>\n`;
+  const url = (path, changed, images = []) => `  <url><loc>${xml(absoluteUrl(path))}</loc><lastmod>${day(changed)}</lastmod>${pics(images)}</url>`;
+  const newest = (list) => new Date(Math.max(...list.map((row) => new Date(row.updated_at))));
+  const shelves = categories.map((item) => [item, rows.filter((row) => row.category_id === item.id)]).filter(([, list]) => list.length);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[url(storePath(store.slug), Math.max(new Date(store.updated_at), newest(rows)), [store.logo, store.cover]), ...shelves.map(([item, list]) => url(categoryPath(store.slug, item), newest(list))), ...rows.map((row) => url(productPath(store.slug, row), row.updated_at, readJson(row.images, [])))].join('\n')}\n</urlset>\n`;
 }

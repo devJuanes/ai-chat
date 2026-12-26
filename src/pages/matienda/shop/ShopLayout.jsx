@@ -30,12 +30,15 @@ function Perks({ list }) {
   );
 }
 
+/** La portada o una categoría: las páginas que muestran la lista de productos. */
+const inCatalog = (pathname, slug) => { const path = pathname.replace(/\/$/, ''); return path === storePath(slug) || path.startsWith(`${storePath(slug)}/c/`); };
+
 /** Buscador del encabezado. En el catálogo filtra mientras se escribe; en las demás páginas muestra los resultados ahí mismo. */
 function SearchBox({ store, products, categories }) {
   const { pathname } = useLocation();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const home = pathname.replace(/\/$/, '') === storePath(store.slug);
+  const home = inCatalog(pathname, store.slug);
   const [draft, setDraft] = useState('');
   const [open, setOpen] = useState(false);
   const value = home ? params.get('q') || '' : draft;
@@ -67,13 +70,13 @@ function SearchBox({ store, products, categories }) {
 function Tabs({ store, products, categories }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const home = pathname.replace(/\/$/, '') === storePath(store.slug);
-  const now = home ? (params.get('categoria') ? `c:${params.get('categoria')}` : params.get('ver') || '') : null;
+  const open = pathname.match(/\/c\/([\w-]+)\/?$/)?.[1];
+  const now = open ? `c:${open}` : inCatalog(pathname, store.slug) ? params.get('ver') || '' : null;
   const items = [
     ['', 'Inicio', ''],
     offersOf(products).length ? ['ofertas', 'Ofertas', '?ver=ofertas', Zap] : null,
     topOf(products).length > 3 ? ['vendidos', 'Más vendidos', '?ver=vendidos', Flame] : null,
-    ...categories.map((item) => [`c:${item.id}`, item.name, `?categoria=${item.id}`]),
+    ...categories.map((item) => [`c:${item.link}`, item.name, `/c/${item.link}`]),
   ].filter(Boolean);
   const ref = useSlider(`${now}|${items.length}`);
   useEffect(() => { const on = ref.current?.querySelector('[data-on="true"]'); if (on) ref.current.scrollTo({ left: on.offsetLeft - ref.current.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' }); }, [now, ref]);
@@ -96,7 +99,7 @@ export function ShopFrame({ store, action, children, footer, perks = [], catalog
   const [params] = useSearchParams();
   const box = useRef(null);
   // Cambiar de página o de filtro empieza desde arriba.
-  const place = `${pathname}|${params.get('categoria') || ''}|${params.get('ver') || ''}|${params.get('q') ? 1 : 0}`;
+  const place = `${pathname}|${params.get('ver') || ''}|${params.get('q') ? 1 : 0}`;
   useEffect(() => { box.current?.scrollTo(0, 0); }, [place]);
   return (
     <div ref={box} style={shopColors(store.color)} className="h-dvh overflow-y-auto bg-white font-ti text-[16px] text-ti-ink">

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, Download, ExternalLink, FileText, LayoutGrid, Mail, Printer, QrCode, RectangleVertical, Send, Share2, Smartphone, Square } from 'lucide-react';
 import { storePath } from '../../core/matienda';
 import { shopSeo } from '../../core/matiendaSeo';
+import { ChatPreview } from './SharePreview';
 import { copyText } from './api';
 import { paintQr, printPdf } from './qr';
 import WhatsApp from './shop/WhatsApp';
-import { useStore } from './store';
+import { useLoad, useStore } from './store';
 import { useAction, useToast } from './toast';
 import { Button, Card, Field, Menu, MenuItem, Notice, PageTitle } from './ui';
 
@@ -42,24 +43,7 @@ function Channel({ name, color, onClick, href, children }) {
   );
 }
 
-/** Así le llega el enlace al cliente: la misma tarjeta que arma WhatsApp. */
-function Preview({ store, url, text }) {
-  const [broken, setBroken] = useState(false);
-  const seo = shopSeo(store, []);
-  return (
-    <div aria-label="Así se ve en WhatsApp" role="group" className="rounded-[18px] bg-[#efe7de] p-3.5 sm:p-4">
-      <div className="ml-auto max-w-[360px] rounded-[14px] rounded-tr-[4px] bg-[#d9fdd3] p-1.5 text-[#111b21] shadow-[0_1px_1px_rgb(0_0_0/0.12)]">
-        <div className="overflow-hidden rounded-[10px] bg-[#cbf3c5]">
-          {broken ? <span aria-hidden="true" style={{ background: store.color }} className="block h-20" /> : <img src={`/api/matienda/og/${store.slug}.jpg`} alt="" onError={() => setBroken(true)} className="block aspect-[1200/630] w-full object-cover" />}
-          <div className="px-3 py-2"><b className="line-clamp-1 text-[15px] leading-snug">{seo.title}</b><span className="line-clamp-2 text-[14px] leading-snug text-[#54656f]">{seo.description}</span></div>
-        </div>
-        <p className="m-0 whitespace-pre-line px-1.5 pb-1 pt-1.5 text-[15px] leading-snug [overflow-wrap:anywhere]">{text ? `${text}\n` : ''}<span className="text-[#027eb5]">{url}</span></p>
-      </div>
-    </div>
-  );
-}
-
-function LinkCard({ store, url, text, onText, className }) {
+function LinkCard({ store, seo, url, text, onText, className }) {
   const toast = useToast();
   const [encodedUrl, encodedText] = [encodeURIComponent(url), encodeURIComponent(text)];
   const both = encodeURIComponent([text, url].filter(Boolean).join('\n'));
@@ -79,7 +63,7 @@ function LinkCard({ store, url, text, onText, className }) {
         {navigator.share ? <Channel name="Más" color="#77778a" onClick={() => navigator.share({ title: store.name, text, url }).catch(() => {})}><Share2 size={21} /></Channel> : null}
       </div>
       <Field label="Tu mensaje" value={text} maxLength={160} onChange={(event) => onText(event.target.value)} className="mb-3 mt-4" />
-      <Preview key={store.slug} store={store} url={url} text={text} />
+      {seo ? <ChatPreview store={store} seo={seo} url={url} text={text} /> : <span className="ti-skel ti-wait block h-[330px] rounded-[18px]" />}
     </Card>
   );
 }
@@ -144,6 +128,7 @@ export default function Share() {
 function Desk({ store }) {
   const [draft, change] = useDraft(store.id, { kind: 'cartel', theme: 'color', line: 'Escanea y mira el catálogo', text: `Mira el catálogo de ${store.name}` });
   const url = window.location.origin + storePath(store.slug);
+  const { data, error } = useLoad('/seo');
   const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
   return (
     <div className="mx-auto max-w-[1240px]">
@@ -153,7 +138,7 @@ function Desk({ store }) {
       {store.published ? null : <div className="mb-4"><Notice>Tu tienda está cerrada. Ábrela en Mi tienda para que la gente pueda entrar.</Notice></div>}
       {local ? <div className="mb-4"><Notice tone="info">Este enlace solo abre en este computador. No imprimas el QR hasta que MaTienda esté en tu servidor.</Notice></div> : null}
       <div className="grid grid-cols-1 items-stretch gap-3 md:gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <LinkCard store={store} url={url} text={draft.text} onText={(text) => change({ text })} />
+        <LinkCard store={store} seo={data || error ? shopSeo(store, data?.categories || []) : null} url={url} text={draft.text} onText={(text) => change({ text })} />
         <QrCard store={store} url={url} draft={draft} change={change} />
       </div>
     </div>
