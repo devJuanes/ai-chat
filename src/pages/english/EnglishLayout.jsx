@@ -8,12 +8,16 @@ import { streakInfo, todayGoal } from '../../core/englishDashboard';
 import { STUDY_BRAND } from '../../core/courses';
 import {
   ENGLISH_ACERCA, ENGLISH_AJUSTES, ENGLISH_AYUDA, ENGLISH_CHAT, ENGLISH_CURSOS, ENGLISH_HABLAR, ENGLISH_HISTORIAS, ENGLISH_NINOS,
-  ENGLISH_HOY, ENGLISH_LLAMADA, ENGLISH_LOGIN, ENGLISH_NIVEL, ENGLISH_PERFIL, ENGLISH_REPASO, ENGLISH_RUTA, ENGLISH_TUTOR, isFocusPath,
+  ENGLISH_HOY, ENGLISH_LLAMADA, ENGLISH_LOGIN, ENGLISH_NIVEL, ENGLISH_PERFIL, ENGLISH_REPASO, ENGLISH_RUTA, ENGLISH_TUTOR, LORI_LIVE_ENABLED, isFocusPath,
 } from '../../lib/englishPaths';
 import { Drawer } from './Drawer';
+import { FeatureSoonModal } from './FeatureSoonModal';
 import { Avatar } from './Friends';
+import { InstallPwaModal } from './InstallPwaModal';
+import { ShareFriendsModal } from './ShareFriendsModal';
 import { setSpeechToken } from './speech';
 import { useEnglishProgress } from './useEnglishProgress';
+import { useEnglishPwa } from './useEnglishPwa';
 import { Bar, Button, Modal, Notice, Spinner, WeekDots } from './ui';
 
 const NAV = [
@@ -21,11 +25,11 @@ const NAV = [
   { to: ENGLISH_RUTA, label: 'Estudiar', icon: Compass },
   { to: ENGLISH_REPASO, label: 'Practicar', icon: Headphones },
   { to: ENGLISH_HABLAR, label: 'Hablar', icon: AudioLines },
-  { to: ENGLISH_CHAT, label: 'Chat', icon: MessageCircle },
+  ...(LORI_LIVE_ENABLED ? [{ to: ENGLISH_CHAT, label: 'Chat', icon: MessageCircle }] : []),
 ];
 const TITLES = {
   [ENGLISH_CURSOS]: 'Cursos', [ENGLISH_NIVEL]: 'Prueba de nivel', [ENGLISH_AJUSTES]: 'Ajustes', [ENGLISH_AYUDA]: 'Ayuda', [ENGLISH_ACERCA]: 'Acerca de',
-  [ENGLISH_PERFIL]: 'Mi perfil', [ENGLISH_TUTOR]: 'Tutor', [ENGLISH_LLAMADA]: 'Llamada con Lori',
+  [ENGLISH_PERFIL]: 'Mi perfil', [ENGLISH_TUTOR]: 'Tutor', [ENGLISH_LLAMADA]: 'Llamada con Lori', [ENGLISH_CHAT]: 'Chat',
 };
 
 function Guide({ onClose, onStart, initial }) {
@@ -81,7 +85,19 @@ function Shell({ auth }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const [guideSeen, setGuideSeen] = useState(() => Boolean(sessionStorage.getItem(guideKey)));
   const [drawer, setDrawer] = useState(false);
+  const [soonFeature, setSoonFeature] = useState(null);
+  const [installModal, setInstallModal] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [pwaDismissed, setPwaDismissed] = useState(() => {
+    try { return localStorage.getItem('matuenglish-pwa-dismissed') === '1'; } catch { return false; }
+  });
+  const pwa = useEnglishPwa();
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  const closeInstall = useCallback(() => {
+    setInstallModal(false);
+    setPwaDismissed(true);
+    try { localStorage.setItem('matuenglish-pwa-dismissed', '1'); } catch { /* noop */ }
+  }, []);
   const mainRef = useRef(null);
 
   useEffect(() => {
@@ -103,11 +119,12 @@ function Shell({ auth }) {
   // Lecciones y rondas ocupan toda la pantalla, sin menús que distraigan.
   const focus = isFocusPath(location.pathname, location.search);
   const wide = /\/(historias|ninos)\//.test(location.pathname);
+  const showInstall = installModal || (!pwa.installed && !pwaDismissed && !focus && !showGuide && !drawer && !streakOpen && !soonFeature && !shareOpen && Boolean(data) && location.pathname === ENGLISH_HOY);
 
   return (
     <div className="flex h-dvh flex-col bg-en-bg font-en text-base text-en-text">
       {focus ? null : <header className="relative z-20 shrink-0 bg-en-deep">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-3 px-3 sm:px-6">
           <button type="button" onClick={() => setDrawer(true)} aria-haspopup="dialog" aria-expanded={drawer} aria-label="Abrir menú y perfil" className="rounded-full outline-none ring-2 ring-en-raised transition-transform hover:scale-105 focus-visible:ring-3 focus-visible:ring-en-text active:scale-95"><Avatar profile={data?.profile} size={44} /></button>
           <NavLink to={ENGLISH_HOY} className="flex items-center gap-2 text-en-text no-underline">
             <BrandLogo size={32} decorative />
@@ -144,7 +161,7 @@ function Shell({ auth }) {
       </header>}
 
       <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className={focus ? `mx-auto flex min-h-full flex-col px-4 pt-4 sm:px-6 sm:pt-6 ${wide ? 'max-w-5xl' : 'max-w-2xl'}` : 'mx-auto max-w-[1200px] px-4 pb-14 pt-6 sm:px-6 sm:pt-8'}>
+        <div className={focus ? `mx-auto flex min-h-full flex-col px-2.5 pt-2.5 sm:px-6 sm:pt-6 ${wide ? 'max-w-5xl' : 'max-w-2xl'}` : 'mx-auto max-w-[1200px] px-2.5 pb-6 pt-3 sm:px-6 sm:pb-14 sm:pt-8'}>
           {error && !data ? (
             <div className="mb-6">
               <Notice action={<Button size="sm" onClick={() => reload().catch(() => {})}>Reintentar</Button>}>{error}</Notice>
@@ -154,7 +171,7 @@ function Shell({ auth }) {
         </div>
       </main>
 
-      {focus ? null : <nav aria-label="Navegación principal" className="grid shrink-0 grid-cols-5 bg-en-deep pb-[env(safe-area-inset-bottom)] lg:hidden">
+      {focus ? null : <nav aria-label="Navegación principal" className={`grid shrink-0 ${NAV.length === 4 ? 'grid-cols-4' : 'grid-cols-5'} bg-en-deep pb-[env(safe-area-inset-bottom)] lg:hidden`}>
         {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -166,9 +183,12 @@ function Shell({ auth }) {
           </NavLink>
         ))}
       </nav>}
-      {drawer ? <Drawer profile={data?.profile} name={name} email={auth.user.email} level={data?.level || 'A1'} days={days} xp={data?.xp || 0} onClose={closeDrawer} onGuide={() => setGuideOpen(true)} onSignOut={() => auth.signOut({ redirectTo: ENGLISH_LOGIN })} /> : null}
+      {drawer ? <Drawer profile={data?.profile} name={name} email={auth.user.email} level={data?.level || 'A1'} days={days} xp={data?.xp || 0} verified={Boolean(data?.referral?.verified)} installed={pwa.installed} onInstall={() => setInstallModal(true)} onShare={() => setShareOpen(true)} onClose={closeDrawer} onGuide={() => setGuideOpen(true)} onSoon={setSoonFeature} onSignOut={() => auth.signOut({ redirectTo: ENGLISH_LOGIN })} /> : null}
       {streakOpen && data ? <StreakModal data={data} onClose={() => setStreakOpen(false)} /> : null}
       {showGuide ? <Guide onClose={closeGuide} onStart={() => { closeGuide(); navigate(ENGLISH_NIVEL); }} initial={initial} /> : null}
+      {soonFeature ? <FeatureSoonModal feature={soonFeature} onClose={() => setSoonFeature(null)} /> : null}
+      {shareOpen ? <ShareFriendsModal token={auth.getToken()} onClose={() => { setShareOpen(false); reload().catch(() => {}); }} /> : null}
+      {showInstall ? <InstallPwaModal isIos={pwa.isIos} onInstall={pwa.install} onClose={closeInstall} /> : null}
     </div>
   );
 }

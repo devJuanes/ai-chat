@@ -5,7 +5,7 @@ import { categoryLink, categoryPath, isSample, money, productPath, storePath } f
 const short = (value, max = 155) => { const text = String(value || '').replace(/\s+/g, ' ').trim(); return text.length > max ? `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…` : text; };
 const full = (src) => (src?.startsWith('/') ? absoluteUrl(src) : src);
 /** Tarjeta de 1200 × 630 que arma el servidor (server/matienda/cards.js). La versión cambia con el logo, el nombre, el color o la foto. */
-const CARD = 3;
+const CARD = 4;
 const version = (...parts) => { let sum = 7; for (const ch of parts.join('|')) sum = (sum * 31 + ch.charCodeAt(0)) % 2147483647; return sum.toString(36); };
 const card = (store, id = '', src = '') => ({ image: `/api/matienda/public/og/${store.slug}${id ? `/${id}` : ''}.jpg?v=${version(CARD, store.logo, store.cover, store.color, store.name, store.mode, store.trade, src)}`, sized: true });
 

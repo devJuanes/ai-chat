@@ -110,7 +110,7 @@ const EnglishPlacement = lazy(() => import('./pages/english/EnglishPages').then(
 const EnglishLesson = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishLesson })));
 const EnglishReview = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishReview })));
 const EnglishSpeak = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishSpeak })));
-const EnglishTutor = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishTutor })));
+// const EnglishTutor = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishTutor })));
 const EnglishProgress = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishProgress })));
 const EnglishSettings = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishSettings })));
 const EnglishHelp = lazy(() => import('./pages/english/EnglishPages').then((mod) => ({ default: mod.EnglishHelp })));
@@ -283,7 +283,8 @@ export default function App() {
           <Route path="/matuenglish/perfil" element={<EnglishProfile />} />
           <Route path="/matuenglish/cursos" element={<EnglishCourses />} />
           <Route path="/matuenglish/hablar" element={<EnglishSpeak />} />
-          <Route path="/matuenglish/tutor" element={<EnglishTutor />} />
+          {/* <Route path="/matuenglish/tutor" element={<EnglishTutor />} /> */}
+          <Route path="/matuenglish/tutor" element={<Navigate to="/matuenglish/hoy" replace />} />
           <Route path="/matuenglish/progreso" element={<EnglishProgress />} />
           <Route path="/matuenglish/ajustes" element={<EnglishSettings />} />
           <Route path="/matuenglish/ayuda" element={<EnglishHelp />} />

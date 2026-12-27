@@ -22,8 +22,12 @@ function normalizeUser(user) {
   };
 }
 
-/** Vencimiento real del JWT (segundos). null si el token no lo trae. */
+const PERSISTENT_PREFIX = 'ms_';
+const FALLBACK_TTL_SEC = 180 * 86400;
+
+/** Vencimiento real del JWT (segundos). null si el token no es JWT (ej. sesión persistente ms_). */
 function tokenExpiry(token) {
+  if (String(token || '').startsWith(PERSISTENT_PREFIX)) return null;
   try {
     const part = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     return Number(JSON.parse(atob(part)).exp) || null;
@@ -34,15 +38,17 @@ function tokenExpiry(token) {
 
 function sessionFromMatu(session, userOverride) {
   if (!session?.access_token) return null;
+  const now = Date.now() / 1000;
   const exp = tokenExpiry(session.access_token);
-  if (exp && exp <= Date.now() / 1000) return null;
+  if (exp && exp <= now) return null;
+  const expiresAt = exp || Number(session.expires_at) || Math.floor(now) + FALLBACK_TTL_SEC;
+  if (expiresAt <= now) return null;
   const user = normalizeUser(userOverride || session.user);
   if (!user) return null;
   return {
     access_token: session.access_token,
     token_type: session.token_type || 'bearer',
-    expires_at:
-      exp || session.expires_at || Math.floor(Date.now() / 1000) + 86400,
+    expires_at: expiresAt,
     user,
   };
 }
@@ -87,7 +93,7 @@ async function openAppSession({ path, email, password, app, setSession, setProfi
     body: { email: cleanEmail, password: cleanPassword, app },
   });
   const next = sessionFromMatu(
-    { access_token: json?.token },
+    { access_token: json?.token, expires_at: json?.expiresAt },
     json?.user
   );
   if (!next) {
@@ -173,6 +179,24 @@ export function AuthProvider({ children }) {
           return merged;
         });
       }
+      // Si el usuario tenía un JWT corto de antes, lo cambiamos silenciosamente por una sesión persistente.
+      if (!String(token).startsWith(PERSISTENT_PREFIX)) {
+        try {
+          const upgraded = await api('/api/auth/session', { method: 'POST', token });
+          if (!cancelled && upgraded?.token) {
+            const next = sessionFromMatu(
+              { access_token: upgraded.token, expires_at: upgraded.expiresAt },
+              upgraded.user || json.user
+            );
+            if (next) {
+              writeLocalSession(next);
+              setSession(next);
+            }
+          }
+        } catch {
+          /* si falla, mantiene el token actual */
+        }
+      }
     };
     load();
     return () => {
@@ -219,7 +243,7 @@ export function AuthProvider({ children }) {
           setProfile,
         });
       },
-      async requestSignupCode(email, password, name, app) {
+      async requestSignupCode(email, password, name, app, referral = '') {
         const cleanEmail = String(email || '')
           .trim()
           .toLowerCase();
@@ -250,30 +274,29 @@ export function AuthProvider({ children }) {
             password: cleanPassword,
             name: cleanName,
             app,
+            referral: String(referral || '').trim(),
           },
         });
       },
-      async confirmSignup(email, code) {
+      async confirmSignup(email, code, _password, referral = '') {
         const cleanEmail = String(email || '')
           .trim()
           .toLowerCase();
         const json = await api('/api/auth/register/confirm', {
           method: 'POST',
-          body: { email: cleanEmail, code },
+          body: { email: cleanEmail, code, referral: String(referral || '').trim() },
         });
 
         let next = null;
         if (json?.token && json?.user?.id) {
-          next = {
-            access_token: json.token,
-            token_type: 'bearer',
-            expires_at: Math.floor(Date.now() / 1000) + 86400,
-            user: {
+          next = sessionFromMatu(
+            { access_token: json.token, expires_at: json.expiresAt },
+            {
               id: String(json.user.id),
               email: String(json.user.email || cleanEmail),
               name: json.user.name || cleanEmail.split('@')[0],
-            },
-          };
+            }
+          );
         }
         if (!next) throw new Error('No se pudo crear la cuenta');
         if (json?.user?.name) next.user.name = json.user.name;
@@ -303,9 +326,17 @@ export function AuthProvider({ children }) {
         return { ok: true };
       },
       async signOut({ redirectTo = '/' } = {}) {
+        const currentToken = session?.access_token || readLocalSession()?.access_token;
         writeLocalSession(null);
         setSession(null);
         setProfile(null);
+        if (currentToken) {
+          fetch(apiUrl('/api/auth/logout'), {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${currentToken}` },
+            keepalive: true,
+          }).catch(() => {});
+        }
         if (typeof window !== 'undefined' && redirectTo != null) {
           window.location.assign(redirectTo);
         }

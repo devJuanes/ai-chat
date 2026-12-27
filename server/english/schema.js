@@ -67,6 +67,33 @@ export async function ensureEnglishSchema() {
       UNIQUE (app, email)
     )`,
     `ALTER TABLE lista_de_espera ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ`,
+    `CREATE TABLE IF NOT EXISTS matuenglish_feature_votes (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      feature TEXT NOT NULL,
+      vote TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (user_id, feature)
+    )`,
+    `CREATE INDEX IF NOT EXISTS matuenglish_feature_votes_feature_idx ON matuenglish_feature_votes (feature, vote)`,
+    `CREATE TABLE IF NOT EXISTS matuenglish_referral_codes (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL UNIQUE,
+      code TEXT NOT NULL UNIQUE,
+      verified_at TIMESTAMPTZ,
+      reward_xp INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS matuenglish_referrals (
+      id TEXT PRIMARY KEY,
+      referrer_id TEXT NOT NULL,
+      referred_id TEXT NOT NULL UNIQUE,
+      referred_name TEXT NOT NULL DEFAULT '',
+      code TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS matuenglish_referrals_referrer_idx ON matuenglish_referrals (referrer_id)`,
   ];
   for (const sql of statements) {
     const { error } = await db.rpc(sql);

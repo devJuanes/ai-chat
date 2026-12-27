@@ -23,6 +23,7 @@ import { ensureMatuTradeSchema } from './matutrade/schema.js';
 import { pageHtml, sitemapXml } from './seo.js';
 import { registerEnglishRoutes } from './english/routes.js';
 import { ensureEnglishSchema } from './english/schema.js';
+import { createSession, ensureSessionSchema, revokeSessionToken } from './sessions.js';
 import { startInvites } from './english/invites.js';
 import { registerWaitlistRoutes } from './english/waitlist.js';
 import { registerMatiendaRoutes, registerPublicStoreRoutes } from './matienda/routes.js';
@@ -89,12 +90,13 @@ const skipEduGate = (path) =>
   path.startsWith('/api/edu/certificates/verify') ||
   path.startsWith('/api/edu/coins/wompi');
 const skipMagrookGate = (path) => path.startsWith('/api/mg/hook/');
+const skipEnglishGate = (path) => path.startsWith('/api/matuenglish/referrals/check');
 
 // Públicas: van antes del control de acceso.
 registerWaitlistRoutes(app, { sendMail: sendAppMail });
 registerPublicStoreRoutes(app);
 app.use('/api/matienda', rememberGate(appAccessGate('matienda', { authMiddleware, ensureWorkspace })));
-app.use('/api/matuenglish', appAccessGate('matuenglish', { authMiddleware, ensureWorkspace }));
+app.use('/api/matuenglish', appAccessGate('matuenglish', { authMiddleware, ensureWorkspace, skip: skipEnglishGate }));
 app.use('/api/matutrade', appAccessGate('matutrade', { authMiddleware, ensureWorkspace, skip: skipTradeGate }));
 app.use('/api/edu', appAccessGate('edu', { authMiddleware, ensureWorkspace, skip: skipEduGate }));
 app.use('/api/mg', appAccessGate('magrook', { authMiddleware, ensureWorkspace, skip: skipMagrookGate }));
@@ -228,15 +230,18 @@ app.post('/api/auth/login', async (req, res) => {
     // Existing Matubyte accounts belong to the central ecosystem and may enter
     // connected apps; app membership is applied during registration/grants.
     const apps = Array.isArray(profile.apps) ? profile.apps : [];
+    const sessionUser = {
+      id: profile.id,
+      email: profile.email,
+      name: profile.display_name || user.name || verified.name,
+    };
+    const persistent = await createSession(sessionUser);
 
     return res.json({
-      token,
+      token: persistent?.token || token,
+      expiresAt: persistent?.expiresAt || null,
       apps,
-      user: {
-        id: profile.id,
-        email: profile.email,
-        name: profile.display_name || user.name || verified.name,
-      },
+      user: sessionUser,
     });
   } catch (err) {
     return res.status(401).json({
@@ -309,20 +314,55 @@ app.post('/api/auth/activate', async (req, res) => {
     if (user.name) verified.name = user.name;
     const { profile } = await ensureWorkspace(verified, { app: want, grant: true });
     const apps = Array.isArray(profile.apps) ? profile.apps : [want];
+    const sessionUser = {
+      id: profile.id,
+      email: profile.email,
+      name: profile.display_name || user.name || verified.name,
+    };
+    const persistent = await createSession(sessionUser);
     return res.json({
-      token,
+      token: persistent?.token || token,
+      expiresAt: persistent?.expiresAt || null,
       apps,
-      user: {
-        id: profile.id,
-        email: profile.email,
-        name: profile.display_name || user.name || verified.name,
-      },
+      user: sessionUser,
     });
   } catch (err) {
     return res.status(err.status || 500).json({
       error: { message: err.message || 'No se pudo activar la aplicación' },
     });
   }
+});
+
+/** Cambia una sesión JWT heredada por una sesión persistente sin pedir login otra vez. */
+app.post('/api/auth/session', authMiddleware(true), async (req, res) => {
+  try {
+    const { profile } = await ensureWorkspace(req.user);
+    const sessionUser = {
+      id: profile.id,
+      email: profile.email,
+      name: profile.display_name || req.user.name,
+    };
+    const persistent = await createSession(sessionUser);
+    if (!persistent) {
+      return res.status(503).json({ error: { message: 'No pudimos renovar la sesión' } });
+    }
+    return res.json({
+      token: persistent.token,
+      expiresAt: persistent.expiresAt,
+      user: sessionUser,
+    });
+  } catch (err) {
+    return res.status(err.status || 500).json({
+      error: { message: err.message || 'No pudimos renovar la sesión' },
+    });
+  }
+});
+
+app.post('/api/auth/logout', async (req, res) => {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (token) await revokeSessionToken(token);
+  return res.json({ ok: true });
 });
 
 app.get('/api/models', authMiddleware(false), async (req, res) => {
@@ -1015,6 +1055,9 @@ ensureMatuTradeSchema().catch((err) => {
 });
 ensureMatiendaSchema().catch((err) => {
   console.warn('[matienda] schema', err?.message || err);
+});
+ensureSessionSchema().catch((err) => {
+  console.warn('[sessions] schema init failed:', err.message);
 });
 ensureEnglishSchema().catch((err) => {
   console.warn('[matuenglish] schema', err?.message || err);

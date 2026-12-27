@@ -8,7 +8,19 @@ import { metaFor, publicPaths } from './matutrade/seo.js';
 export async function pageHtml(html, pathname, hostname = '') {
   const path = pathname === '/' && hostname.startsWith('educreator.') ? '/educreator' : pathname;
   const page = await (path.startsWith('/t/') ? storeMeta(path) : metaFor(path)).catch(() => null);
-  return injectSeo(html, seoFor(path, page || {}));
+  let out = injectSeo(html, seoFor(path, page || {}));
+  if (path === '/matuenglish' || path.startsWith('/matuenglish/')) {
+    out = out.replace('href="/site.webmanifest"', 'href="/matuenglish.webmanifest"');
+    const pwaTags = [
+      '<meta name="theme-color" content="#102033" />',
+      '<meta name="mobile-web-app-capable" content="yes" />',
+      '<meta name="apple-mobile-web-app-capable" content="yes" />',
+      '<meta name="apple-mobile-web-app-title" content="MatuEnglish" />',
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+    ].join('\n    ');
+    out = out.replace('</head>', `    ${pwaTags}\n  </head>`);
+  }
+  return out;
 }
 
 export async function sitemapXml() {

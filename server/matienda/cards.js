@@ -1,6 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { categoryOf, colorOk, inkOn } from '../../src/core/matienda.js';
 import { shopKind } from '../../src/core/matiendaSeo.js';
@@ -10,8 +10,8 @@ import { openCategories, openStore } from './public.js';
 import { image, readJson } from './util.js';
 
 const WIDE = 1200; const HIGH = 630;
-// La letra va con la app: el servidor puede no tener ninguna instalada.
-const FONT = fileURLToPath(new URL('./fonts/urbanist-800.ttf', import.meta.url));
+// Urbanist ExtraBold ya dibujada, en milésimas del tamaño de letra: [ancho, trazo]. Así sale igual en cualquier servidor, sin depender de sus fuentes.
+const { capital: CAPITAL, glyphs: GLYPHS } = JSON.parse(readFileSync(new URL('./fonts/urbanist-800.json', import.meta.url), 'utf8'));
 const FIVE_MINUTES = 5 * 60 * 1000;
 const made = new Map();
 
@@ -38,18 +38,36 @@ async function tile(src, width, height, radius, fit) {
   } catch { return null; }
 }
 
-/** Texto del mayor tamaño que quepa. Sin emojis ni letras que la fuente no trae: saldrían como cuadros. */
-async function words(value, { color, width, height, sizes }) {
-  const text = String(value || '').normalize('NFC').replace(/[^\u0020-\u007e\u00a1-\u00ff\u2013\u2014\u2018-\u201d\u2022\u2026]/g, '').replace(/\s+/g, ' ').trim();
-  if (!text) return null;
-  const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  let last = null;
-  for (const size of sizes) {
-    last = await sharp({ text: { text: `<span foreground="${color}">${safe}</span>`, font: `Urbanist ExtraBold ${size}`, fontfile: FONT, rgba: true, width, align: 'centre', wrap: 'word-char', dpi: 72 } }).png().toBuffer({ resolveWithObject: true });
-    if (last.info.height <= height) break;
+const span = (text) => [...text].reduce((sum, ch) => sum + GLYPHS[ch][0], 0);
+/** Reparte el texto en líneas de `room` milésimas. Una palabra que no cabe sola se parte. */
+function breakLines(text, room) {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const joined = lines.at(-1) ? `${lines.at(-1)} ${word}` : word;
+    if (span(joined) <= room) { lines[lines.length - 1] = joined; continue; }
+    if (lines.at(-1)) lines.push('');
+    for (const ch of word) { if (lines.at(-1) && span(lines.at(-1) + ch) > room) lines.push(''); lines[lines.length - 1] += ch; }
   }
-  if (last.info.height > height) last = await sharp(last.data).extract({ left: 0, top: 0, width: last.info.width, height }).png().toBuffer({ resolveWithObject: true });
-  return { input: last.data, width: last.info.width, height: last.info.height };
+  return lines;
+}
+/** Texto del mayor tamaño que quepa, centrado. Sin emojis ni letras que la fuente no trae. */
+async function words(value, { color, width, height, sizes }) {
+  const text = [...String(value || '').normalize('NFC').replace(/\s+/g, ' ')].filter((ch) => GLYPHS[ch]).join('').replace(/ +/g, ' ').trim();
+  if (!text) return null;
+  const LEAD = 1120;
+  const room = (size) => (width * 1000) / size;
+  const tall = (size, lines) => Math.ceil(((lines.length - 1) * LEAD + CAPITAL + 480) * size / 1000);
+  // Primero, el tamaño en que ninguna palabra se parte; si no hay, el más pequeño.
+  const size = sizes.find((item) => text.split(' ').every((word) => span(word) <= room(item)) && tall(item, breakLines(text, room(item))) <= height) || sizes.at(-1);
+  let lines = breakLines(text, room(size));
+  const most = Math.max(1, Math.floor(((height * 1000) / size - CAPITAL - 480) / LEAD) + 1);
+  if (lines.length > most) { lines = lines.slice(0, most); let end = lines.at(-1); while (end && span(`${end}…`) > room(size)) end = end.slice(0, -1); lines[most - 1] = `${end.trim()}…`; }
+  const w = Math.ceil(Math.max(...lines.map(span)) * size / 1000); const h = tall(size, lines);
+  const paths = lines.map((line, row) => {
+    let x = ((w * 1000) / size - span(line)) / 2;
+    return [...line].map((ch) => { const [step, d] = GLYPHS[ch]; const at = x; x += step; return d ? `<path transform="translate(${at.toFixed(1)} ${240 + CAPITAL + row * LEAD})" d="${d}"/>` : ''; }).join('');
+  }).join('');
+  return { input: await sharp(svg(w, h, `<g fill="${color}" transform="scale(${size / 1000})">${paths}</g>`)).png().toBuffer(), width: w, height: h };
 }
 
 const backdrop = (color) => `<rect width="100%" height="100%" fill="${color}"/><circle cx="1130" cy="20" r="300" fill="#fff" fill-opacity=".13"/><circle cx="90" cy="640" r="270" fill="#fff" fill-opacity=".1"/>`;
@@ -83,14 +101,14 @@ async function drawStore({ photos, cover, logo, color, name, label }) {
   const wide = !tiles.some(Boolean) && cover ? await sharp(cover, OPTIONS).rotate().resize(WIDE, HIGH, { fit: 'cover' }).blur(9).png().toBuffer().catch(() => null) : null;
   const [icon, title, tag] = await Promise.all([
     mark(logo, name, color, 208),
-    words(name, { color: ink, width: 560, height: 168, sizes: [84, 74, 64, 56, 48, 42] }),
-    words(label, { color: ink === '#ffffff' ? color : '#17171b', width: 500, height: 40, sizes: [32, 28, 24, 20] }),
+    words(name, { color: ink, width: 560, height: 196, sizes: [84, 74, 64, 56, 48, 42] }),
+    words(label, { color: ink === '#ffffff' ? color : '#17171b', width: 500, height: 46, sizes: [32, 28, 24, 20] }),
   ]);
   const pill = tag ? [tag.width + 60, 64] : [0, 0];
-  const total = 208 + 34 + (title?.height || 0) + 32 + pill[1];
+  const total = 208 + 16 + (title?.height || 0) + 14 + pill[1];
   let top = Math.round((HIGH - total) / 2);
   const middle = (width) => Math.round((WIDE - width) / 2);
-  const at = { icon: top }; top += 208 + 34; at.title = top; top += (title?.height || 0) + 32; at.pill = top;
+  const at = { icon: top }; top += 208 + 16; at.title = top; top += (title?.height || 0) + 14; at.pill = top;
   const back = svg(WIDE, HIGH, `${backdrop(color)}`);
   const front = svg(WIDE, HIGH, `${wide ? `<rect width="100%" height="100%" fill="${color}" fill-opacity=".8"/>` : ''}${shade(middle(208), at.icon, 208, 208, 50)}${tag ? `<rect x="${middle(pill[0])}" y="${at.pill}" width="${pill[0]}" height="${pill[1]}" rx="32" fill="#fff"/>` : ''}`);
   return jpg(back, [

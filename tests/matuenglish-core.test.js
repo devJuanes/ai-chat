@@ -11,6 +11,7 @@ import { STORIES, storyWords } from '../src/core/englishStories.js';
 import { parseCallReply } from '../server/english/call.js';
 import { buildDashboard, streakInfo, todayGoal } from '../src/core/englishDashboard.js';
 import { ENGLISH_LOGIN, ENGLISH_REGISTER, ENGLISH_WAITLIST, englishAfterAuth, isEnglishPath } from '../src/lib/englishPaths.js';
+import { REFERRAL_GOAL, cleanReferralCode, referralProgress } from '../src/core/englishReferral.js';
 import { appFromPath, appRegisterPath, parseAppId } from '../src/lib/apps.js';
 
 const right = PLACEMENT.map((item) => item.answer);
@@ -105,6 +106,14 @@ test('MatuEnglish es una app propia con login hacia Hoy', () => {
   assert.equal(ENGLISH_LOGIN, '/matuenglish/login');
   assert.equal(ENGLISH_REGISTER, '/matuenglish/registro');
   assert.equal(englishAfterAuth('/matuenglish/login'), '/matuenglish/hoy');
+});
+
+test('invitar a 7 amigos verifica la cuenta y limpia el código', () => {
+  assert.equal(REFERRAL_GOAL, 7);
+  assert.equal(cleanReferralCode(' ab-12xy '), 'AB12XY');
+  assert.deepEqual(referralProgress(6), { friends: 6, goal: 7, verified: false, left: 1 });
+  assert.equal(referralProgress(7).verified, true);
+  assert.equal(referralProgress(9).left, 0);
 });
 
 test('la racha sigue viva hasta ayer y se rompe al saltar un día', () => {

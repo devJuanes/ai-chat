@@ -4,16 +4,20 @@ import {
   decodeJwtPayload,
   matudbGetUser,
 } from './matudb-auth.js';
+import { isAppSessionToken, verifySessionToken } from './sessions.js';
 
 /**
- * Verifica el Bearer token de MatuDB.
- * El JWT solo se decodifica para descartar vencidos: la firma la valida MatuDB.
- * Nunca se confía en un token que MatuDB no haya confirmado.
+ * Verifica el Bearer token (sesión persistente de la app o JWT de MatuDB).
+ * Nunca se confía en un token que no haya sido verificado contra la base o MatuDB.
  */
 export async function verifyAccessToken(token) {
   if (!token || typeof token !== 'string') return null;
   const clean = token.trim();
   if (!clean || clean === 'undefined' || clean === 'null') return null;
+
+  if (isAppSessionToken(clean)) {
+    return verifySessionToken(clean);
+  }
 
   const payload = decodeJwtPayload(clean);
   if (payload?.exp && payload.exp < Math.floor(Date.now() / 1000)) return null;

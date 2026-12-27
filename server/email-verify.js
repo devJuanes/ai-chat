@@ -8,9 +8,11 @@ dns.setDefaultResultOrder('ipv4first');
 import { config } from './config.js';
 import { getDb, newId } from './db.js';
 import { matudbLogin, matudbRegister } from './matudb-auth.js';
+import { createSession } from './sessions.js';
 import { listAppsByEmail, parseAppId } from './apps.js';
 import { codeMail, welcomeMail } from './english/mails.js';
 import { tiendaCodeMail, tiendaHelloMail } from './matienda/mails.js';
+import { attachReferral, isValidReferralCode } from './english/referrals.js';
 import { assertInvited } from './english/waitlist.js';
 import { publicBase } from './public-base.js';
 
@@ -608,12 +610,15 @@ function assertPassword(password) {
   }
 }
 
-export async function requestSignupCode({ email, password, name, app }) {
+export async function requestSignupCode({ email, password, name, app, referral }) {
   const clean = cleanEmail(email);
   assertEmail(clean);
   assertPassword(password);
   const want = parseAppId(app);
-  if (want === 'matuenglish') await assertInvited(clean);
+  if (want === 'matuenglish') {
+    const invitedByFriend = await isValidReferralCode(referral);
+    if (!invitedByFriend) await assertInvited(clean);
+  }
   if (await emailTaken(clean)) {
     const apps = await listAppsByEmail(clean);
     const err = new Error(
@@ -635,7 +640,7 @@ export async function requestSignupCode({ email, password, name, app }) {
   });
 }
 
-export async function confirmSignupCode({ email, code }, deps) {
+export async function confirmSignupCode({ email, code, referral }, deps) {
   const clean = cleanEmail(email);
   assertEmail(clean);
   const row = await takeOtp({ email: clean, purpose: 'signup', code });
@@ -687,13 +692,27 @@ export async function confirmSignupCode({ email, code }, deps) {
     console.warn('[email] welcome', err?.message || err);
   }
 
+  const sessionUser = {
+    id: profile.id,
+    email: profile.email || clean,
+    name: profile.display_name || name,
+  };
+  const persistent = await createSession(sessionUser);
+
+  if (app === 'matuenglish' && referral) {
+    try {
+      await attachReferral({ referredId: profile.id, referredName: sessionUser.name, code: referral });
+    } catch (err) {
+      console.warn('[matuenglish] referral', err?.message || err);
+    }
+  }
+
   return {
-    token,
+    token: persistent?.token || token,
+    expiresAt: persistent?.expiresAt || null,
     apps: Array.isArray(profile.apps) ? profile.apps : [app],
     user: {
-      id: profile.id,
-      email: profile.email || clean,
-      name: profile.display_name || name,
+      ...sessionUser,
       email_verified: true,
     },
   };
@@ -746,6 +765,7 @@ export function registerEmailRoutes(app, deps) {
         password: req.body?.password,
         name: req.body?.name,
         app: req.body?.app,
+        referral: req.body?.referral,
       });
       res.json({ ok: true, sent: !result.reused });
     } catch (err) {
@@ -756,7 +776,7 @@ export function registerEmailRoutes(app, deps) {
   app.post('/api/auth/register/confirm', async (req, res) => {
     try {
       const result = await confirmSignupCode(
-        { email: req.body?.email, code: req.body?.code },
+        { email: req.body?.email, code: req.body?.code, referral: req.body?.referral },
         deps
       );
       res.status(201).json(result);

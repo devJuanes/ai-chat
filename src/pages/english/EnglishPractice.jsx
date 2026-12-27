@@ -8,12 +8,13 @@ import { DRILLS, drillById } from '../../core/englishDrills';
 import { Celebration, Stars } from './Celebration';
 import { DrillRound } from './EnglishDrills';
 import { englishApi } from './englishApi';
+import { FeatureSoonModal } from './FeatureSoonModal';
 import { PairsBoard } from './PairsBoard';
 import { DRILL_STYLE, PRACTICE_MODES, PRACTICE_TOOLS } from './practiceModes';
 import { playBad, playOk } from './sounds';
 import { speakEnglish } from './speech';
 import { useEnglishProgress } from './useEnglishProgress';
-import { Bar, Button, Notice, Option, PageHead, Panel, SpeakButton, Spinner } from './ui';
+import { Bar, Button, Notice, Option, PageHead, Panel, Soon, SpeakButton, Spinner } from './ui';
 
 const PAUSE = 900;
 
@@ -21,6 +22,7 @@ export function EnglishReview() {
   const { data, error } = useEnglishProgress();
   const [params] = useSearchParams();
   const [round, setRound] = useState(0);
+  const [soonFeature, setSoonFeature] = useState(null);
   if (!data) return error ? null : <Spinner label="Cargando tus palabras" />;
   const mode = PRACTICE_MODES.find((item) => item.id === params.get('modo'));
   if (mode) return <Round key={`${mode.id}-${round}`} mode={mode} data={data} onAgain={() => setRound(round + 1)} />;
@@ -33,36 +35,47 @@ export function EnglishReview() {
   return (
     <>
       <PageHead title="Practicar">Elige cómo quieres practicar hoy. Las palabras que fallas vuelven a salir primero.</PageHead>
-      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-        {PRACTICE_TOOLS.map(({ to, title, text, icon: Icon, tone }) => (
-          <Link key={to} to={to} className={`flex items-center gap-4 overflow-hidden rounded-3xl p-5 text-en-ink no-underline outline-none transition-transform focus-visible:ring-4 focus-visible:ring-en-text active:scale-[0.98] sm:min-h-52 sm:flex-col sm:items-start ${tone}`}>
+      <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        {PRACTICE_TOOLS.map(({ id, to, title, text, icon: Icon, tone, soon }) => soon ? (
+          <button key={to} type="button" onClick={() => setSoonFeature(id)} className={`flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-3xl p-4 text-left text-en-ink outline-none transition-transform focus-visible:ring-4 focus-visible:ring-en-text active:scale-[0.98] sm:min-h-52 sm:flex-col sm:items-start sm:gap-4 sm:p-5 ${tone}`}>
+            <div className="flex shrink-0 items-center justify-between gap-2 sm:w-full sm:items-start">
+              <Icon aria-hidden="true" strokeWidth={2.1} className="size-12 shrink-0 sm:size-16" />
+              <Soon className="hidden !bg-en-ink sm:inline-block" />
+            </div>
+            <span className="sm:mt-auto">
+              <span className="flex flex-wrap items-center gap-2"><b className="text-2xl font-bold leading-tight">{title}</b><Soon className="!bg-en-ink sm:hidden" /></span>
+              <span className="mt-1 block font-medium leading-snug">{text}</span>
+            </span>
+          </button>
+        ) : (
+          <Link key={to} to={to} className={`flex items-center gap-3.5 overflow-hidden rounded-3xl p-4 text-en-ink no-underline outline-none transition-transform focus-visible:ring-4 focus-visible:ring-en-text active:scale-[0.98] sm:min-h-52 sm:flex-col sm:items-start sm:gap-4 sm:p-5 ${tone}`}>
             <Icon aria-hidden="true" strokeWidth={2.1} className="size-12 shrink-0 sm:size-16" />
             <span className="sm:mt-auto"><b className="block text-2xl font-bold leading-tight">{title}</b><span className="mt-1 block font-medium leading-snug">{text}</span></span>
           </Link>
         ))}
       </div>
-      <h2 className="mb-3 mt-8 text-lg font-bold">Retos</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <h2 className="mb-2.5 mt-6 text-lg font-bold sm:mb-3 sm:mt-8">Retos</h2>
+      <div className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
         {DRILLS.map(({ id, title, text }) => {
           const { icon: Icon, tone } = DRILL_STYLE[id];
           return (
-            <Link key={id} to={`${ENGLISH_REPASO}?modo=${id}`} className="flex items-center gap-4 rounded-3xl bg-en-surface p-4 text-en-text no-underline outline-none transition-colors hover:bg-en-raised focus-visible:ring-3 focus-visible:ring-en-text lg:p-5">
+            <Link key={id} to={`${ENGLISH_REPASO}?modo=${id}`} className="flex items-center gap-3.5 rounded-3xl bg-en-surface p-3.5 text-en-text no-underline outline-none transition-colors hover:bg-en-raised focus-visible:ring-3 focus-visible:ring-en-text sm:gap-4 sm:p-4 lg:p-5">
               <span className={`grid size-14 shrink-0 place-items-center rounded-2xl text-en-ink ${tone}`}><Icon size={28} aria-hidden="true" /></span>
               <span><b className="block text-lg font-bold">{title}</b><span className="block text-[15px] leading-snug text-en-soft">{text}</span>{data.drills?.[id] ? <Stars value={data.drills[id]} size={18} className="mt-1.5" /> : null}</span>
             </Link>
           );
         })}
       </div>
-      <h2 className="mb-3 mt-8 text-lg font-bold">Juegos con tus palabras</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <h2 className="mb-2.5 mt-6 text-lg font-bold sm:mb-3 sm:mt-8">Juegos con tus palabras</h2>
+      <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
         {PRACTICE_MODES.map(({ id, title, text, icon: Icon, tone }) => (
-          <Link key={id} to={`${ENGLISH_REPASO}?modo=${id}`} className="flex items-center gap-4 rounded-3xl bg-en-surface p-4 text-en-text no-underline outline-none transition-colors hover:bg-en-raised focus-visible:ring-3 focus-visible:ring-en-text lg:flex-col lg:items-start lg:p-5">
+          <Link key={id} to={`${ENGLISH_REPASO}?modo=${id}`} className="flex items-center gap-3.5 rounded-3xl bg-en-surface p-3.5 text-en-text no-underline outline-none transition-colors hover:bg-en-raised focus-visible:ring-3 focus-visible:ring-en-text sm:gap-4 sm:p-4 lg:flex-col lg:items-start lg:p-5">
             <span className={`grid size-14 shrink-0 place-items-center rounded-2xl text-en-ink ${tone}`}><Icon size={28} aria-hidden="true" /></span>
             <span><b className="block text-lg font-bold">{title}</b><span className="block text-[15px] leading-snug text-en-soft">{text}</span></span>
           </Link>
         ))}
       </div>
-      <Panel className="mt-5 p-5 sm:p-6">
+      <Panel className="mt-4 p-4 sm:mt-5 sm:p-6">
         <h2 className="text-lg font-bold">{weak.length ? 'Por reforzar' : 'Nada por reforzar'}</h2>
         {weak.length ? (
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -75,6 +88,7 @@ export function EnglishReview() {
           </ul>
         ) : <p className="mt-1 text-en-soft">Aquí aparecen las palabras que falles. Tienes {words.length} para practicar.</p>}
       </Panel>
+      {soonFeature ? <FeatureSoonModal feature={soonFeature} onClose={() => setSoonFeature(null)} /> : null}
     </>
   );
 }

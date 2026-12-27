@@ -17,6 +17,9 @@ export const ENGLISH_CURSOS = '/matuenglish/cursos';
 export const ENGLISH_CHAT = '/matuenglish/chat';
 export const ENGLISH_PERFIL = '/matuenglish/perfil';
 
+/** Llamada y chat con Lori: ponlo en true cuando se habiliten. */
+export const LORI_LIVE_ENABLED = false;
+
 /** Pantallas que ocupan todo el espacio, sin menús que distraigan. */
 export function isFocusPath(pathname, search = '') {
   return /\/(leccion|historias|ninos)\/[^/]+/.test(pathname) || pathname === ENGLISH_LLAMADA || pathname === ENGLISH_CHAT || new URLSearchParams(search).has('modo');

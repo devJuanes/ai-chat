@@ -1,21 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
-  ArrowRight, ChevronDown, ClipboardCheck, Download, MessageCircle, Phone, SendHorizontal, Shuffle, Trash2, Volume2,
+  ArrowRight, Check, ChevronDown, ClipboardCheck, Download, MessageCircle, Phone, SendHorizontal, Shuffle, Smartphone, Trash2, Volume2,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { LESSONS, lessonById, lessonPhrase } from '../../core/englishCurriculum';
 import { buildRoute } from '../../core/englishRoute';
 import { COURSES, STUDY_BRAND } from '../../core/courses';
-import { ENGLISH_CHAT, ENGLISH_LLAMADA, ENGLISH_NIVEL } from '../../lib/englishPaths';
+import { ENGLISH_CHAT, ENGLISH_LLAMADA, ENGLISH_NIVEL, LORI_LIVE_ENABLED } from '../../lib/englishPaths';
 import { englishApi, similarSpeech } from './englishApi';
+import { FeatureSoonModal } from './FeatureSoonModal';
+import { InstallPwaModal } from './InstallPwaModal';
 import { Lori } from './Lori';
 import { playOk, setSounds, soundsOn } from './sounds';
 import { hasEnglishVoice, speakEnglish } from './speech';
 import EnglishDashboard from './EnglishDashboard';
 import { useEnglishProgress } from './useEnglishProgress';
+import { useEnglishPwa } from './useEnglishPwa';
 import { useMic } from './useMic';
-import { Beta, Button, MicButton, Modal, Notice, PageHead, Panel, Spinner } from './ui';
+import { Beta, Button, MicButton, Modal, Notice, PageHead, Panel, Soon, Spinner } from './ui';
 
 export { EnglishLesson } from './EnglishLesson';
 export { EnglishPath } from './EnglishPath';
@@ -54,6 +57,7 @@ export function EnglishSpeak() {
 function SpeakCard({ data }) {
   const [lessonId, setLessonId] = useState(() => (buildRoute(data).current || LESSONS[0]).id);
   const [heard, setHeard] = useState('');
+  const [soonFeature, setSoonFeature] = useState(null);
   const mic = useMic();
   const { listening } = mic;
   const [error, setError] = useState('');
@@ -86,29 +90,48 @@ function SpeakCard({ data }) {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead title="Hablar" />
-      <div className="mb-8 grid gap-4 sm:grid-cols-2">
-        <section className="flex flex-col rounded-3xl bg-en-sun p-5 text-en-ink sm:p-6">
-          <div className="flex items-start justify-between"><Lori mood="wave" size={92} /><Beta /></div>
-          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Llama a Lori</h2>
-          <p className="mb-5 mt-1 font-medium">Hablas, ella espera a que termines y te responde con su voz.</p>
-          <Button to={ENGLISH_LLAMADA} variant="dark" size="lg" icon={Phone} className="mt-auto w-full">Elegir llamada</Button>
-        </section>
-        <section className="flex flex-col rounded-3xl bg-en-sky p-5 text-en-ink sm:p-6">
-          <div className="flex items-start justify-between"><span aria-hidden="true" className="grid size-[92px] place-items-center rounded-[28px] rounded-bl-md bg-en-ink text-en-sky"><MessageCircle size={46} /></span><Beta /></div>
-          <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Chatea con Lori</h2>
-          <p className="mb-5 mt-1 font-medium">Escribe o manda notas de voz en inglés. Te corrige en cada mensaje.</p>
-          <Button to={ENGLISH_CHAT} variant="dark" size="lg" icon={MessageCircle} className="mt-auto w-full">Abrir el chat</Button>
-        </section>
+      <div className="mb-5 grid gap-3 sm:mb-8 sm:grid-cols-2 sm:gap-4">
+        {LORI_LIVE_ENABLED ? (
+          <>
+            <section className="flex flex-col rounded-3xl bg-en-sun p-4 text-en-ink sm:p-6">
+              <div className="flex items-start justify-between"><Lori mood="wave" size={92} /><Beta /></div>
+              <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Llama a Lori</h2>
+              <p className="mb-5 mt-1 font-medium">Hablas, ella espera a que termines y te responde con su voz.</p>
+              <Button to={ENGLISH_LLAMADA} variant="dark" size="lg" icon={Phone} className="mt-auto w-full">Elegir llamada</Button>
+            </section>
+            <section className="flex flex-col rounded-3xl bg-en-sky p-4 text-en-ink sm:p-6">
+              <div className="flex items-start justify-between"><span aria-hidden="true" className="grid size-[92px] place-items-center rounded-[28px] rounded-bl-md bg-en-ink text-en-sky"><MessageCircle size={46} /></span><Beta /></div>
+              <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Chatea con Lori</h2>
+              <p className="mb-5 mt-1 font-medium">Escribe o manda notas de voz en inglés. Te corrige en cada mensaje.</p>
+              <Button to={ENGLISH_CHAT} variant="dark" size="lg" icon={MessageCircle} className="mt-auto w-full">Abrir el chat</Button>
+            </section>
+          </>
+        ) : (
+          <>
+            <section className="flex flex-col rounded-3xl bg-en-sun p-4 text-en-ink sm:p-6">
+              <div className="flex items-start justify-between"><Lori mood="wave" size={92} /><Soon className="!bg-en-ink" /></div>
+              <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Llama a Lori</h2>
+              <p className="mb-5 mt-1 font-medium">Hablas, ella espera a que termines y te responde con su voz.</p>
+              <Button variant="dark" size="lg" icon={Phone} className="mt-auto w-full" onClick={() => setSoonFeature('call')}>Próximamente</Button>
+            </section>
+            <section className="flex flex-col rounded-3xl bg-en-sky p-4 text-en-ink sm:p-6">
+              <div className="flex items-start justify-between"><span aria-hidden="true" className="grid size-[92px] place-items-center rounded-[28px] rounded-bl-md bg-en-ink text-en-sky"><MessageCircle size={46} /></span><Soon className="!bg-en-ink" /></div>
+              <h2 className="mt-3 text-2xl font-bold leading-tight tracking-[-0.02em]">Chatea con Lori</h2>
+              <p className="mb-5 mt-1 font-medium">Escribe o manda notas de voz en inglés. Te corrige en cada mensaje.</p>
+              <Button variant="dark" size="lg" icon={MessageCircle} className="mt-auto w-full" onClick={() => setSoonFeature('chat')}>Próximamente</Button>
+            </section>
+          </>
+        )}
       </div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Repite una frase</h2><Button icon={Shuffle} disabled={listening} onClick={another}>Otra frase</Button></div>
-      <Panel className="p-6 sm:p-10">
+      <Panel className="p-4 sm:p-10">
         <p className="text-en-soft">{lesson.title}, {lesson.level}</p>
         <p lang="en" className="mt-3 text-[30px] font-bold leading-[1.2] tracking-[-0.02em] sm:text-[42px]">
           {target.split(' ').map((word, index) => (
             <span key={`${word}-${index}`} className={!heard ? '' : heardWords.has(plain(word)) ? 'text-en-ok' : 'text-en-bad underline decoration-2 underline-offset-8'}>{word} </span>
           ))}
         </p>
-        <div className="mt-10 flex flex-wrap items-center gap-5">
+        <div className="mt-6 flex flex-wrap items-center gap-4 sm:mt-10 sm:gap-5">
           <MicButton mic={mic} onStart={run} icon={32} />
           <div className="min-w-0 flex-1 basis-52" role="status">
             <b className="block text-lg font-bold">{listening ? 'Te escucho…' : heard ? (good ? 'Se entiende bien' : 'Casi. Dila más despacio') : 'Toca y habla'}</b>
@@ -118,6 +141,7 @@ function SpeakCard({ data }) {
         </div>
         {error ? <div className="mt-6"><Notice>{error}</Notice></div> : null}
       </Panel>
+      {soonFeature ? <FeatureSoonModal feature={soonFeature} onClose={() => setSoonFeature(null)} /> : null}
     </div>
   );
 }
@@ -223,6 +247,8 @@ export function EnglishSettings() {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sounds, setSoundsOn] = useState(soundsOn);
+  const [installModal, setInstallModal] = useState(false);
+  const pwa = useEnglishPwa();
 
   const run = async (job, message) => {
     setBusy(true);
@@ -263,9 +289,9 @@ export function EnglishSettings() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead title="Ajustes" />
-      <div className="grid gap-5">
+      <div className="grid gap-3.5 sm:gap-5">
         {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-        <Panel className="p-5 sm:p-6">
+        <Panel className="p-4 sm:p-6">
           <h2 className="text-lg font-bold">Tu aprendizaje</h2>
           <dl className="mt-3">
             {facts.map(([label, value]) => (
@@ -288,7 +314,7 @@ export function EnglishSettings() {
             ) : null}
           </div>
         </Panel>
-        <Panel className="p-5 sm:p-6">
+        <Panel className="p-4 sm:p-6">
           <h2 className="text-lg font-bold">Sonido y voz</h2>
           <label className="mt-4 flex cursor-pointer items-center justify-between gap-4">
             <span>Efectos y música al acertar y terminar</span>
@@ -299,7 +325,20 @@ export function EnglishSettings() {
             <Button icon={Volume2} onClick={() => speakEnglish('Hi! I’m Lori. Let’s learn English together.')}>Probar la voz</Button>
           </div>
         </Panel>
-        <Panel className="p-5 sm:p-6">
+        <Panel className="p-4 sm:p-6">
+          <h2 className="text-lg font-bold">App en tu celular</h2>
+          <p className="mt-1 text-en-soft">Instala MatuEnglish como aplicación para abrir más rápido desde tu inicio y mantener tu sesión guardada.</p>
+          <div className="mt-4">
+            {pwa.installed ? (
+              <span className="inline-flex items-center gap-2 rounded-xl bg-en-ok-tint px-3.5 py-2 text-sm font-bold text-en-ok">
+                <Check size={18} aria-hidden="true" /> Ya estás usando la app instalada
+              </span>
+            ) : (
+              <Button variant="primary" icon={Smartphone} onClick={() => setInstallModal(true)}>Instalar MatuEnglish</Button>
+            )}
+          </div>
+        </Panel>
+        <Panel className="p-4 sm:p-6">
           <h2 className="text-lg font-bold">Tus datos</h2>
           <p className="mt-1 text-en-soft">Tu progreso es tuyo. Puedes descargarlo o borrarlo cuando quieras (Ley 1581 de 2012).</p>
           <div className="mt-5 flex flex-wrap gap-3">
@@ -317,6 +356,7 @@ export function EnglishSettings() {
           </div>
         </Modal>
       ) : null}
+      {installModal ? <InstallPwaModal isIos={pwa.isIos} onInstall={pwa.install} onClose={() => setInstallModal(false)} /> : null}
     </div>
   );
 }
@@ -364,16 +404,22 @@ export function EnglishAbout() {
 }
 
 export function EnglishCourses() {
+  const { data } = useEnglishProgress();
+  const unlocked = Boolean(data?.referral?.verified);
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead title="Cursos">Una sola cuenta para todo lo que quieras aprender.</PageHead>
+      {!unlocked ? <p className="mb-4 text-en-soft">Invita a 7 amigos que se registren y desbloqueas los otros cursos. Ábrelo desde el menú, en Compartir con amigos.</p> : null}
       <ul className="grid gap-4">
-        {COURSES.map((course) => (
-          <li key={course.id} className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 ${course.status === 'active' ? 'bg-en-sun text-en-ink' : 'bg-en-surface'}`}>
-            <span className="min-w-0 flex-1 basis-60"><b className="block text-2xl font-bold">{course.title}</b><span className={course.status === 'active' ? 'font-medium' : 'text-en-soft'}>{course.text}</span></span>
-            {course.status === 'active' ? <Button to={course.path} variant="dark" size="lg" iconEnd={ArrowRight}>Seguir</Button> : <span className="font-bold text-en-soft">En preparación</span>}
-          </li>
-        ))}
+        {COURSES.map((course) => {
+          const open = course.status === 'active' || unlocked;
+          return (
+            <li key={course.id} className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 ${course.status === 'active' ? 'bg-en-sun text-en-ink' : 'bg-en-surface'}`}>
+              <span className="min-w-0 flex-1 basis-60"><b className="block text-2xl font-bold">{course.title}</b><span className={course.status === 'active' ? 'font-medium' : 'text-en-soft'}>{course.text}</span></span>
+              {course.status === 'active' ? <Button to={course.path} variant="dark" size="lg" iconEnd={ArrowRight}>Seguir</Button> : open ? <span className="font-bold text-en-ok">Desbloqueado · pronto</span> : <span className="font-bold text-en-soft">Bloqueado</span>}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

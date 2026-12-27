@@ -3,20 +3,37 @@ import { useNavigate } from 'react-router-dom';
 import { Captions, Check, Keyboard, Lightbulb, MicOff, Phone, PhoneOff, RotateCcw, SendHorizontal, Volume2, X } from 'lucide-react';
 import { CALL_SCENES } from '../../core/englishCall';
 import { loriScript } from '../../core/loriTalk';
-import { ENGLISH_HABLAR } from '../../lib/englishPaths';
+import { ENGLISH_HABLAR, ENGLISH_HOY, LORI_LIVE_ENABLED } from '../../lib/englishPaths';
 import { Celebration } from './Celebration';
 import { englishApi } from './englishApi';
+import { FeatureVoteBox } from './FeatureSoonModal';
 import { Lori } from './Lori';
 import { canListen, speakEnglish, stopSpeaking } from './speech';
 import { useEnglishProgress } from './useEnglishProgress';
 import { useMic } from './useMic';
-import { Beta, Button, MicButton, Notice, SpeakButton } from './ui';
+import { Beta, Button, MicButton, Notice, Soon, SpeakButton } from './ui';
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const lori = { role: 'lori' };
 const ROUND = '!size-13 !rounded-full !px-0';
 
 export function EnglishCall() {
+  if (!LORI_LIVE_ENABLED) {
+    return (
+      <div className="mx-auto my-auto flex w-full max-w-md flex-col items-center py-10 text-center">
+        <Lori mood="wave" size={140} />
+        <Soon className="mt-5" />
+        <h1 className="mt-3 text-[30px] font-bold leading-tight tracking-[-0.02em]">Llama a Lori</h1>
+        <p className="mt-2 text-en-soft">Estamos trabajando en esto para la próxima versión. Muy pronto podrás llamar a Lori para practicar en inglés y recibir correcciones.</p>
+        <FeatureVoteBox feature="call" />
+        <Button to={ENGLISH_HOY} variant="primary" size="lg" className="mt-6 w-full">Volver al inicio</Button>
+      </div>
+    );
+  }
+  return <EnglishCallLive />;
+}
+
+function EnglishCallLive() {
   const navigate = useNavigate();
   const [scene, setScene] = useState(null);
   const [report, setReport] = useState(null);

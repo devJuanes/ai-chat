@@ -92,6 +92,7 @@ function normalize(raw) {
     scores,
     activityResults,
     onboarding,
+    referralRewarded: Boolean(src.referralRewarded),
   };
 }
 
@@ -469,6 +470,22 @@ export function rewardChat(userId) {
   });
 }
 
+/** Puntos de la recompensa por invitar a 7 amigos. Solo se suma una vez. */
+export function rewardReferral(userId, points) {
+  return withLock(userId, async () => {
+    const current = await getProgress(userId);
+    if (current.referralRewarded) return current;
+    const xp = Math.max(0, Math.floor(Number(points) || 0));
+    const saved = await saveProgress(userId, {
+      ...reward(current, xp),
+      referralRewarded: true,
+      history: [{ at: new Date().toISOString(), kind: 'referral', xp }, ...current.history],
+    });
+    await logXp(userId, 'referral', 'friends', xp);
+    return saved;
+  });
+}
+
 export async function exportProgress(userId) {
   const { readChat } = await import('./chat.js');
   return { product: 'MatuEnglish', exportedAt: new Date().toISOString(), progress: await getProgress(userId), chat: await readChat(userId) };
@@ -485,6 +502,10 @@ export async function deleteProgress(userId) {
     await getDb().from('matuenglish_achievements').eq('user_id', userId).delete();
     await getDb().from('matuenglish_xp_log').eq('user_id', userId).delete();
     await getDb().from('matuenglish_chat_messages').eq('user_id', userId).delete();
+    await getDb().from('matuenglish_feature_votes').eq('user_id', userId).delete();
+    await getDb().from('matuenglish_referral_codes').eq('user_id', userId).delete();
+    await getDb().from('matuenglish_referrals').eq('referrer_id', userId).delete();
+    await getDb().from('matuenglish_referrals').eq('referred_id', userId).delete();
   } catch (err) {
     console.warn('[matuenglish] delete extra', err?.message || err);
   }

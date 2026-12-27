@@ -3,9 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, LoaderCircle } from 'lucide-react';
 import SeoHead from '../../components/seo/SeoHead';
 import { useAuth } from '../../lib/auth';
+import { cleanReferralCode } from '../../core/englishReferral';
 import { ENGLISH_LOGIN, ENGLISH_REGISTER, ENGLISH_WAITLIST, englishAfterAuth } from '../../lib/englishPaths';
 import { passwordChecks } from '../../lib/password';
 import { EntryShell, Field, Notice, TEXT_BUTTON } from './EntryShell';
+import { useEnglishPwa } from './useEnglishPwa';
 import { Button } from './ui';
 
 /** Correo que trae el enlace de la invitación: /matuenglish/registro#correo=… */
@@ -29,12 +31,17 @@ const FORM = 'flex flex-col gap-5';
 
 /** Entrada de MatuEnglish. `register` queda para quien ya fue invitado desde la lista de espera. */
 export default function EnglishAuth({ register = false }) {
+  useEnglishPwa();
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from || new URLSearchParams(location.search).get('from');
+  const queryRef = cleanReferralCode(new URLSearchParams(location.search).get('ref'));
+  const storedRef = (() => { try { return cleanReferralCode(localStorage.getItem('matuenglish-ref') || ''); } catch { return ''; } })();
+  const referral = queryRef || (register ? storedRef : '');
+  const invited = register || Boolean(queryRef);
   const [name, setName] = useState('');
-  const [email, setEmail] = useState(location.state?.email || (register ? invitedEmail(location.hash) : ''));
+  const [email, setEmail] = useState(location.state?.email || (invited ? invitedEmail(location.hash) : ''));
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   // start: datos · code: código del registro · recover: pedir enlace · sent: enlace enviado
@@ -42,9 +49,32 @@ export default function EnglishAuth({ register = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [note, setNote] = useState('');
+  const [inviteCheck, setInviteCheck] = useState({ code: '', ok: false });
+  const inviteOk = !referral || (inviteCheck.code === referral && inviteCheck.ok);
+  const inviteBad = Boolean(referral) && inviteCheck.code === referral && !inviteCheck.ok;
   const mail = email.trim();
   const mailReady = EMAIL.test(mail);
   const rules = passwordChecks(password);
+
+  useEffect(() => {
+    if (!referral) return;
+    try { localStorage.setItem('matuenglish-ref', referral); } catch { /* noop */ }
+  }, [referral]);
+
+  useEffect(() => {
+    if (!referral) return undefined;
+    let active = true;
+    fetch(`/api/matuenglish/referrals/check?code=${encodeURIComponent(referral)}`)
+      .then((res) => res.json())
+      .then((json) => { if (active) setInviteCheck({ code: referral, ok: Boolean(json?.ok) }); })
+      .catch(() => { if (active) setInviteCheck({ code: referral, ok: false }); });
+    return () => { active = false; };
+  }, [referral]);
+
+  useEffect(() => {
+    if (register || !queryRef) return;
+    navigate(`${ENGLISH_REGISTER}?ref=${encodeURIComponent(queryRef)}`, { replace: true });
+  }, [register, queryRef, navigate]);
 
   useEffect(() => {
     if (auth.loading || !auth.user?.id || !auth.getToken()) return;
@@ -77,7 +107,7 @@ export default function EnglishAuth({ register = false }) {
   }
 
   const submitOn = (work) => (event) => { event.preventDefault(); run(work); };
-  const askCode = () => auth.requestSignupCode(mail, password, name.trim() || mail.split('@')[0], 'matuenglish');
+  const askCode = () => auth.requestSignupCode(mail, password, name.trim() || mail.split('@')[0], 'matuenglish', referral);
 
   const problem = error ? (
     <Notice>
@@ -108,7 +138,11 @@ export default function EnglishAuth({ register = false }) {
     );
   } else if (step === 'code') {
     form = (
-      <form className={FORM} onSubmit={submitOn(async () => enter(await auth.confirmSignup(mail, code, password)))}>
+      <form className={FORM} onSubmit={submitOn(async () => {
+        const result = await auth.confirmSignup(mail, code, password, referral);
+        try { localStorage.removeItem('matuenglish-ref'); } catch { /* noop */ }
+        enter(result);
+      })}>
         <h2 className={HEADING}>Escribe el código</h2>
         <p className="break-words text-en-soft">Enviamos seis números a <b className="text-en-text">{mail}</b>.</p>
         <Field label="Código" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className="text-center !text-2xl !font-bold tracking-[0.3em]" required />
@@ -121,10 +155,12 @@ export default function EnglishAuth({ register = false }) {
         </div>
       </form>
     );
-  } else if (register) {
+  } else if (invited) {
     form = (
       <form className={FORM} onSubmit={submitOn(async () => { await askCode(); setCode(''); setStep('code'); })}>
         <h2 className={HEADING}>Crea tu cuenta</h2>
+        {referral && inviteOk ? <p className="text-en-soft">Un amigo te invitó a MatuEnglish. Crea tu cuenta con este enlace.</p> : null}
+        {inviteBad ? <Notice>Ese enlace de invitación no es válido. Pide uno nuevo o únete a la lista de espera.</Notice> : null}
         <Field label="Nombre" name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Ana Gómez" maxLength={80} />
         {mailField}
         <div>
@@ -140,7 +176,8 @@ export default function EnglishAuth({ register = false }) {
         {problem}
         {error?.code === 'waitlist' ? <Button to={ENGLISH_WAITLIST} state={{ email: mail }} variant="outline" size="lg" className="w-full">Unirme a la lista</Button> : null}
         {error?.code === 'has_account' ? <Button to={ENGLISH_LOGIN} state={{ email: mail, from }} variant="outline" size="lg" className="w-full">Entrar con ese correo</Button> : null}
-        <Submit busy={busy} disabled={!mailReady || !rules.every((rule) => rule.ok)}>Enviar código</Submit>
+        {inviteBad ? <Button to={ENGLISH_WAITLIST} variant="outline" size="lg" className="w-full">Unirme a la lista</Button> : null}
+        <Submit busy={busy} disabled={!mailReady || !rules.every((rule) => rule.ok) || Boolean(referral && !inviteOk)}>Enviar código</Submit>
       </form>
     );
   } else {
@@ -165,14 +202,14 @@ export default function EnglishAuth({ register = false }) {
   return (
     <EntryShell
       mood={busy ? 'think' : error ? 'sad' : 'wave'}
-      bubble={register ? 'Welcome!' : 'Hello again!'}
-      title={register
+      bubble={invited ? 'Welcome!' : 'Hello again!'}
+      title={invited
         ? <><span className="text-en-ok">Llegó</span><br />tu <span className="text-en-sun">turno</span></>
         : <><span className="text-en-sun">Hola</span><br /><span className="text-en-sky">otra vez</span></>}
-      text={register ? 'Usa el mismo correo que dejaste en la lista de espera.' : 'Tu racha y tus lecciones están donde las dejaste.'}
-      login={register}
+      text={inviteOk && referral ? 'Tu amigo te abrió la puerta. Crea tu cuenta y empieza a practicar.' : invited ? 'Usa el mismo correo que dejaste en la lista de espera.' : 'Tu racha y tus lecciones están donde las dejaste.'}
+      login={invited}
     >
-      {register ? <SeoHead path={ENGLISH_REGISTER} title="Crear cuenta" noindex /> : <SeoHead path={ENGLISH_LOGIN} />}
+      {invited ? <SeoHead path={ENGLISH_REGISTER} title="Crear cuenta" noindex /> : <SeoHead path={ENGLISH_LOGIN} />}
       {form}
     </EntryShell>
   );

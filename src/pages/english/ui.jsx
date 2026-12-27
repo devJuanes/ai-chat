@@ -64,13 +64,17 @@ export function Beta({ className = '' }) {
   return <span className={`rounded-lg bg-en-ink px-2 py-0.5 text-[13px] font-bold text-en-sun ${className}`}>Beta</span>;
 }
 
+export function Soon({ className = '' }) {
+  return <span className={`rounded-lg bg-en-raised px-2 py-0.5 text-[12px] font-bold text-en-sun ${className}`}>Próximamente</span>;
+}
+
 export function Panel({ as: Tag = 'section', className = '', children, ...props }) {
   return <Tag className={`rounded-3xl bg-en-surface ${className}`} {...props}>{children}</Tag>;
 }
 
 export function PageHead({ title, children, action }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div>
         <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] sm:text-[34px]">{title}</h1>
         {children ? <p className="mt-1.5 max-w-xl text-en-soft">{children}</p> : null}
@@ -113,7 +117,7 @@ export function Modal({ title, onClose, children }) {
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       className="en-sheet m-0 mx-auto mt-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-en-surface p-0 font-en text-base text-en-text backdrop:bg-[#060e18]/75 sm:m-auto sm:w-[min(440px,calc(100vw-32px))] sm:rounded-3xl"
     >
-      <div className="p-6 pb-[max(24px,env(safe-area-inset-bottom))] sm:p-7">
+      <div className="p-4 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-7">
         <div className="mb-3 flex items-start justify-between gap-4">
           <h2 id={id} className="text-2xl font-bold leading-tight tracking-[-0.02em]">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className={`-mr-2 -mt-1 grid size-10 shrink-0 place-items-center rounded-xl text-en-soft hover:bg-en-raised hover:text-en-text ${FOCUS}`}><X size={20} /></button>

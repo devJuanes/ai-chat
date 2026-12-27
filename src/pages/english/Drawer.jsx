@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  BookOpen, ChevronRight, CircleHelp, ClipboardCheck, Compass, Flame, GraduationCap, Info, LogOut, MessagesSquare, Phone, Settings, Smile, Sparkles, X, Zap,
+  BookOpen, ChevronRight, CircleHelp, ClipboardCheck, Compass, Flame, GraduationCap, Info, LogOut, Phone, Settings, Share2, Smartphone, Smile, Sparkles, X, Zap,
 } from 'lucide-react';
 import {
-  ENGLISH_ACERCA, ENGLISH_AJUSTES, ENGLISH_AYUDA, ENGLISH_CURSOS, ENGLISH_HISTORIAS, ENGLISH_LLAMADA, ENGLISH_NINOS, ENGLISH_NIVEL, ENGLISH_PERFIL, ENGLISH_TUTOR,
+  ENGLISH_ACERCA, ENGLISH_AJUSTES, ENGLISH_AYUDA, ENGLISH_CURSOS, ENGLISH_HISTORIAS, ENGLISH_LLAMADA, ENGLISH_NINOS, ENGLISH_NIVEL, ENGLISH_PERFIL, LORI_LIVE_ENABLED,
 } from '../../lib/englishPaths';
 import { Avatar } from './Friends';
+import { VerifiedBadge } from './ShareFriendsModal';
+import { Soon } from './ui';
 
 const GROUPS = [
   ['Aprender', [
-    [ENGLISH_LLAMADA, 'Llamar a Lori', Phone],
+    [ENGLISH_LLAMADA, 'Llamar a Lori', Phone, !LORI_LIVE_ENABLED ? 'call' : ''],
     [ENGLISH_HISTORIAS, 'Mini historias', BookOpen],
     [ENGLISH_NINOS, 'Para niños', Smile],
-    [ENGLISH_TUTOR, 'Tutor de gramática', MessagesSquare],
+    // [ENGLISH_TUTOR, 'Tutor de gramática', MessagesSquare],
     [ENGLISH_NIVEL, 'Prueba de nivel', ClipboardCheck],
     [ENGLISH_CURSOS, 'Cursos', GraduationCap],
   ]],
@@ -27,7 +29,7 @@ const ROW = 'flex h-12 w-full items-center gap-3.5 rounded-2xl px-3.5 text-left 
 const SLIDE = 260;
 
 /** Menú lateral: entra y sale deslizándose desde la izquierda. Se cierra con Escape, tocando fuera o deslizando. */
-export function Drawer({ profile, name, email, level, days, xp, onClose, onGuide, onSignOut }) {
+export function Drawer({ profile, name, email, level, days, xp, verified, installed, onInstall, onShare, onClose, onGuide, onSoon, onSignOut }) {
   const ref = useRef(null);
   const [closing, setClosing] = useState(false);
   const after = useRef(null);
@@ -73,7 +75,7 @@ export function Drawer({ profile, name, email, level, days, xp, onClose, onGuide
           <Avatar profile={profile} size={76} />
           <button type="button" onClick={() => close()} aria-label="Cerrar menú" className="grid size-11 place-items-center rounded-2xl text-en-soft outline-none hover:bg-en-raised hover:text-en-text focus-visible:ring-3 focus-visible:ring-en-text"><X size={22} aria-hidden="true" /></button>
         </div>
-        <b className="mt-3 block truncate text-2xl font-bold tracking-[-0.02em]">{name}</b>
+        <b className="mt-3 flex items-center gap-2 text-2xl font-bold tracking-[-0.02em]"><span className="truncate">{name}</span>{verified ? <VerifiedBadge /> : null}</b>
         <span className="block truncate text-[15px] text-en-soft">{email}</span>
         <ul className="mt-4 flex flex-wrap gap-2 text-[15px] font-bold tabular-nums">
           <li className="flex items-center gap-1.5 rounded-xl bg-en-raised px-3 py-1.5"><Compass size={17} className="text-en-sky" aria-hidden="true" />{level}</li>
@@ -84,10 +86,14 @@ export function Drawer({ profile, name, email, level, days, xp, onClose, onGuide
         {GROUPS.map(([title, items]) => (
           <nav key={title} aria-label={title} className="mt-5">
             <h2 className="mb-1 px-3.5 text-[15px] font-bold text-en-soft">{title}</h2>
-            {items.map(([to, label, Icon]) => (
+            {items.map(([to, label, Icon, soon]) => soon ? (
+              <button key={to} type="button" onClick={() => close(() => onSoon?.(soon))} className={ROW}><Icon size={20} className="shrink-0 text-en-soft" aria-hidden="true" /><span>{label}</span><Soon className="ml-auto" /></button>
+            ) : (
               <NavLink key={to} to={to} onClick={go(to)} className={({ isActive }) => `${ROW} ${isActive ? 'bg-en-raised !font-bold text-en-sun' : ''}`}><Icon size={20} className="shrink-0 text-en-soft" aria-hidden="true" />{label}</NavLink>
             ))}
             {title === 'Tu cuenta' ? <button type="button" className={ROW} onClick={() => close(onGuide)}><Sparkles size={20} className="shrink-0 text-en-soft" aria-hidden="true" />Cómo funciona</button> : null}
+            {title === 'Tu cuenta' ? <button type="button" className={ROW} onClick={() => close(onShare)}><Share2 size={20} className="shrink-0 text-en-sun" aria-hidden="true" />Compartir con amigos</button> : null}
+            {title === 'Tu cuenta' && !installed ? <button type="button" className={ROW} onClick={() => close(onInstall)}><Smartphone size={20} className="shrink-0 text-en-sun" aria-hidden="true" />Instalar app</button> : null}
           </nav>
         ))}
         <button type="button" className={`${ROW} mt-auto !text-en-bad`} onClick={() => close(onSignOut)}><LogOut size={20} className="shrink-0" aria-hidden="true" />Cerrar sesión</button>

@@ -165,7 +165,7 @@ function Route({ data }) {
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div>
         <h1 className="sr-only">Ruta de estudio</h1>
-        <div className="sticky top-0 z-10 -mx-4 bg-en-bg px-4 pb-3 pt-1 sm:mx-0 sm:px-0">
+        <div className="sticky top-0 z-10 -mx-2.5 bg-en-bg px-2.5 pb-3 pt-1 sm:mx-0 sm:px-0">
           <LevelTabs levels={route.levels} selected={selected} onSelect={setSelected} />
           {level.state === 'locked' ? null : <p className="mt-2 flex items-center justify-end gap-1.5 text-[15px] text-en-soft"><Star size={17} className="fill-en-sun text-en-sun" aria-hidden="true" /><span className="tabular-nums">{stars} de {level.total * 3} estrellas en {level.id}</span></p>}
         </div>
